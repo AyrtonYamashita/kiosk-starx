@@ -134,7 +134,7 @@ export async function platformLogin(t: Ctx, username = "plataforma"): Promise<st
 
 /** Outra empresa com um admin próprio (mesmo nome "admin" da primeira, e-mail diferente). Devolve a empresa e o token. */
 export async function addTenant(t: Ctx, slug: string): Promise<{ tenantId: string; token: string }> {
-  const tenantId = (await t.db.query("INSERT INTO tenants (name, slug) VALUES ($1, $2) RETURNING id", [`Empresa ${slug}`, slug])).rows[0].id;
+  const tenantId = (await t.db.query("INSERT INTO tenants (name, slug, modules) VALUES ($1, $2, '{ssw_reader}') RETURNING id", [`Empresa ${slug}`, slug])).rows[0].id;
   const hash = (await t.db.query("SELECT password_hash FROM admins WHERE username = 'admin' AND tenant_id IS NOT NULL LIMIT 1")).rows[0].password_hash;
   await t.db.query("INSERT INTO admins (tenant_id, username, email, password_hash) VALUES ($1, 'admin', $2, $3)", [tenantId, `admin@${slug}.com`, hash]);
   return { tenantId, token: await loginAs(t, `admin@${slug}.com`, "senha-de-teste-123") };

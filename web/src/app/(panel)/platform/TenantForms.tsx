@@ -4,7 +4,28 @@ import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useActionState, useState } from "react";
 import { createTenant, updateTenant } from "@/lib/actions";
-import type { PlatformTenant } from "@/lib/api";
+import { MODULE_LABEL, type PlatformTenant, type TenantModule } from "@/lib/api";
+
+/** Campos do plano: limite de coletores (vazio = sem limite) e módulos além do kiosk/MDM. */
+function PlanFields({ deviceLimit = null, modules = [] }: { deviceLimit?: number | null; modules?: TenantModule[] }) {
+  return (
+    <>
+      <input type="hidden" name="plan" value="1" />
+      <label>
+        Limite de coletores (vazio = sem limite)
+        <input name="deviceLimit" type="number" min={0} step={1} inputMode="numeric" defaultValue={deviceLimit ?? ""} placeholder="sem limite" />
+      </label>
+      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 4 }}>
+        <span className="section-label">Módulos (o kiosk/MDM já vem incluído)</span>
+        {(Object.keys(MODULE_LABEL) as TenantModule[]).map((m) => (
+          <label key={m} className="row" style={{ gap: 8 }}>
+            <input type="checkbox" name="modules" value={m} defaultChecked={modules.includes(m)} /> {MODULE_LABEL[m]}
+          </label>
+        ))}
+      </fieldset>
+    </>
+  );
+}
 
 /** Empresa nova com o primeiro administrador (ele troca a senha em Conta). */
 export function CreateTenantForm() {
@@ -21,6 +42,10 @@ export function CreateTenantForm() {
           Apelido (minúsculas, números e hífen)
           <input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,39}" maxLength={40} placeholder="exemplo" autoCapitalize="none" spellCheck={false} />
         </label>
+      </div>
+      <span className="section-label">Plano</span>
+      <div className="grid">
+        <PlanFields />
       </div>
       <span className="section-label">Primeiro administrador</span>
       <div className="grid">
@@ -57,7 +82,7 @@ export function CreateTenantForm() {
   );
 }
 
-/** Renomear e suspender/reativar (suspender derruba as sessões dos usuários da empresa). */
+/** Renomear, mudar o plano e suspender/reativar (suspender derruba as sessões dos usuários da empresa). */
 export function TenantStatus({ tenant }: { tenant: PlatformTenant }) {
   const ask = useConfirm();
   const [open, setOpen] = useState(false);
@@ -78,6 +103,7 @@ export function TenantStatus({ tenant }: { tenant: PlatformTenant }) {
         Nome
         <input name="name" defaultValue={tenant.name} minLength={2} maxLength={80} />
       </label>
+      <PlanFields deviceLimit={tenant.deviceLimit} modules={tenant.modules} />
       {state?.error && <div className="alert error">{state.error}</div>}
       <div className="row">
         <button className="primary" disabled={pending}>

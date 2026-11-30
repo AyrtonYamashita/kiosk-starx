@@ -109,7 +109,7 @@ describe("3.1: isolamento no banco", () => {
   });
 
   it("com duas empresas: gravação sem empresa falha, nomes repetem entre empresas e nada aponta para a outra", async () => {
-    const b = (await t.db.query("INSERT INTO tenants (name, slug) VALUES ('Transportadora B', 'transp-b') RETURNING id")).rows[0].id;
+    const b = (await t.db.query("INSERT INTO tenants (name, slug, modules) VALUES ('Transportadora B', 'transp-b', '{ssw_reader}') RETURNING id")).rows[0].id;
     // a empresa nova ganha a sua linha de ajustes
     expect((await t.db.query("SELECT count(*)::int AS n FROM ops_settings WHERE tenant_id = $1", [b])).rows[0].n).toBe(1);
 

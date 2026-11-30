@@ -1,4 +1,4 @@
-import { api, type Me } from "@/lib/api";
+import { api, hasModule, type Me } from "@/lib/api";
 import { Sidebar, TabBar, TopBar } from "@/components/Nav";
 import { PageTransition } from "@/components/animate-ui/components/page-transition";
 import { OpsNotifications } from "@/components/OpsNotifications";
@@ -11,12 +11,15 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const me = await api<Me>("/v1/admin/me");
   // usuário da plataforma (sem empresa): só Apps (app do kiosk) e Conta, sem a conexão ao vivo
   const platformOnly = !me.tenant;
+  // conexão ao vivo e avisos da operação: só com a leitura do SSW no plano da empresa
+  const ops = !platformOnly && hasModule(me, "ssw_reader");
+  const modules = me.plan?.modules ?? [];
   return (
-    <OpsStreamProvider enabled={!platformOnly}>
+    <OpsStreamProvider enabled={ops}>
       <ToastProvider>
       <ConfirmProvider>
       <div className="shell">
-        <Sidebar username={me.displayName ?? me.username} role={me.role} platformOnly={platformOnly} platform={me.platform} />
+        <Sidebar username={me.displayName ?? me.username} role={me.role} platformOnly={platformOnly} platform={me.platform} modules={modules} />
         <main className="main">
           <TopBar />
           {me.acting && me.tenant && (
@@ -32,8 +35,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             {children}
           </PageTransition>
         </main>
-        <TabBar role={me.role} platformOnly={platformOnly} platform={me.platform} />
-        {!platformOnly && <OpsNotifications />}
+        <TabBar role={me.role} platformOnly={platformOnly} platform={me.platform} modules={modules} />
+        {ops && <OpsNotifications />}
       </div>
       </ConfirmProvider>
       </ToastProvider>

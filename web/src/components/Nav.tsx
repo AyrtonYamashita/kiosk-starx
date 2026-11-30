@@ -19,11 +19,12 @@ import { Layers } from "@/components/animate-ui/icons/layers";
 import { logout } from "@/lib/actions";
 import { closeSheet } from "@/lib/sheet";
 import { StarxLogo } from "@/components/brand/Logo";
+import type { TenantModule } from "@/lib/api";
 
-const LINKS: { href: string; label: string; short: string; icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>; match: (p: string) => boolean; adminOnly?: boolean; platform?: boolean }[] = [
+const LINKS: { href: string; label: string; short: string; icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>; match: (p: string) => boolean; adminOnly?: boolean; platform?: boolean; module?: TenantModule }[] = [
   { href: "/platform", label: "Empresas", short: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform"), platform: true },
-  { href: "/operations", label: "Acompanhamento", short: "Ao vivo", icon: Activity, match: (p) => p.startsWith("/operations") },
-  { href: "/cargas", label: "Cargas", short: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas") },
+  { href: "/operations", label: "Acompanhamento", short: "Ao vivo", icon: Activity, match: (p) => p.startsWith("/operations"), module: "ssw_reader" },
+  { href: "/cargas", label: "Cargas", short: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas"), module: "ssw_reader" },
   { href: "/", label: "Aparelhos", short: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") },
   { href: "/profiles", label: "Perfis", short: "Perfis", icon: SlidersHorizontal, match: (p) => p.startsWith("/profiles") },
   { href: "/apps", label: "Apps", short: "Apps", icon: Package, match: (p) => p.startsWith("/apps") },
@@ -35,11 +36,15 @@ const LINKS: { href: string; label: string; short: string; icon: ComponentType<{
 
 /**
  * Itens do menu: "Empresas" só para a plataforma; a plataforma fora de uma empresa vê só Empresas, Apps e Conta; os
- * demais, conforme o papel.
+ * demais, conforme o papel e os módulos do plano da empresa.
  */
-function linksFor(role: "admin" | "operator", platformOnly = false, platform = false) {
+function linksFor(role: "admin" | "operator", platformOnly = false, platform = false, modules: readonly TenantModule[] = []) {
   return LINKS.filter(
-    (l) => (!l.platform || platform) && (!l.adminOnly || role === "admin") && (!platformOnly || l.platform || l.href === "/apps" || l.href === "/account"),
+    (l) =>
+      (!l.platform || platform) &&
+      (!l.adminOnly || role === "admin") &&
+      (!l.module || modules.includes(l.module)) &&
+      (!platformOnly || l.platform || l.href === "/apps" || l.href === "/account"),
   );
 }
 
@@ -53,14 +58,16 @@ export function Sidebar({
   role,
   platformOnly = false,
   platform = false,
+  modules = [],
 }: {
   username: string;
   role: "admin" | "operator";
   platformOnly?: boolean;
   platform?: boolean;
+  modules?: TenantModule[];
 }) {
   const path = usePathname();
-  const links = linksFor(role, platformOnly, platform);
+  const links = linksFor(role, platformOnly, platform, modules);
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -106,18 +113,30 @@ export function TopBar() {
   );
 }
 
-/** Abas fixas da barra inferior; o resto do menu fica na folha "Mais". */
+/** Abas fixas da barra inferior; o resto do menu fica na folha "Mais". Sem a leitura do SSW: aparelhos, perfis e cadastro. */
 const TAB_HREFS = ["/operations", "/cargas", "/"];
+const TAB_HREFS_MDM = ["/", "/profiles", "/enroll"];
 
 /**
  * Barra de abas inferior (celular): 3 abas + "Mais". A folha "Mais" é um <dialog> modal (foco preso, Esc fecha,
  * o foco volta ao botão) com os demais itens do menu lateral e o "Sair".
  */
-export function TabBar({ role, platformOnly = false, platform = false }: { role: "admin" | "operator"; platformOnly?: boolean; platform?: boolean }) {
+export function TabBar({
+  role,
+  platformOnly = false,
+  platform = false,
+  modules = [],
+}: {
+  role: "admin" | "operator";
+  platformOnly?: boolean;
+  platform?: boolean;
+  modules?: TenantModule[];
+}) {
   const path = usePathname();
-  const links = linksFor(role, platformOnly, platform);
-  const tabs = links.filter((l) => TAB_HREFS.includes(l.href));
-  const more = links.filter((l) => !TAB_HREFS.includes(l.href));
+  const links = linksFor(role, platformOnly, platform, modules);
+  const tabHrefs = modules.includes("ssw_reader") ? TAB_HREFS : TAB_HREFS_MDM;
+  const tabs = links.filter((l) => tabHrefs.includes(l.href));
+  const more = links.filter((l) => !tabHrefs.includes(l.href));
   const moreActive = more.some((l) => l.match(path));
   const sheetRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

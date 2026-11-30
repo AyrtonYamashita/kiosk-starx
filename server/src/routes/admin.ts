@@ -19,7 +19,7 @@ import { OPS_READER_ON_SQL } from "../ops.js";
 import type { OpsLive } from "../opsLive.js";
 import type { Mailer } from "../mfa.js";
 import { adminLockKey, audit, clearLock, lockedFor, lockKey, recordFailure } from "../auth.js";
-import { requireTenant, tenantOf } from "../tenant.js";
+import { requireTenant, tenantOf, tenantPlan } from "../tenant.js";
 import { platformRoutes } from "./platform.js";
 import type { Waker } from "../wake.js";
 
@@ -253,6 +253,8 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
         platform: req.admin!.platform,
         acting: req.admin!.acting,
         tenant: t ? { id: t.id, name: t.name, slug: t.slug } : null,
+        // plano da empresa: o painel esconde o que não foi contratado e mostra as vagas de coletor
+        plan: t ? await tenantPlan(db, t.id) : null,
       };
     });
 

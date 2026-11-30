@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
 import type pg from "pg";
 import { z } from "zod";
+import { SSW_READER_MODULE_SQL } from "./tenant.js";
 
 /**
  * Fase 2: eventos do leitor do SSW no coletor (versão 1 do formato).
@@ -382,5 +383,8 @@ export async function applyBatch(c: Client, deviceId: string, events: OpsEvent[]
   return { accepted: fresh.length, duplicates: events.length - fresh.length, ...notes };
 }
 
-/** Leitura do SSW: obrigatória em todos os coletores (a escolha por coletor e a chave geral saíram do painel). */
-export const OPS_READER_ON_SQL = "true";
+/**
+ * Leitura do SSW (SQL sobre `devices d`): ligada em todos os coletores das empresas com o módulo contratado (a escolha
+ * por coletor e a chave geral saíram do painel).
+ */
+export const OPS_READER_ON_SQL = SSW_READER_MODULE_SQL;

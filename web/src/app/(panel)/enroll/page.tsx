@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { api, type Enrollment, type Profile, type Release } from "@/lib/api";
+import { api, type Enrollment, type Me, type Profile, type Release } from "@/lib/api";
 import { dateTime, enrollmentStatus as statusBadge } from "@/lib/format";
 import { CreateEnrollment } from "./CreateEnrollment";
 
 export const dynamic = "force-dynamic";
 
 export default async function EnrollPage() {
-  const [{ enrollments, release }, { profiles }] = await Promise.all([
+  const [{ enrollments, release }, { profiles }, me] = await Promise.all([
     api<{ enrollments: Enrollment[]; release: Release | null }>("/v1/admin/enrollments"),
     api<{ profiles: Profile[] }>("/v1/admin/profiles"),
+    api<Me>("/v1/admin/me"),
   ]);
+  const plan = me.plan;
+  const full = !!plan && plan.deviceLimit !== null && plan.devicesUsed >= plan.deviceLimit;
   return (
     <div className="stack">
       <h1>Cadastro de aparelhos</h1>
@@ -30,6 +33,15 @@ export default async function EnrollPage() {
         {release && (
           <div className="muted" style={{ marginTop: 10 }}>
             APK publicado: {release.versionName} ({release.versionCode}), {dateTime(release.builtAt)}.
+          </div>
+        )}
+        {plan && plan.deviceLimit !== null && (
+          // vagas do plano: no limite, o cadastro de um coletor novo é recusado (recadastrar um que já está aqui vale)
+          <div className={`alert ${full ? "warn" : "ok"}`} style={{ marginTop: 10 }}>
+            <span>
+              Plano: <strong>{plan.devicesUsed}</strong> de <strong>{plan.deviceLimit}</strong> coletores em uso.
+              {full && " Limite atingido: coletores novos não entram. Remova um coletor em Aparelhos ou fale com a PStarX para aumentar o plano."}
+            </span>
           </div>
         )}
       </div>

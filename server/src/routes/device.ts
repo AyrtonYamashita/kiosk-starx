@@ -6,6 +6,7 @@ import { asSystem, setTenant, type Db } from "../db.js";
 import { authDevice } from "../deviceAuth.js";
 import { desiredConfig } from "../kioskConfig.js";
 import { OPS_READER_ON_SQL } from "../ops.js";
+import { DEVICES_USED_SQL } from "../tenant.js";
 import { kioskFor, readerFor } from "../rollout.js";
 import { latestArtifacts, type Artifact } from "./apps.js";
 import { CommandResult, commandsForDevice, recordResults } from "./commands.js";
@@ -199,8 +200,26 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
       // o código define a empresa do coletor. O mesmo serial nesta empresa é o mesmo coletor (reaproveita o registro);
       // em outra empresa, o registro de lá fica como transferido e o token antigo para de valer
       const existing = hw.serial
-        ? (await client.query("SELECT id, name FROM devices WHERE tenant_id = $2 AND serial = $1 ORDER BY enrolled_at DESC LIMIT 1", [hw.serial, ec.tenant_id])).rows[0]
+        ? (await client.query("SELECT id, name, transferred_at FROM devices WHERE tenant_id = $2 AND serial = $1 ORDER BY enrolled_at DESC LIMIT 1", [hw.serial, ec.tenant_id])).rows[0]
         : undefined;
+      // limite do plano: só um coletor a mais conta (novo, ou que tinha ido para outra empresa e voltou). A linha da
+      // empresa fica travada até o fim, para dois cadastros ao mesmo tempo não passarem do limite juntos.
+      if (!existing || existing.transferred_at) {
+        const plan = (
+          await client.query<{ device_limit: number | null; used: number }>(
+            `SELECT device_limit, ${DEVICES_USED_SQL("t.id")} AS used FROM tenants t WHERE t.id = $1 FOR UPDATE`,
+            [ec.tenant_id],
+          )
+        ).rows[0];
+        if (plan && plan.device_limit !== null && plan.used >= plan.device_limit) {
+          await client.query("ROLLBACK");
+          req.log.warn({ tenantId: ec.tenant_id, serial: hw.serial, limit: plan.device_limit }, "cadastro recusado: limite de coletores do plano");
+          return reply.code(403).send({
+            error: "device_limit",
+            message: `limite de ${plan.device_limit} coletores do plano atingido: remova um coletor no painel ou fale com a PStarX`,
+          });
+        }
+      }
       const defaultName = [hw.model, hw.serial ? hw.serial.slice(-4) : null].filter(Boolean).join(" ") || "Aparelho";
       let device: { id: string; name: string };
       if (existing) {
@@ -318,7 +337,9 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
       // leitura do SSW: o app só lê a tela e manda eventos quando ligada (no coletor ou pela chave geral)
       opsReader: row.ops_reader_on === true,
       // leitor do SSW: o app baixa em /v1/device/reader quando o sha256 muda
+      // (só nas empresas com o módulo)
       reader: await (async () => {
+        if (row.ops_reader_on !== true) return null;
         const r = await readerFor(db, row.pilot === true);
         return r ? { sha256: r.sha256 } : null;
       })(),
@@ -329,8 +350,10 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
   app.get("/v1/device/reader", async (req, reply) => {
     const device = await authDevice(db, req);
     if (!device) return reply.code(401).send({ error: "unauthorized" });
-    const pilot = (await db.query<{ pilot: boolean }>("SELECT pilot FROM devices WHERE id = $1", [device.id])).rows[0]?.pilot === true;
-    const r = await readerFor(db, pilot);
+    const d = (await db.query<{ pilot: boolean; on: boolean }>(`SELECT d.pilot, ${OPS_READER_ON_SQL} AS on FROM devices d WHERE d.id = $1`, [device.id])).rows[0];
+    // empresa sem a leitura do SSW no plano: não há leitor para ela
+    if (d?.on !== true) return reply.code(404).send({ error: "not_found" });
+    const r = await readerFor(db, d.pilot === true);
     if (!r) return reply.code(404).send({ error: "not_found" });
     return reply.header("content-type", "application/javascript; charset=utf-8").header("x-sha256", r.sha256).header("cache-control", "no-store").send(r.body);
   });

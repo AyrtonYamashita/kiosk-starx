@@ -448,15 +448,26 @@ export async function updateUser(_: FormState, form: FormData): Promise<FormStat
 
 // ---------------------------------------------------------------- plataforma (fase 3.4)
 
+/** Plano do formulário da empresa: limite (vazio = sem limite) e módulos marcados. */
+function planFrom(form: FormData): { deviceLimit: number | null; modules: string[] } | { error: string } {
+  const raw = String(form.get("deviceLimit") ?? "").trim();
+  const deviceLimit = raw === "" ? null : Number(raw);
+  if (deviceLimit !== null && (!Number.isInteger(deviceLimit) || deviceLimit < 0)) return { error: "Limite de coletores: um número inteiro (ou vazio, sem limite)." };
+  return { deviceLimit, modules: form.getAll("modules").map(String) };
+}
+
 export async function createTenant(_: FormState, form: FormData): Promise<FormState> {
   const password = String(form.get("password") ?? "");
   if (password !== String(form.get("confirm") ?? "")) return { error: "As senhas não conferem." };
+  const plan = planFrom(form);
+  if ("error" in plan) return plan;
   try {
     await api("/v1/platform/tenants", {
       method: "POST",
       body: {
         name: String(form.get("name") ?? ""),
         slug: String(form.get("slug") ?? ""),
+        ...plan,
         admin: {
           username: String(form.get("username") ?? ""),
           displayName: String(form.get("displayName") ?? ""),
@@ -478,6 +489,11 @@ export async function updateTenant(_: FormState, form: FormData): Promise<FormSt
   if (name) body.name = name;
   const status = String(form.get("status") ?? "");
   if (status) body.status = status;
+  if (form.get("plan")) {
+    const plan = planFrom(form);
+    if ("error" in plan) return plan;
+    Object.assign(body, plan);
+  }
   try {
     await api(`/v1/platform/tenants/${String(form.get("id"))}`, { method: "PATCH", body });
   } catch (e) {
@@ -489,9 +505,10 @@ export async function updateTenant(_: FormState, form: FormData): Promise<FormSt
 
 /** "Entrar como": esta sessão passa a ver a empresa (fica na auditoria das duas). */
 export async function enterTenant(form: FormData) {
-  await api(`/v1/platform/tenants/${String(form.get("id"))}/enter`, { method: "POST" });
+  const r = await api<{ tenant: { modules?: string[] } }>(`/v1/platform/tenants/${String(form.get("id"))}/enter`, { method: "POST" });
   revalidatePath("/", "layout");
-  redirect("/operations");
+  // sem a leitura do SSW no plano, não há Acompanhamento: abre em Aparelhos
+  redirect(r.tenant.modules?.includes("ssw_reader") ? "/operations" : "/");
 }
 
 export async function exitTenant() {

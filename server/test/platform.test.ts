@@ -30,6 +30,7 @@ describe("empresas", () => {
     const body = {
       name: "Transportadora Nova",
       slug: "nova",
+      modules: ["ssw_reader"],
       admin: { username: "admin", displayName: "Maria Nova", email: "maria@nova.com", password: "senha-da-maria-1" },
     };
     const r = await t.api("POST", "/v1/platform/tenants", body, plat);
@@ -98,5 +99,59 @@ describe("entrar como", () => {
     const other = (await login("plataforma@pstarx.com", "senha-de-teste-123")).json.token;
     expect((await t.api("GET", "/v1/admin/me", undefined, other)).json.tenant).toBeNull();
     await t.api("POST", "/v1/platform/exit", undefined, plat);
+  });
+});
+
+describe("plano: limite de coletores e módulos", () => {
+  it("barra o coletor acima do limite, aceita recadastro e libera ao subir o limite; sem o módulo, sem leitura do SSW", async () => {
+    const body = {
+      name: "Transportadora Plano",
+      slug: "plano",
+      deviceLimit: 2,
+      admin: { username: "admin", email: "admin@plano.com", password: "senha-do-plano-1" },
+    };
+    const created = await t.api("POST", "/v1/platform/tenants", body, plat);
+    expect(created.json).toMatchObject({ deviceLimit: 2, modules: [] });
+    const id = created.json.id;
+    const m = (await login("admin@plano.com", "senha-do-plano-1")).json.token;
+    const code = (await t.api("POST", "/v1/admin/enrollments", { name: "Plano" }, m)).json.code;
+    const enroll = (serial: string, c = code) => t.api("POST", "/v1/device/enroll", { code: c, info: info(serial) }, "");
+
+    const p1 = await enroll("PLANO-1");
+    expect(p1.status).toBe(200);
+    expect((await enroll("PLANO-2")).status).toBe(200);
+    const over = await enroll("PLANO-3");
+    expect(over.status).toBe(403);
+    expect(over.json.error).toBe("device_limit");
+    // o mesmo coletor de novo (reset de fábrica) não ocupa outra vaga
+    expect((await enroll("PLANO-2")).status).toBe(200);
+    expect((await t.api("GET", "/v1/admin/me", undefined, m)).json.plan).toEqual({ deviceLimit: 2, devicesUsed: 2, modules: [] });
+
+    // coletor que foi para outra empresa libera a vaga; se voltar, ocupa de novo
+    const codeA = (await t.api("POST", "/v1/admin/enrollments", { name: "A2" })).json.code;
+    expect((await enroll("PLANO-1", codeA)).status).toBe(200);
+    expect((await enroll("PLANO-3")).status).toBe(200);
+    expect((await enroll("PLANO-1")).json.error).toBe("device_limit");
+
+    // sem o módulo: telas da leitura barradas e o coletor não lê o SSW
+    const ops = await t.api("GET", "/v1/admin/ops/settings", undefined, m);
+    expect(ops.status).toBe(403);
+    expect(ops.json.error).toBe("module_disabled");
+    const ck = await t.api("POST", "/v1/device/checkin", { info: info("PLANO-2") }, (await enroll("PLANO-2")).json.token);
+    expect(ck.json).toMatchObject({ opsReader: false, reader: null });
+
+    // plano novo: sem limite e com a leitura do SSW
+    expect((await t.api("PATCH", `/v1/platform/tenants/${id}`, { modules: ["outro"] }, plat)).status).toBe(400);
+    const up = await t.api("PATCH", `/v1/platform/tenants/${id}`, { deviceLimit: null, modules: ["ssw_reader"] }, plat);
+    expect(up.json).toMatchObject({ deviceLimit: null, modules: ["ssw_reader"] });
+    expect((await enroll("PLANO-1")).status).toBe(200);
+    expect((await t.api("GET", "/v1/admin/ops/settings", undefined, m)).status).toBe(200);
+    const ck2 = await t.api("POST", "/v1/device/checkin", { info: info("PLANO-4") }, (await enroll("PLANO-4")).json.token);
+    expect(ck2.json.opsReader).toBe(true);
+
+    const row = (await t.api("GET", "/v1/platform/tenants", undefined, plat)).json.tenants.find((x: { id: string }) => x.id === id);
+    expect(row).toMatchObject({ devices: 4, deviceLimit: null, modules: ["ssw_reader"] });
+    const evP = (await t.api("GET", "/v1/platform/events", undefined, plat)).json.events.map((e: { event: string }) => e.event);
+    expect(evP).toContain("tenant_plan_changed");
   });
 });

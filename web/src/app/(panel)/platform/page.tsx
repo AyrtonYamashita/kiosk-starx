@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { enterTenant } from "@/lib/actions";
-import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
+import { api, MODULE_LABEL, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
 import { ago, dateTime } from "@/lib/format";
 import { CreateTenantForm, TenantStatus } from "./TenantForms";
 
@@ -11,6 +11,7 @@ const EVENT_LABEL: Record<string, string> = {
   tenant_updated: "empresa alterada",
   tenant_suspended: "empresa suspensa",
   tenant_reactivated: "empresa reativada",
+  tenant_plan_changed: "plano alterado",
   tenant_enter: "entrou na empresa",
   tenant_exit: "saiu da empresa",
   login_success: "login",
@@ -48,6 +49,7 @@ export default async function PlatformPage() {
                 <th>Empresa</th>
                 <th>Situação</th>
                 <th>Coletores</th>
+                <th className="hide-sm">Plano</th>
                 <th className="hide-sm">Usuários</th>
                 <th className="hide-sm">Último contato</th>
                 <th />
@@ -74,8 +76,18 @@ export default async function PlatformPage() {
                     )}
                   </td>
                   <td className="small">
-                    <strong>{t.online}</strong> de {t.devices} online
+                    <strong>{t.devices}</strong>
+                    {t.deviceLimit !== null ? (
+                      <>
+                        {" "}
+                        de {t.deviceLimit} {t.devices >= t.deviceLimit && <span className="badge warn">no limite</span>}
+                      </>
+                    ) : (
+                      " (sem limite)"
+                    )}
+                    <div className="muted">{t.online} online</div>
                   </td>
+                  <td className="hide-sm small">{["Kiosk", ...t.modules.map((m) => MODULE_LABEL[m] ?? m)].join(" + ")}</td>
                   <td className="hide-sm mono">{t.users}</td>
                   <td className="hide-sm small">{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</td>
                   <td style={{ textAlign: "right" }}>

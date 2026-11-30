@@ -65,6 +65,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (res.status === 403 && json?.error === "no_tenant") redirect("/platform");
   // empresa suspensa pela plataforma
   if (res.status === 403 && json?.error === "tenant_suspended") redirect("/login?suspensa=1");
+  // tela de um módulo fora do plano da empresa (ex.: Acompanhamento sem a leitura do SSW): volta para Aparelhos
+  if (res.status === 403 && json?.error === "module_disabled") redirect("/");
   if (!res.ok) throw new ApiError(res.status, json);
   return json as T;
 }
@@ -302,7 +304,22 @@ export interface Me {
   /** Plataforma dentro de uma empresa ("entrar como", suporte). */
   acting: boolean;
   tenant: { id: string; name: string; slug: string } | null;
+  /** Plano da empresa (null fora de uma empresa). */
+  plan: TenantPlan | null;
 }
+
+/** Módulos além do kiosk/MDM (a base). */
+export type TenantModule = "ssw_reader";
+export const MODULE_LABEL: Record<TenantModule, string> = { ssw_reader: "Leitor SSW" };
+
+export interface TenantPlan {
+  /** null = sem limite */
+  deviceLimit: number | null;
+  devicesUsed: number;
+  modules: TenantModule[];
+}
+
+export const hasModule = (me: Pick<Me, "plan">, m: TenantModule) => !!me.plan?.modules.includes(m);
 
 /** Empresa no painel da plataforma. */
 export interface PlatformTenant {
@@ -315,6 +332,8 @@ export interface PlatformTenant {
   online: number;
   users: number;
   lastSeenAt: string | null;
+  deviceLimit: number | null;
+  modules: TenantModule[];
 }
 
 export interface SessionInfo {

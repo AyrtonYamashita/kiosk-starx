@@ -7,13 +7,15 @@ import { loadCurve, scansFromCurve } from "../opsRetention.js";
 import { OPS_READER_ON_SQL } from "../ops.js";
 import { audit } from "../auth.js";
 import type { Waker } from "../wake.js";
-import { tenantOf } from "../tenant.js";
+import { requireModule, tenantOf } from "../tenant.js";
 
 /** Painel (sessão normal, escopo de empresa): cards, detalhe de um coletor e ingresso para a conexão ao vivo. */
 export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; config: Config; live: OpsLive; waker: Waker }) {
   const { db, config, live, waker } = opts;
   // fuso da operação (validado no config): o dia começa à meia-noite local, não de Brasília nem UTC
   const TZ = config.timeZone;
+  // Acompanhamento, Cargas e erros de bipagem: só com a leitura do SSW no plano da empresa
+  app.addHook("preHandler", requireModule(db, "ssw_reader"));
 
   /** Consulta por código de barras: em que carga, coletor, colaborador e hora foi bipado (código inteiro ou começo). */
   app.get("/v1/admin/ops/scans", async (req, reply) => {
