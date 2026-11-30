@@ -3,7 +3,8 @@
 import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useActionState, useState } from "react";
-import { createTenant, updateTenant } from "@/lib/actions";
+import { createTenant, enterTenant, updateTenant } from "@/lib/actions";
+import { ago, dateTime } from "@/lib/format";
 import type { PlatformTenant } from "@/lib/api";
 import { MODULE_LABEL, type TenantModule } from "@/lib/plan";
 
@@ -16,10 +17,10 @@ function PlanFields({ deviceLimit = null, modules = [] }: { deviceLimit?: number
         Limite de coletores (vazio = sem limite)
         <input name="deviceLimit" type="number" min={0} step={1} inputMode="numeric" defaultValue={deviceLimit ?? ""} placeholder="sem limite" />
       </label>
-      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 4 }}>
+      <fieldset className="dev-group" style={{ gap: 6 }}>
         <span className="section-label">Módulos (o kiosk/MDM já vem incluído)</span>
         {(Object.keys(MODULE_LABEL) as TenantModule[]).map((m) => (
-          <label key={m} className="row" style={{ gap: 8 }}>
+          <label key={m} className="check-label" style={{ minHeight: 36 }}>
             <input type="checkbox" name="modules" value={m} defaultChecked={modules.includes(m)} /> {MODULE_LABEL[m]}
           </label>
         ))}
@@ -83,55 +84,103 @@ export function CreateTenantForm() {
   );
 }
 
-/** Renomear, mudar o plano e suspender/reativar (suspender derruba as sessões dos usuários da empresa). */
-export function TenantStatus({ tenant }: { tenant: PlatformTenant }) {
+/**
+ * Linha de uma empresa na tabela. "Editar" abre, numa linha própria logo abaixo (largura toda), o formulário de nome,
+ * plano e suspensão (suspender derruba as sessões dos usuários da empresa).
+ */
+export function TenantRow({ tenant: t, current }: { tenant: PlatformTenant; current: boolean }) {
   const ask = useConfirm();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(updateTenant, undefined);
   useActionToast(state);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)}>
-        Editar
-      </button>
-    );
-  }
-  const suspending = tenant.status === "active";
+  const suspending = t.status === "active";
   return (
-    <form action={action} className="stack" style={{ minWidth: 240, textAlign: "left" }}>
-      <input type="hidden" name="id" value={tenant.id} />
-      <label>
-        Nome
-        <input name="name" defaultValue={tenant.name} minLength={2} maxLength={80} />
-      </label>
-      <PlanFields deviceLimit={tenant.deviceLimit} modules={tenant.modules} />
-      {state?.error && <div className="alert error">{state.error}</div>}
-      <div className="row">
-        <button className="primary" disabled={pending}>
-          Salvar
-        </button>
-        <button
-          type="submit"
-          name="status"
-          value={suspending ? "suspended" : "active"}
-          className={suspending ? "danger" : undefined}
-          disabled={pending}
-          onClick={(e) =>
-            suspending &&
-            ask.click(e, {
-              title: `Suspender ${tenant.name}?`,
-              message: "Os usuários da empresa saem na hora e não entram até reativar. Os coletores continuam funcionando.",
-              confirmLabel: "Suspender",
-              danger: true,
-            })
-          }
-        >
-          {suspending ? "Suspender" : "Reativar"}
-        </button>
-        <button type="button" className="link-button" onClick={() => setOpen(false)}>
-          fechar
-        </button>
-      </div>
-    </form>
+    <>
+      <tr>
+        <td>
+          <strong>{t.name}</strong> {current && <span className="badge blue">você está nela</span>}
+          <div className="muted small mono">
+            {t.slug} · desde {dateTime(t.createdAt)}
+          </div>
+        </td>
+        <td>
+          {t.status === "active" ? (
+            <span className="badge ok">
+              <span className="dot" /> ativa
+            </span>
+          ) : (
+            <span className="badge danger">
+              <span className="dot" /> suspensa
+            </span>
+          )}
+        </td>
+        <td className="small">
+          <strong>{t.devices}</strong>
+          {t.deviceLimit !== null ? (
+            <>
+              {" "}
+              de {t.deviceLimit} {t.devices >= t.deviceLimit && <span className="badge warn">no limite</span>}
+            </>
+          ) : (
+            " (sem limite)"
+          )}
+          <div className="muted">{t.online} online</div>
+        </td>
+        <td className="hide-sm small">{["Kiosk", ...t.modules.map((m) => MODULE_LABEL[m] ?? m)].join(" + ")}</td>
+        <td className="hide-sm mono">{t.users}</td>
+        <td className="hide-sm small">{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</td>
+        <td style={{ textAlign: "right" }}>
+          <div className="row" style={{ gap: 8, justifyContent: "flex-end", flexWrap: "nowrap" }}>
+            <form action={enterTenant}>
+              <input type="hidden" name="id" value={t.id} />
+              <button className="primary">Entrar</button>
+            </form>
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+              {open ? "Fechar" : "Editar"}
+            </button>
+          </div>
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={7} style={{ background: "var(--subtle)" }}>
+            <form action={action} className="stack" style={{ maxWidth: 720 }}>
+              <input type="hidden" name="id" value={t.id} />
+              <div className="grid">
+                <label>
+                  Nome
+                  <input name="name" defaultValue={t.name} minLength={2} maxLength={80} />
+                </label>
+                <PlanFields deviceLimit={t.deviceLimit} modules={t.modules} />
+              </div>
+              {state?.error && <div className="alert error">{state.error}</div>}
+              <div className="row">
+                <button className="primary" disabled={pending}>
+                  Salvar
+                </button>
+                <button
+                  type="submit"
+                  name="status"
+                  value={suspending ? "suspended" : "active"}
+                  className={suspending ? "danger" : undefined}
+                  disabled={pending}
+                  onClick={(e) =>
+                    suspending &&
+                    ask.click(e, {
+                      title: `Suspender ${t.name}?`,
+                      message: "Os usuários da empresa saem na hora e não entram até reativar. Os coletores continuam funcionando.",
+                      confirmLabel: "Suspender",
+                      danger: true,
+                    })
+                  }
+                >
+                  {suspending ? "Suspender" : "Reativar"}
+                </button>
+              </div>
+            </form>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

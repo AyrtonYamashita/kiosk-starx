@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import { enterTenant } from "@/lib/actions";
 import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
-import { MODULE_LABEL } from "@/lib/plan";
-import { ago, dateTime } from "@/lib/format";
-import { CreateTenantForm, TenantStatus } from "./TenantForms";
+import { dateTime } from "@/lib/format";
+import { CreateTenantForm, TenantRow } from "./TenantForms";
 
 export const dynamic = "force-dynamic";
 
@@ -58,49 +56,7 @@ export default async function PlatformPage() {
             </thead>
             <tbody>
               {tenants.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <strong>{t.name}</strong> {me.tenant?.id === t.id && <span className="badge blue">você está nela</span>}
-                    <div className="muted small mono">
-                      {t.slug} · desde {dateTime(t.createdAt)}
-                    </div>
-                  </td>
-                  <td>
-                    {t.status === "active" ? (
-                      <span className="badge ok">
-                        <span className="dot" /> ativa
-                      </span>
-                    ) : (
-                      <span className="badge danger">
-                        <span className="dot" /> suspensa
-                      </span>
-                    )}
-                  </td>
-                  <td className="small">
-                    <strong>{t.devices}</strong>
-                    {t.deviceLimit !== null ? (
-                      <>
-                        {" "}
-                        de {t.deviceLimit} {t.devices >= t.deviceLimit && <span className="badge warn">no limite</span>}
-                      </>
-                    ) : (
-                      " (sem limite)"
-                    )}
-                    <div className="muted">{t.online} online</div>
-                  </td>
-                  <td className="hide-sm small">{["Kiosk", ...t.modules.map((m) => MODULE_LABEL[m] ?? m)].join(" + ")}</td>
-                  <td className="hide-sm mono">{t.users}</td>
-                  <td className="hide-sm small">{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</td>
-                  <td style={{ textAlign: "right" }}>
-                    <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
-                      <form action={enterTenant}>
-                        <input type="hidden" name="id" value={t.id} />
-                        <button className="primary">Entrar</button>
-                      </form>
-                      <TenantStatus tenant={t} />
-                    </div>
-                  </td>
-                </tr>
+                <TenantRow key={t.id} tenant={t} current={me.tenant?.id === t.id} />
               ))}
             </tbody>
           </table>
