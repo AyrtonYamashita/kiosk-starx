@@ -23,7 +23,7 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 /** Eventos por página na auditoria da plataforma. */
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 
 /** Painel da plataforma (PStarX): empresas, plano, suspensão, "entrar como" e a auditoria paginada (?pagina=). */
 export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ pagina?: string; criada?: string }> }) {
