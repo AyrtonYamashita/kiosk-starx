@@ -19,7 +19,7 @@ import { Layers } from "@/components/animate-ui/icons/layers";
 import { logout } from "@/lib/actions";
 import { closeSheet } from "@/lib/sheet";
 import { StarxLogo } from "@/components/brand/Logo";
-import type { TenantModule } from "@/lib/api";
+import type { TenantModule } from "@/lib/plan";
 
 const LINKS: { href: string; label: string; short: string; icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>; match: (p: string) => boolean; adminOnly?: boolean; platform?: boolean; module?: TenantModule }[] = [
   { href: "/platform", label: "Empresas", short: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform"), platform: true },

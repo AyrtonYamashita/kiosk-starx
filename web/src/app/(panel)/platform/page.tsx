@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { enterTenant } from "@/lib/actions";
-import { api, MODULE_LABEL, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
+import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
+import { MODULE_LABEL } from "@/lib/plan";
 import { ago, dateTime } from "@/lib/format";
 import { CreateTenantForm, TenantStatus } from "./TenantForms";
 

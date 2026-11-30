@@ -4,7 +4,8 @@ import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useActionState, useState } from "react";
 import { createTenant, updateTenant } from "@/lib/actions";
-import { MODULE_LABEL, type PlatformTenant, type TenantModule } from "@/lib/api";
+import type { PlatformTenant } from "@/lib/api";
+import { MODULE_LABEL, type TenantModule } from "@/lib/plan";
 
 /** Campos do plano: limite de coletores (vazio = sem limite) e módulos além do kiosk/MDM. */
 function PlanFields({ deviceLimit = null, modules = [] }: { deviceLimit?: number | null; modules?: TenantModule[] }) {

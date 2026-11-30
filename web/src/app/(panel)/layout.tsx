@@ -1,4 +1,5 @@
-import { api, hasModule, type Me } from "@/lib/api";
+import { api, type Me } from "@/lib/api";
+import { hasModule } from "@/lib/plan";
 import { Sidebar, TabBar, TopBar } from "@/components/Nav";
 import { PageTransition } from "@/components/animate-ui/components/page-transition";
 import { OpsNotifications } from "@/components/OpsNotifications";

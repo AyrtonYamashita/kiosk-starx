@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { TenantModule, TenantPlan } from "./plan";
 
 /** JSON livre (configuração e informações do aparelho): o formato é validado pelo app e pela API, não aqui. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -308,18 +309,7 @@ export interface Me {
   plan: TenantPlan | null;
 }
 
-/** Módulos além do kiosk/MDM (a base). */
-export type TenantModule = "ssw_reader";
-export const MODULE_LABEL: Record<TenantModule, string> = { ssw_reader: "Leitor SSW" };
-
-export interface TenantPlan {
-  /** null = sem limite */
-  deviceLimit: number | null;
-  devicesUsed: number;
-  modules: TenantModule[];
-}
-
-export const hasModule = (me: Pick<Me, "plan">, m: TenantModule) => !!me.plan?.modules.includes(m);
+export type { TenantModule, TenantPlan } from "./plan";
 
 /** Empresa no painel da plataforma. */
 export interface PlatformTenant {
