@@ -618,6 +618,7 @@ tr.selected td { background: var(--blue-tint); }
 .tenant-card:last-child { border-bottom: none; }
 .tenant-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .tenant-card-head strong { overflow-wrap: anywhere; }
+.tenant-card > .badge { align-self: flex-start; }
 .tenant-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; font-size: 12px; }
 .tenant-facts dt { font-size: 11px; color: var(--mid); margin-bottom: 2px; }
 .tenant-facts dd { margin: 0; overflow-wrap: anywhere; }
