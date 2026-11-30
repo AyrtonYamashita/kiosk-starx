@@ -607,6 +607,27 @@ tr.selected td { background: var(--blue-tint); }
   .show-sm { display: flex; }
 }
 
+/* ---------------------------------------------------------------- plataforma: empresas
+   Computador: tabela. Celular (até 640 px): um card por empresa, sem rolagem lateral. */
+.tenant-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: nowrap; }
+.tenant-actions.full { justify-content: stretch; }
+.tenant-actions.full > form, .tenant-actions.full > button { flex: 1; }
+.tenant-actions.full button { width: 100%; justify-content: center; }
+.tenant-cards { display: none; }
+.tenant-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--rule); min-width: 0; }
+.tenant-card:last-child { border-bottom: none; }
+.tenant-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tenant-card-head strong { overflow-wrap: anywhere; }
+.tenant-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; font-size: 12px; }
+.tenant-facts dt { font-size: 11px; color: var(--mid); margin-bottom: 2px; }
+.tenant-facts dd { margin: 0; overflow-wrap: anywhere; }
+.tenant-card-edit { padding-top: 12px; border-top: 1px solid var(--rule); }
+.tenant-card-edit .grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) {
+  .tenant-table { display: none; }
+  .tenant-cards { display: flex; flex-direction: column; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

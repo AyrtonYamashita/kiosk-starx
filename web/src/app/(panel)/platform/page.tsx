@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
 import { dateTime } from "@/lib/format";
-import { CreateTenantForm, TenantRow } from "./TenantForms";
+import { CreateTenantForm, TenantCard, TenantRow } from "./TenantForms";
 
 export const dynamic = "force-dynamic";
 
@@ -41,16 +41,17 @@ export default async function PlatformPage() {
 
       <section className="card stack" style={{ padding: 0, gap: 0 }}>
         <h2 style={{ margin: 0, padding: "12px 16px", borderBottom: "1px solid var(--rule)" }}>Empresas ({tenants.length})</h2>
-        <div className="table-wrap">
+        {/* computador: tabela; celular (até 640 px): um card por empresa, sem rolagem lateral */}
+        <div className="table-wrap tenant-table">
           <table>
             <thead>
               <tr>
                 <th>Empresa</th>
                 <th>Situação</th>
                 <th>Coletores</th>
-                <th className="hide-sm">Plano</th>
-                <th className="hide-sm">Usuários</th>
-                <th className="hide-sm">Último contato</th>
+                <th>Plano</th>
+                <th>Usuários</th>
+                <th>Último contato</th>
                 <th />
               </tr>
             </thead>
@@ -60,6 +61,11 @@ export default async function PlatformPage() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="tenant-cards">
+          {tenants.map((t) => (
+            <TenantCard key={t.id} tenant={t} current={me.tenant?.id === t.id} />
+          ))}
         </div>
       </section>
 

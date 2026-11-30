@@ -84,16 +84,101 @@ export function CreateTenantForm() {
   );
 }
 
-/**
- * Linha de uma empresa na tabela. "Editar" abre, numa linha própria logo abaixo (largura toda), o formulário de nome,
- * plano e suspensão (suspender derruba as sessões dos usuários da empresa).
- */
-export function TenantRow({ tenant: t, current }: { tenant: PlatformTenant; current: boolean }) {
+/** Situação da empresa (ativa/suspensa). */
+function StatusBadge({ status }: { status: PlatformTenant["status"] }) {
+  return status === "active" ? (
+    <span className="badge ok">
+      <span className="dot" /> ativa
+    </span>
+  ) : (
+    <span className="badge danger">
+      <span className="dot" /> suspensa
+    </span>
+  );
+}
+
+/** Coletores cadastrados, o limite do plano e quantos estão online. */
+function DevicesUsage({ t }: { t: PlatformTenant }) {
+  return (
+    <>
+      <strong>{t.devices}</strong>
+      {t.deviceLimit !== null ? (
+        <>
+          {" "}
+          de {t.deviceLimit} {t.devices >= t.deviceLimit && <span className="badge warn">no limite</span>}
+        </>
+      ) : (
+        " (sem limite)"
+      )}
+      <div className="muted">{t.online} online</div>
+    </>
+  );
+}
+
+const planLabel = (t: PlatformTenant) => ["Kiosk", ...t.modules.map((m) => MODULE_LABEL[m] ?? m)].join(" + ");
+
+/** Entrar (suporte) e abrir/fechar a edição. */
+function TenantActions({ t, open, toggle, full = false }: { t: PlatformTenant; open: boolean; toggle: () => void; full?: boolean }) {
+  return (
+    <div className={full ? "tenant-actions full" : "tenant-actions"}>
+      <form action={enterTenant}>
+        <input type="hidden" name="id" value={t.id} />
+        <button className="primary">Entrar</button>
+      </form>
+      <button type="button" onClick={toggle} aria-expanded={open}>
+        {open ? "Fechar" : "Editar"}
+      </button>
+    </div>
+  );
+}
+
+/** Nome, plano e suspensão (suspender derruba as sessões dos usuários da empresa). */
+function TenantEditForm({ t }: { t: PlatformTenant }) {
   const ask = useConfirm();
-  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(updateTenant, undefined);
   useActionToast(state);
   const suspending = t.status === "active";
+  return (
+    <form action={action} className="stack" style={{ maxWidth: 720 }}>
+      <input type="hidden" name="id" value={t.id} />
+      <div className="grid">
+        <label>
+          Nome
+          <input name="name" defaultValue={t.name} minLength={2} maxLength={80} />
+        </label>
+        <PlanFields deviceLimit={t.deviceLimit} modules={t.modules} />
+      </div>
+      {state?.error && <div className="alert error">{state.error}</div>}
+      <div className="row">
+        <button className="primary" disabled={pending}>
+          Salvar
+        </button>
+        <button
+          type="submit"
+          name="status"
+          value={suspending ? "suspended" : "active"}
+          className={suspending ? "danger" : undefined}
+          disabled={pending}
+          onClick={(e) =>
+            suspending &&
+            ask.click(e, {
+              title: `Suspender ${t.name}?`,
+              message: "Os usuários da empresa saem na hora e não entram até reativar. Os coletores continuam funcionando.",
+              confirmLabel: "Suspender",
+              danger: true,
+            })
+          }
+        >
+          {suspending ? "Suspender" : "Reativar"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Linha de uma empresa na tabela (computador). "Editar" abre a edição numa linha própria logo abaixo. */
+export function TenantRow({ tenant: t, current }: { tenant: PlatformTenant; current: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
     <>
       <tr>
@@ -104,83 +189,70 @@ export function TenantRow({ tenant: t, current }: { tenant: PlatformTenant; curr
           </div>
         </td>
         <td>
-          {t.status === "active" ? (
-            <span className="badge ok">
-              <span className="dot" /> ativa
-            </span>
-          ) : (
-            <span className="badge danger">
-              <span className="dot" /> suspensa
-            </span>
-          )}
+          <StatusBadge status={t.status} />
         </td>
         <td className="small">
-          <strong>{t.devices}</strong>
-          {t.deviceLimit !== null ? (
-            <>
-              {" "}
-              de {t.deviceLimit} {t.devices >= t.deviceLimit && <span className="badge warn">no limite</span>}
-            </>
-          ) : (
-            " (sem limite)"
-          )}
-          <div className="muted">{t.online} online</div>
+          <DevicesUsage t={t} />
         </td>
-        <td className="hide-sm small">{["Kiosk", ...t.modules.map((m) => MODULE_LABEL[m] ?? m)].join(" + ")}</td>
-        <td className="hide-sm mono">{t.users}</td>
-        <td className="hide-sm small">{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</td>
+        <td className="small">{planLabel(t)}</td>
+        <td className="mono">{t.users}</td>
+        <td className="small">{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</td>
         <td style={{ textAlign: "right" }}>
-          <div className="row" style={{ gap: 8, justifyContent: "flex-end", flexWrap: "nowrap" }}>
-            <form action={enterTenant}>
-              <input type="hidden" name="id" value={t.id} />
-              <button className="primary">Entrar</button>
-            </form>
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-              {open ? "Fechar" : "Editar"}
-            </button>
-          </div>
+          <TenantActions t={t} open={open} toggle={() => setOpen((v) => !v)} />
         </td>
       </tr>
       {open && (
         <tr>
           <td colSpan={7} style={{ background: "var(--subtle)" }}>
-            <form action={action} className="stack" style={{ maxWidth: 720 }}>
-              <input type="hidden" name="id" value={t.id} />
-              <div className="grid">
-                <label>
-                  Nome
-                  <input name="name" defaultValue={t.name} minLength={2} maxLength={80} />
-                </label>
-                <PlanFields deviceLimit={t.deviceLimit} modules={t.modules} />
-              </div>
-              {state?.error && <div className="alert error">{state.error}</div>}
-              <div className="row">
-                <button className="primary" disabled={pending}>
-                  Salvar
-                </button>
-                <button
-                  type="submit"
-                  name="status"
-                  value={suspending ? "suspended" : "active"}
-                  className={suspending ? "danger" : undefined}
-                  disabled={pending}
-                  onClick={(e) =>
-                    suspending &&
-                    ask.click(e, {
-                      title: `Suspender ${t.name}?`,
-                      message: "Os usuários da empresa saem na hora e não entram até reativar. Os coletores continuam funcionando.",
-                      confirmLabel: "Suspender",
-                      danger: true,
-                    })
-                  }
-                >
-                  {suspending ? "Suspender" : "Reativar"}
-                </button>
-              </div>
-            </form>
+            <TenantEditForm t={t} />
           </td>
         </tr>
       )}
     </>
+  );
+}
+
+/** Card de uma empresa (celular): os mesmos dados da linha da tabela, sem rolagem lateral. */
+export function TenantCard({ tenant: t, current }: { tenant: PlatformTenant; current: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <article className="tenant-card">
+      <header className="tenant-card-head">
+        <div style={{ minWidth: 0 }}>
+          <strong>{t.name}</strong>
+          <div className="muted small mono">
+            {t.slug} · desde {dateTime(t.createdAt)}
+          </div>
+        </div>
+        <StatusBadge status={t.status} />
+      </header>
+      {current && <span className="badge blue">você está nela</span>}
+      <dl className="tenant-facts">
+        <div>
+          <dt>Coletores</dt>
+          <dd>
+            <DevicesUsage t={t} />
+          </dd>
+        </div>
+        <div>
+          <dt>Plano</dt>
+          <dd>{planLabel(t)}</dd>
+        </div>
+        <div>
+          <dt>Usuários</dt>
+          <dd className="mono">{t.users}</dd>
+        </div>
+        <div>
+          <dt>Último contato</dt>
+          <dd>{t.lastSeenAt ? ago(t.lastSeenAt) : "—"}</dd>
+        </div>
+      </dl>
+      <TenantActions t={t} open={open} toggle={() => setOpen((v) => !v)} full />
+      {open && (
+        <div className="tenant-card-edit">
+          <TenantEditForm t={t} />
+        </div>
+      )}
+    </article>
   );
 }
