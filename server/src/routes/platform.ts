@@ -177,16 +177,25 @@ export async function platformRoutes(app: FastifyInstance, opts: { db: Db; confi
     });
 
     /** Trilha da plataforma: eventos sem empresa (ações da plataforma, contas inexistentes, login sem senha). */
+    // paginada: ?page=1&size=50 (ou o antigo ?limit=, que é a primeira página); devolve o total para o painel
     p.get("/v1/platform/events", async (req) => {
-      const limit = Math.min(Math.max(Number((req.query as { limit?: string }).limit) || 100, 1), 500);
-      const r = await db.query(
-        `SELECT e.id, e.event, e.identifier, e.ip, e.details, e.created_at, a.username
-         FROM auth_events e LEFT JOIN admins a ON a.id = e.admin_id
-         WHERE e.tenant_id IS NULL ORDER BY e.created_at DESC LIMIT $1`,
-        [limit],
-      );
+      const q = req.query as { limit?: string; page?: string; size?: string };
+      const size = Math.min(Math.max(Number(q.size ?? q.limit) || 100, 1), 500);
+      const page = Math.min(Math.max(Number(q.page) || 1, 1), 100000);
+      const [r, total] = await Promise.all([
+        db.query(
+          `SELECT e.id, e.event, e.identifier, e.ip, e.details, e.created_at, a.username
+           FROM auth_events e LEFT JOIN admins a ON a.id = e.admin_id
+           WHERE e.tenant_id IS NULL ORDER BY e.created_at DESC, e.id DESC LIMIT $1 OFFSET $2`,
+          [size, (page - 1) * size],
+        ),
+        db.query<{ n: number }>("SELECT count(*)::int AS n FROM auth_events WHERE tenant_id IS NULL"),
+      ]);
       return {
         events: r.rows.map((e) => ({ id: Number(e.id), event: e.event, username: e.username, identifier: e.identifier, ip: e.ip, details: e.details, createdAt: e.created_at })),
+        total: total.rows[0].n,
+        page,
+        size,
       };
     });
   });

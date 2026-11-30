@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pager } from "@/components/Pager";
 import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
 import { dateTime } from "@/lib/format";
-import { CreateTenantForm, TenantCard, TenantRow } from "./TenantForms";
+import { TenantCard, TenantRow } from "./TenantForms";
 
 export const dynamic = "force-dynamic";
 
@@ -20,24 +22,49 @@ const EVENT_LABEL: Record<string, string> = {
   logout: "saiu",
 };
 
-/** Painel da plataforma (PStarX): empresas, primeiro administrador, suspensão e "entrar como". */
-export default async function PlatformPage() {
+/** Eventos por página na auditoria da plataforma. */
+const PAGE_SIZE = 50;
+
+/** Painel da plataforma (PStarX): empresas, plano, suspensão, "entrar como" e a auditoria paginada (?pagina=). */
+export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ pagina?: string; criada?: string }> }) {
   const me = await api<Me>("/v1/admin/me");
   if (!me.platform) notFound();
-  const [{ tenants }, { events }] = await Promise.all([
+  const s = await searchParams;
+  const pageNo = Math.max(1, Math.floor(Number(s.pagina)) || 1);
+  const [{ tenants }, audit] = await Promise.all([
     api<{ tenants: PlatformTenant[] }>("/v1/platform/tenants"),
-    api<{ events: AuthEvent[] }>("/v1/platform/events?limit=50"),
+    api<{ events: AuthEvent[]; total?: number }>(`/v1/platform/events?page=${pageNo}&size=${PAGE_SIZE}`),
   ]);
+  const { events } = audit;
+  // API anterior (sem total): uma página só, com o que veio
+  const total = typeof audit.total === "number" ? audit.total : events.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const href = (n: number) => (n > 1 ? `/platform?pagina=${n}#auditoria` : "/platform#auditoria");
   const names = new Map(tenants.map((t) => [t.id, t.name]));
   return (
     <div className="stack wide">
       <div className="page-header">
-        <h1>Empresas</h1>
+        <div className="row">
+          <h1 style={{ margin: 0 }}>Empresas</h1>
+          <span className="spacer" />
+          <Link href="/platform/new" className="button">
+            + Nova empresa
+          </Link>
+        </div>
         <p>
           Cada empresa vê só os coletores, usuários e cargas dela. Para dar suporte, entre na empresa: a sessão passa a ver o que um administrador dela vê, e a
           entrada fica na auditoria da empresa.
         </p>
       </div>
+
+      {s.criada && (
+        // volta da criação (Nova empresa)
+        <div className="alert ok">
+          <span>
+            Empresa <strong>{s.criada.slice(0, 80)}</strong> criada. Passe a senha inicial do administrador por um canal seguro; ele troca em Conta.
+          </span>
+        </div>
+      )}
 
       <section className="card stack" style={{ padding: 0, gap: 0 }}>
         <h2 style={{ margin: 0, padding: "12px 16px", borderBottom: "1px solid var(--rule)" }}>Empresas ({tenants.length})</h2>
@@ -69,13 +96,8 @@ export default async function PlatformPage() {
         </div>
       </section>
 
-      <section className="card stack">
-        <h2>Nova empresa</h2>
-        <CreateTenantForm />
-      </section>
-
-      <section className="card stack" style={{ padding: 0, gap: 0 }}>
-        <h2 style={{ margin: 0, padding: "12px 16px", borderBottom: "1px solid var(--rule)" }}>Auditoria da plataforma (últimos 50)</h2>
+      <section id="auditoria" className="card stack" style={{ padding: 0, gap: 0 }}>
+        <h2 style={{ margin: 0, padding: "12px 16px", borderBottom: "1px solid var(--rule)" }}>Auditoria da plataforma</h2>
         <div className="table-wrap">
           <table>
             <thead>
@@ -100,6 +122,15 @@ export default async function PlatformPage() {
               })}
             </tbody>
           </table>
+        </div>
+        <div className="list-foot">
+          <span className="muted small">
+            {total === 0
+              ? "nenhum evento"
+              : `${(pageNo - 1) * PAGE_SIZE + 1}–${(pageNo - 1) * PAGE_SIZE + events.length} de ${total} ${total === 1 ? "evento" : "eventos"}`}
+          </span>
+          <span className="spacer" />
+          <Pager page={pageNo} pages={pages} href={href} />
         </div>
       </section>
     </div>

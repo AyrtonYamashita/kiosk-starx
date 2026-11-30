@@ -155,3 +155,17 @@ describe("plano: limite de coletores e módulos", () => {
     expect(evP).toContain("tenant_plan_changed");
   });
 });
+
+describe("auditoria da plataforma paginada", () => {
+  it("devolve a página pedida, sem repetir eventos entre páginas, e o total", async () => {
+    const all = (await t.api("GET", "/v1/platform/events?size=500", undefined, plat)).json;
+    expect(all.total).toBeGreaterThanOrEqual(3);
+    const p1 = (await t.api("GET", "/v1/platform/events?page=1&size=2", undefined, plat)).json;
+    const p2 = (await t.api("GET", "/v1/platform/events?page=2&size=2", undefined, plat)).json;
+    expect(p1).toMatchObject({ page: 1, size: 2, total: all.total });
+    expect(p1.events.length).toBe(2);
+    const ids1 = p1.events.map((e: { id: number }) => e.id);
+    for (const e of p2.events) expect(ids1).not.toContain(e.id);
+    expect([...ids1, ...p2.events.map((e: { id: number }) => e.id)]).toEqual(all.events.slice(0, ids1.length + p2.events.length).map((e: { id: number }) => e.id));
+  });
+});

@@ -480,7 +480,8 @@ export async function createTenant(_: FormState, form: FormData): Promise<FormSt
     return { error: message(e) };
   }
   revalidatePath("/platform");
-  return { ok: "Empresa criada. Passe a senha inicial do administrador por um canal seguro." };
+  // volta para a lista, que mostra o aviso da senha inicial (?criada=<nome>)
+  redirect(`/platform?criada=${encodeURIComponent(String(form.get("name") ?? "").trim())}`);
 }
 
 export async function updateTenant(_: FormState, form: FormData): Promise<FormState> {
