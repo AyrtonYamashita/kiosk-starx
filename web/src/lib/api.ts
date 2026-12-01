@@ -622,3 +622,22 @@ export interface Releases {
   }[];
   devices: { id: string; name: string; tenant: string | null; pilot: boolean; appVersion: string | null; appVersionCode: number | null; lastSeenAt: string | null }[];
 }
+
+/** Colaborador (usuário do SSW) no período: GET /v1/admin/ops/collaborators. */
+export interface Collaborator {
+  user: string;
+  lastAt: string | null;
+  operations: number;
+  readQty: number;
+  readKg: number;
+  scans: number;
+  scanErrors: number;
+  /** aceitas ÷ (aceitas + recusadas), em %, uma casa; null sem bipagem */
+  score: number | null;
+  previousScore: number | null;
+  /** contra o período anterior; até 1 p.p. é "flat" */
+  trend: "up" | "down" | "flat" | null;
+  trendDelta: number | null;
+  device: { id: string; name: string } | null;
+  lastOperation: { id: string; deviceId: string; plate: string; fnLabel: string; startedAt: string; open: boolean } | null;
+}

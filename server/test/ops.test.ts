@@ -319,6 +319,40 @@ describe("carga de manifesto, diagnóstico da tela e leitor entregue pela API (0
     expect((await send([{ id: id(), at: at(8), type: "progress", ...base, read: tot(0), extra: sc("1", "erro", "d", "x".repeat(301)) }])).status).toBe(400);
   });
 
+  it("colaboradores: cargas, score de assertividade, tendência, coletor mais usado e última carga", async () => {
+    const sc = (code: string, kind: string, sid: string, error?: string) => ({ scan: { id: `c-${sid}`, code, kind, ageMs: 0, ...(error ? { error } : {}) } });
+    const base = { fn: "coleta", plate: "COLAB1" };
+    expect(
+      (
+        await send([
+          { id: id(), at: at(0), type: "session", user: "ayrton", domain: "ALT", branch: "CGB" },
+          { id: id(), at: at(1), type: "op_start", ...base, total: tot(10), read: tot(0) },
+          { id: id(), at: at(2), type: "progress", ...base, read: tot(1), extra: sc("111", "lido", "a") },
+          { id: id(), at: at(3), type: "progress", ...base, read: tot(2), extra: sc("112", "lido", "b") },
+          { id: id(), at: at(4), type: "progress", ...base, read: tot(2), extra: sc("999", "erro", "c", "Código não pertence") },
+        ])
+      ).status,
+    ).toBe(200);
+    const r = (await t.api("GET", "/v1/admin/ops/collaborators")).json;
+    expect(r.days).toBe(30);
+    const a = r.collaborators.find((c: { user: string }) => c.user === "ayrton");
+    expect(a).toBeDefined();
+    expect(a.operations).toBeGreaterThan(0);
+    expect(a.scanErrors).toBe(1);
+    expect(a.scans).toBeGreaterThan(0);
+    expect(a.readQty).toBe(2);
+    // score = aceitas ÷ (aceitas + recusadas), com uma casa
+    expect(a.score).toBe(Math.round((a.scans / (a.scans + a.scanErrors)) * 1000) / 10);
+    // sem período anterior: sem tendência
+    expect(a.trend).toBeNull();
+    expect(a.device).toMatchObject({ id: deviceId });
+    expect(a.lastOperation).toMatchObject({ deviceId, plate: "COLAB1", fnLabel: expect.any(String), open: true });
+    expect(a.readKg).toBe(8);
+    expect((await t.api("GET", "/v1/admin/ops/collaborators?q=ayr")).json.collaborators.map((c: { user: string }) => c.user)).toEqual(["ayrton"]);
+    expect((await t.api("GET", "/v1/admin/ops/collaborators?q=ninguem")).json.collaborators).toHaveLength(0);
+    expect((await t.api("GET", "/v1/admin/ops/collaborators?days=15")).status).toBe(400);
+  });
+
   it("diagnóstico de tela não entendida é guardado e não mexe na operação", async () => {
     const d = {
       id: id(),

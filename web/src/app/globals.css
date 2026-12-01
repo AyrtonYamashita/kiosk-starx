@@ -1179,3 +1179,43 @@ code.not-found-path { max-width: min(100%, 520px); padding: 6px 12px; border-rad
   .not-found-actions > * { height: 48px; }
 }
 }
+
+/* ---------------------------------------------------------------- Colaboradores */
+@layer components {
+.collab-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.collab-search { width: 280px; }
+.collab-filters select { width: auto; }
+table.dev-table :is(th, td).r { text-align: right; }
+.collab-table td { white-space: normal; height: 64px; }
+.collab-who { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.score { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.score-bar { width: 44px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.score-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--icon-good); }
+.score.warn .score-bar > span { background: var(--icon-warn); }
+.score.bad .score-bar > span { background: var(--icon-bad); }
+.score-n { font-weight: 600; }
+.score-label { font-size: 11.5px; font-weight: 600; color: var(--icon-good); }
+.score.warn .score-label { color: var(--icon-warn); }
+.score.bad .score-label { color: var(--icon-bad); }
+.trend { flex: none; }
+.trend.good { color: var(--icon-good); }
+.trend.bad { color: var(--icon-bad); }
+.trend.flat { color: var(--soft); }
+.trend-none { display: inline-block; width: 18px; }
+.collab-cards { display: none; }
+@media (max-width: 767.98px) {
+  .collab-search { width: auto; flex: 1 1 100%; }
+  .collab-filters { width: 100%; }
+  .collab-filters select, .collab-filters button { flex: 1; }
+  .collab-table-wrap { display: none; }
+  .fit-page .list-card:has(.collab-cards) { background: none; border: none; border-radius: 0; overflow: visible; }
+  ul.collab-cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .collab-card { display: flex; flex-direction: column; gap: 10px; }
+  .collab-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .collab-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .collab-facts dt { font-size: 11px; color: var(--soft); }
+  .collab-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
+  .collab-links { display: flex; flex-direction: column; gap: 4px; }
+  .collab-links a { min-height: 32px; display: inline-flex; align-items: center; }
+}
+}

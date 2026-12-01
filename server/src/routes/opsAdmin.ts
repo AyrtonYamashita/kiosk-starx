@@ -152,6 +152,90 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
   });
 
   /**
+   * Colaboradores (usuários do SSW) no período: cargas, volumes descarregados, score de assertividade e a tendência
+   * contra o período anterior de mesmo tamanho, o coletor mais usado e a última carga.
+   * Score = bipagens aceitas ÷ (aceitas + recusadas pelo SSW). Sem bipagem no período, sem score.
+   */
+  const CollabQuery = z.object({
+    days: z.coerce.number().int().refine((n) => [7, 30, 90].includes(n)).default(30),
+    q: z.string().trim().max(80).optional(),
+  });
+  app.get("/v1/admin/ops/collaborators", async (req, reply) => {
+    const parsed = CollabQuery.safeParse(req.query);
+    if (!parsed.success) return reply.code(400).send({ error: "invalid_query" });
+    const { days, q } = parsed.data;
+    const tenant = tenantOf(req);
+    const like = q ? "%" + q.replace(/[\\%_]/g, (c) => "\\" + c) + "%" : null;
+    const r = await db.query(
+      `WITH cur AS (
+         SELECT ssw_user, count(*)::int AS operations, COALESCE(sum(read_qty), 0) AS read_qty, COALESCE(sum(read_kg), 0) AS read_kg,
+                COALESCE(sum(scans), 0)::int AS scans, COALESCE(sum(scan_errors), 0)::int AS errors,
+                max(GREATEST(started_at, COALESCE(last_scan_at, started_at))) AS last_at
+         FROM ops_operations
+         WHERE tenant_id = $1 AND ssw_user IS NOT NULL AND started_at >= now() - make_interval(days => $2)
+           AND ($3::text IS NULL OR ssw_user ILIKE $3)
+         GROUP BY ssw_user
+       ),
+       prev AS (
+         SELECT ssw_user, COALESCE(sum(scans), 0)::int AS scans, COALESCE(sum(scan_errors), 0)::int AS errors
+         FROM ops_operations
+         WHERE tenant_id = $1 AND ssw_user IN (SELECT ssw_user FROM cur)
+           AND started_at >= now() - make_interval(days => $2 * 2) AND started_at < now() - make_interval(days => $2)
+         GROUP BY ssw_user
+       ),
+       dev AS (
+         SELECT DISTINCT ON (o.ssw_user) o.ssw_user, o.device_id, d.name AS device_name
+         FROM ops_operations o JOIN devices d ON d.id = o.device_id
+         WHERE o.tenant_id = $1 AND o.ssw_user IN (SELECT ssw_user FROM cur) AND o.started_at >= now() - make_interval(days => $2)
+         GROUP BY o.ssw_user, o.device_id, d.name
+         ORDER BY o.ssw_user, count(*) DESC, max(o.started_at) DESC
+       ),
+       lastop AS (
+         SELECT DISTINCT ON (ssw_user) ssw_user, id, device_id AS op_device_id, plate, real_plate, fn, started_at, ended_at
+         FROM ops_operations
+         WHERE tenant_id = $1 AND ssw_user IN (SELECT ssw_user FROM cur)
+         ORDER BY ssw_user, started_at DESC
+       )
+       SELECT cur.*, prev.scans AS prev_scans, prev.errors AS prev_errors, dev.device_id, dev.device_name,
+              lastop.id AS op_id, lastop.op_device_id, lastop.plate, lastop.real_plate, lastop.fn, lastop.started_at AS op_started_at, lastop.ended_at AS op_ended_at
+       FROM cur
+       LEFT JOIN prev USING (ssw_user)
+       LEFT JOIN dev USING (ssw_user)
+       LEFT JOIN lastop USING (ssw_user)
+       ORDER BY cur.last_at DESC
+       LIMIT 500`,
+      [tenant, days, like],
+    );
+    const score = (ok: number, bad: number) => (ok + bad > 0 ? Math.round((ok / (ok + bad)) * 1000) / 10 : null);
+    return {
+      days,
+      collaborators: r.rows.map((x) => {
+        const s = score(x.scans, x.errors);
+        const p = x.prev_scans == null ? null : score(x.prev_scans, x.prev_errors);
+        const delta = s != null && p != null ? Math.round((s - p) * 10) / 10 : null;
+        return {
+          user: x.ssw_user,
+          lastAt: x.last_at,
+          operations: x.operations,
+          readQty: Number(x.read_qty),
+          readKg: Number(x.read_kg),
+          scans: x.scans,
+          scanErrors: x.errors,
+          score: s,
+          previousScore: p,
+          // até 1 p.p. de diferença é neutro
+          trend: delta == null ? null : delta > 1 ? "up" : delta < -1 ? "down" : "flat",
+          trendDelta: delta,
+          device: x.device_id ? { id: x.device_id, name: x.device_name } : null,
+          lastOperation: x.op_id
+            ? { id: x.op_id, deviceId: x.op_device_id, plate: x.real_plate || x.plate, fnLabel: FN_LABEL[x.fn] ?? x.fn, startedAt: x.op_started_at, open: !x.op_ended_at }
+            : null,
+        };
+      }),
+    };
+  });
+
+  /**
    * Histórico de cargas: da mais nova para a mais antiga, 50 por página (continua com `before`, o cursor da última).
    * Filtros: placa (começo ou parte, sem diferenciar maiúsculas), usuário do SSW, função, situação e período (dias,
    * no fuso da operação, TIME_ZONE).
