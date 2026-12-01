@@ -6,6 +6,9 @@ import { CODE_KIND, END_LABEL, endLabel, fmtClock, fmtDuration, fmtQty, fmtTime,
 import { Elapsed, Eta, LiveDetail, SinceClock } from "./LiveDetail";
 import { LoadBars } from "./LoadBars";
 import { PageHeader } from "@/components/PageHeader";
+import { ArrowLeft, ArrowRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
+import { dateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -52,70 +55,54 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
   const rows = scanRows(d);
   const errorRows = rows.filter((r) => r.kind === "erro").length;
 
+  const initials = (u: string) => u.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
+  const statusIcon = (o: { endedAt: string | null; endReason: string | null; readQty: number; totalQty: number }) =>
+    !o.endedAt ? (
+      <CirclePlay size={18} strokeWidth={1.75} className="state-ico info" aria-label="Em andamento" role="img" />
+    ) : o.endReason === "concluded" && o.readQty >= o.totalQty ? (
+      <CircleCheck size={18} strokeWidth={1.75} className="state-ico good" aria-label="Concluída" role="img" />
+    ) : o.endReason === "concluded" || o.endReason === "signal_lost" || o.endReason === "left" ? (
+      <TriangleAlert size={18} strokeWidth={1.75} className="state-ico warn" aria-label={END_LABEL[o.endReason ?? ""] ?? "Com divergência"} role="img" />
+    ) : (
+      <CircleX size={18} strokeWidth={1.75} className="state-ico bad" aria-label={END_LABEL[o.endReason ?? ""] ?? "Interrompida"} role="img" />
+    );
+
   return (
     <div className="stack wide ops-detail">
-      <Link href="/operations" className="link-button" transitionTypes={["nav-back"]}>
-        ← Acompanhamento
-      </Link>
-
-      <header className="ops-detail-head">
-        <PageHeader title={user ?? "Sem colaborador"} aside={<LiveDetail deviceId={d.device.id} />} />
-        <div className="ops-detail-meta">
-          {op && (
+      <PageHeader
+        title={
+          <span className="detail-title">
+            <Link href="/cargas" className="back-btn" aria-label="Voltar para Cargas" transitionTypes={["nav-back"]}>
+              <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
+            </Link>
+            {op ? op.fnLabel : (user ?? "Sem colaborador")}
+          </span>
+        }
+        aside={
+          op && (
             <>
-              <span className="ops-fn-label">{op.fnLabel}</span>
-              <span className="ops-plate mono">{op.realPlate || op.plate}</span>
+              <span className="mono detail-plate">{op.realPlate || op.plate}</span>
               {open ? (
-                <span className="badge ok">
-                  <span className="dot" /> em andamento
+                <span className="badge blue">
+                  <span className="dot" /> Em andamento
                 </span>
               ) : (
                 <span className={`badge ${op.endReason === "concluded" ? "ok" : "off"}`}>
                   <span className="dot" /> {endLabel(op.endReason, op.endDetail)} às {fmtTime(op.endedAt)}
                 </span>
               )}
+              <LiveDetail deviceId={d.device.id} />
             </>
-          )}
-          <span className="spacer" />
-          <span className="muted small">
-            coletor{" "}
-            <Link href={`/devices/${d.device.id}`} className="mono">
-              {d.device.name}
+          )
+        }
+        actions={
+          open && (
+            <Link href="/operations" className="button primary">
+              Acompanhar ao vivo <ArrowRight size={18} strokeWidth={2} aria-hidden />
             </Link>
-            {op?.branch ? ` · filial ${op.branch}` : ""}
-          </span>
-        </div>
-      </header>
-
-      {d.today.length > 0 && (
-        <nav className="ops-loads" aria-label="Cargas de hoje neste coletor">
-          <span className="section-label">Cargas de hoje</span>
-          <div className="ops-loads-list">
-            {d.today.map((o) => {
-              const live = !o.endedAt;
-              const active = op?.id === o.id;
-              return (
-                <Link
-                  key={o.id}
-                  href={live && d.card?.operation?.id === o.id ? `/operations/${d.device.id}` : `/operations/${d.device.id}?op=${o.id}`}
-                  className={`ops-load${active ? " active" : ""}`}
-                  aria-current={active ? "page" : undefined}
-                  scroll={false}
-                >
-                  <span className="ops-load-top">
-                    <span className="mono">{o.plate}</span>
-                    <span className="muted">{fmtTime(o.startedAt)}</span>
-                  </span>
-                  <span className="ops-load-sub">
-                    <span className={`dot ${live ? "good" : o.endReason === "concluded" ? "good" : "off"}`} />
-                    {live ? "em andamento" : END_LABEL[o.endReason ?? ""] ?? "encerrada"} · {fmtQty(o.readQty)}/{fmtQty(o.totalQty)}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-      )}
+          )
+        }
+      />
 
       {!op ? (
         <div className="card muted">
@@ -123,20 +110,74 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
         </div>
       ) : (
         <>
-          <div className={`ops-detail-top${open ? "" : " mono-data"}`}>
-            <section className="card stack">
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <h2>Carga</h2>
-                <Num value={Math.round(pct)} suffix="%" className="ops-pct" />
+          <div className="carga-grid">
+            {/* esquerda: colaborador, coletor e as cargas de hoje */}
+            <section className="card carga-who">
+              <div className="collab-who">
+                <span className="avatar account-avatar" aria-hidden>
+                  {initials(user ?? "?")}
+                </span>
+                <span className="carga-who-name">
+                  <strong>{user ?? "Sem colaborador"}</strong>
+                  <span className="muted small">Operou esta carga{op.branch ? ` · ${op.branch}` : ""}</span>
+                </span>
               </div>
-              <div className="ops-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="volumes lidos">
-                <span style={{ width: `${pct}%` }} />
-              </div>
+              <dl className="kv device-kv">
+                <dt>Coletor</dt>
+                <dd>
+                  <Link href={`/devices/${d.device.id}`} className="mono">
+                    {d.device.name}
+                  </Link>
+                </dd>
+                <dt>Início</dt>
+                <dd>{dateTime(op.startedAt)}</dd>
+                <dt>Tela</dt>
+                <dd>{SCREEN_LABEL[d.card?.screen ?? ""] ?? "—"}</dd>
+              </dl>
+              {d.today.length > 0 && (
+                <nav className="carga-today" aria-label="Cargas de hoje neste coletor">
+                  <div className="section-head">
+                    <h2>Cargas de hoje</h2>
+                    <span className="muted small">
+                      {d.today.length} {d.today.length === 1 ? "carga" : "cargas"}
+                    </span>
+                  </div>
+                  {d.today.map((o) => {
+                    const live = !o.endedAt;
+                    const active = op.id === o.id;
+                    return (
+                      <Link
+                        key={o.id}
+                        href={live && d.card?.operation?.id === o.id ? `/operations/${d.device.id}` : `/operations/${d.device.id}?op=${o.id}`}
+                        className={`carga-today-item${active ? " active" : ""}`}
+                        aria-current={active ? "page" : undefined}
+                        scroll={false}
+                      >
+                        {statusIcon(o)}
+                        <span className="carga-today-name">
+                          <span>{o.fnLabel}</span>
+                          <span className="mono small muted">{o.plate}</span>
+                        </span>
+                        <span className="mono small">
+                          {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              )}
+            </section>
+
+            {/* direita, em cima: total lido e faltante */}
+            <section className="card carga-totals">
+              <h2>Total lido e faltante</h2>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th />
+                      <th>
+                        <span className="sr-only">Medida</span>
+                      </th>
                       <th style={{ textAlign: "right" }}>Total</th>
                       <th style={{ textAlign: "right" }}>Lidos</th>
                       <th style={{ textAlign: "right" }}>Faltam</th>
@@ -164,57 +205,69 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                   </tbody>
                 </table>
               </div>
-              {op.units.length > 0 && <span className="muted small">Filiais: {op.units.join(" · ")}</span>}
+              <div className="carga-progress">
+                <div className="ops-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="volumes lidos">
+                  <span style={{ width: `${pct}%` }} />
+                </div>
+                <span className="muted small">{Math.round(pct)}% lido</span>
+              </div>
             </section>
 
-            <section className="ops-tiles" aria-label="Tempos">
-              <div className="card ops-tile">
-                <span className="section-label">Tempo desta carga</span>
-                <strong className="ops-tile-main mono">
+            {/* direita, embaixo: tempos */}
+            <section className="card carga-times" aria-label="Tempos">
+              <div>
+                <span className="section-label">Tempo de carga</span>
+                <strong>
                   {open ? <Elapsed since={op.startedAt} serverTime={d.serverTime} /> : fmtDuration((new Date(op.endedAt!).getTime() - new Date(op.startedAt).getTime()) / 1000)}
                 </strong>
                 <span className="muted small">desde {fmtTime(op.startedAt)}</span>
               </div>
-              <div className="card ops-tile">
+              <div>
                 <span className="section-label">Ritmo</span>
-                <strong className="ops-tile-main mono">
-                  {op.avgSecPerVolume !== null ? <Num value={op.avgSecPerVolume} decimals={1} suffix=" s/vol" /> : "—"}
-                </strong>
+                <strong>{op.avgSecPerVolume ? <Num value={Math.round(3600 / op.avgSecPerVolume)} suffix=" vol/h" /> : "—"}</strong>
                 <span className="muted small">
                   <Num value={op.scans} /> bipagens
                 </span>
               </div>
-              <div className="card ops-tile">
-                <span className="section-label">Término</span>
-                <strong className="ops-tile-main mono">
-                  {!open ? fmtTime(op.endedAt) : op.missing.qty === 0 ? "completa" : op.etaAt ? `~${fmtTime(op.etaAt)}` : "—"}
-                </strong>
+              <div>
+                <span className="section-label">Término estimado</span>
+                <strong>{!open ? fmtTime(op.endedAt) : op.missing.qty === 0 ? "completa" : op.etaAt ? fmtTime(op.etaAt) : "—"}</strong>
                 <span className="muted small">
                   {open && op.missing.qty > 0 && op.etaAt ? <Eta etaAt={op.etaAt} serverTime={d.serverTime} /> : open && op.missing.qty > 0 ? "aguardando bipagens" : " "}
                 </span>
               </div>
-              <div className="card ops-tile">
+              <div>
                 <span className="section-label">Última bipagem</span>
-                <strong className="ops-tile-main mono">{fmtClock(op.lastScanAt)}</strong>
+                <strong>{op.lastScanAt ? <SinceClock iso={op.lastScanAt} serverTime={d.serverTime} /> : "—"}</strong>
                 <span className="muted small">
-                  {op.lastScanAt ? <SinceClock iso={op.lastScanAt} serverTime={d.serverTime} /> : " "}
+                  volume <Num value={op.read.qty} /> de <Num value={op.total.qty} />
                 </span>
               </div>
-              {d.functionTimeTodaySec !== null && (
-                <div className="card ops-tile ops-tile-wide">
-                  <span className="section-label">Tempo na função hoje</span>
-                  <strong className="ops-tile-main mono">
-                    {open ? <Elapsed since={new Date(d.serverTime).toISOString()} serverTime={d.serverTime} extraSec={d.functionTimeTodaySec} /> : fmtDuration(d.functionTimeTodaySec)}
-                  </strong>
-                </div>
-              )}
+              <div>
+                <span className="section-label">Tempo de operação</span>
+                <strong>
+                  {d.functionTimeTodaySec === null ? "—" : open ? <Elapsed since={new Date(d.serverTime).toISOString()} serverTime={d.serverTime} extraSec={d.functionTimeTodaySec} /> : fmtDuration(d.functionTimeTodaySec)}
+                </strong>
+                <span className="muted small">na função hoje</span>
+              </div>
             </section>
           </div>
 
           {(d.scans.length > 0 || (d.codes ?? []).some((c) => c.kind === "erro")) && (
             <section className="card stack">
-              <h2>Bipagens a cada 5 minutos</h2>
+              <div className="section-head">
+                <h2>Operação ao longo do tempo</h2>
+                <span className="load-bars-legend small">
+                  <span>
+                    <i className="sw ok" /> Lidos
+                  </span>
+                  <span>
+                    <i className="sw err" /> Erros
+                  </span>
+                </span>
+              </div>
               <LoadBars
+                user={user}
                 scans={d.scans}
                 errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
                 startedAt={op.startedAt}
@@ -224,9 +277,9 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
           )}
 
           <section className="card stack">
-            <div className="row" style={{ justifyContent: "space-between" }}>
+            <div className="section-head">
               <h2>
-                Bipagens (<Num value={rows.filter((r) => r.counted).length} />)
+                Histórico de bipagens (<Num value={rows.filter((r) => r.counted).length} />)
               </h2>
               {errorRows > 0 && (
                 <Link
@@ -246,15 +299,15 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                     <tr>
                       <th>Hora</th>
                       <th>Código</th>
-                      <th>Tipo</th>
+                      <th>Resultado</th>
                       {errorRows > 0 && <th>Mensagem do SSW</th>}
-                      <th style={{ textAlign: "right" }}>Lidos</th>
+                      <th style={{ textAlign: "right" }}>Posição</th>
                       <th style={{ textAlign: "right" }}>Intervalo</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((r, i) => {
-                      const [cls, label] = CODE_KIND[r.kind] ?? ["off", r.kind];
+                      const [, label] = CODE_KIND[r.kind] ?? ["off", r.kind];
                       return (
                         <tr key={`${r.at}-${i}`}>
                           <td className="mono">{fmtClock(r.at)}</td>
@@ -271,26 +324,36 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                             )}
                           </td>
                           <td>
-                            <span className={`badge ${cls}`}>
-                              <span className="dot" /> {label}
-                            </span>
+                            {r.kind === "lido" ? (
+                              <span className="state good">
+                                <CircleCheck size={16} strokeWidth={2} aria-hidden /> {label}
+                              </span>
+                            ) : r.kind === "erro" ? (
+                              <span className="state bad">
+                                <CircleX size={16} strokeWidth={2} aria-hidden /> {label}
+                              </span>
+                            ) : (
+                              <span className="state warn">
+                                <TriangleAlert size={16} strokeWidth={2} /> {label}
+                              </span>
+                            )}
                           </td>
                           {errorRows > 0 && (
                             <td className="small">
                               {r.error ?? ""}
                               {r.shotId && (
-                        <a href={`/scan-shots/${r.shotId}`} target="_blank" rel="noopener" className="shot-link small">
-                          ver print
-                        </a>
-                      )}
+                                <a href={`/scan-shots/${r.shotId}`} target="_blank" rel="noopener" className="shot-link small">
+                                  ver print
+                                </a>
+                              )}
                             </td>
                           )}
                           <td className="mono" style={{ textAlign: "right" }}>
                             {r.qty === null ? "—" : fmtQty(r.qty)}
                             {r.delta > 1 && <span className="muted"> (+{r.delta})</span>}
                           </td>
-                          <td className="mono" style={{ textAlign: "right" }}>
-                            {r.intervalSec === null ? "—" : `${r.intervalSec.toLocaleString("pt-BR")} s`}
+                          <td className={`mono${r.intervalSec !== null && r.intervalSec >= 60 ? " warn-text" : ""}`} style={{ textAlign: "right" }}>
+                            {r.intervalSec === null ? "—" : r.intervalSec >= 60 ? fmtDuration(r.intervalSec) : `${r.intervalSec.toLocaleString("pt-BR")} s`}
                           </td>
                         </tr>
                       );

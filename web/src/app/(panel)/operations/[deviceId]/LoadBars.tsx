@@ -1,23 +1,27 @@
+import { CircleCheck } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { fmtTime } from "@/lib/opsFormat";
 
 const BUCKET_MS = 5 * 60_000;
-const W = 640;
-const H = 200;
-const PAD = { top: 12, right: 8, bottom: 24, left: 32 };
+const W = 1200;
+const H = 240;
+const PAD = { top: 28, right: 8, bottom: 26, left: 34 };
 
 type Bucket = { t: number; ok: number; err: number };
 
 /**
- * Barras a cada 5 min da carga: lidos (verde) e erros de bipagem (vermelho) empilhados. Faixa tracejada vermelha na
- * janela com mais erros e contorno verde no pico de acertos. Cores só por tokens (--icon-good / --icon-bad).
- * O título conta o que houve: com erros, quantos e quando; sem erros, a assertividade.
+ * "Operação ao longo do tempo": barras a cada 5 min com lidos (verde) e erros de bipagem (vermelho) empilhados.
+ * Faixa tracejada vermelha "Mais erros" na janela com mais erros e contorno verde "Pico de acertos" no maior balde.
+ * Em cima, uma faixa conta o que houve (com erros, quantos e quando; sem erros, a assertividade). Só tokens de cor.
  */
 export function LoadBars({
+  user,
   scans,
   errors,
   startedAt,
   endAt,
 }: {
+  user: string | null;
   /** bipagens aceitas (lidos acumulados), mais nova primeiro, como vem da API */
   scans: { at: string; qty: number }[];
   /** horas das bipagens recusadas pelo SSW */
@@ -31,7 +35,6 @@ export function LoadBars({
   const buckets: Bucket[] = Array.from({ length: n }, (_, i) => ({ t: t0 + i * BUCKET_MS, ok: 0, err: 0 }));
   const idx = (t: number) => Math.min(n - 1, Math.max(0, Math.floor((t - t0) / BUCKET_MS)));
 
-  // lidos: a diferença do acumulado entre bipagens seguidas cai no balde da hora da bipagem
   const asc = [...scans].reverse();
   let prev = asc.length ? Math.max(0, asc[0].qty - 1) : 0;
   for (const s of asc) {
@@ -52,37 +55,51 @@ export function LoadBars({
   const y = (v: number) => PAD.top + ih - (v / yMax) * ih;
   const clock = (t: number) => fmtTime(new Date(t).toISOString());
   const rate = okTotal + errTotal > 0 ? Math.round((okTotal / (okTotal + errTotal)) * 1000) / 10 : null;
-
-  const title =
+  const who = user ?? "O colaborador";
+  const summary =
     errTotal > 0
-      ? `${errTotal} ${errTotal === 1 ? "erro" : "erros"} de bipagem, mais entre ${clock(buckets[worst].t)} e ${clock(buckets[worst].t + BUCKET_MS)}`
+      ? `${who} teve ${errTotal} ${errTotal === 1 ? "erro" : "erros"} de bipagem; o maior número entre ${clock(buckets[worst].t)} e ${clock(buckets[worst].t + BUCKET_MS)}.`
       : rate !== null
-        ? `Sem erros de bipagem: assertividade de ${String(rate).replace(".", ",")}%`
-        : "Ainda sem bipagens nesta carga";
+        ? `Sem erros de bipagem: assertividade de ${String(rate).replace(".", ",")}%.`
+        : "Ainda sem bipagens nesta carga.";
   const labelEvery = Math.max(1, Math.ceil(n / 8));
 
   return (
     <figure className="load-bars">
-      <figcaption className="load-bars-title">{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${okTotal} volumes lidos em ${n} intervalos de 5 minutos.`}>
-        {[0.5, 1].map((f) => (
+      <figcaption className={`load-bars-alert${errTotal > 0 ? " bad" : " good"}`}>
+        {errTotal > 0 ? <TriangleAlert size={18} strokeWidth={1.75} /> : <CircleCheck size={18} strokeWidth={1.75} aria-hidden />}
+        <span>{summary}</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos de 5 minutos.`}>
+        {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(yMax * f)} y2={y(yMax * f)} />
-            <text className="chart-label" x={PAD.left - 6} y={y(yMax * f) + 4} textAnchor="end">
+            <text className="chart-label" x={PAD.left - 8} y={y(yMax * f) + 4} textAnchor="end">
               {Math.round(yMax * f)}
             </text>
           </g>
         ))}
-        <line className="chart-axis" x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} />
-        {worst >= 0 && <rect className="load-bars-worst" x={PAD.left + worst * bw} y={PAD.top} width={bw} height={ih} />}
+        {worst >= 0 && (
+          <g>
+            <rect className="load-bars-worst" x={PAD.left + worst * bw} y={PAD.top - 4} width={bw} height={ih + 4} rx={6} />
+            <text className="chart-label load-bars-tag bad" x={PAD.left + worst * bw + bw / 2} y={PAD.top - 10} textAnchor="middle">
+              Mais erros
+            </text>
+          </g>
+        )}
         {buckets.map((b, i) => {
-          const x = PAD.left + i * bw + bw * 0.15;
-          const w = Math.max(1, bw * 0.7);
+          const x = PAD.left + i * bw + bw * 0.18;
+          const w = Math.max(1, bw * 0.64);
           return (
             <g key={b.t}>
               <title>{`${clock(b.t)}–${clock(b.t + BUCKET_MS)}: ${b.ok} lidos, ${b.err} erros`}</title>
               {b.ok > 0 && <rect className={`load-bars-ok${i === peak ? " peak" : ""}`} x={x} y={y(b.ok)} width={w} height={y(0) - y(b.ok)} rx={Math.min(3, w / 3)} />}
               {b.err > 0 && <rect className="load-bars-err" x={x} y={y(b.ok + b.err)} width={w} height={y(b.ok) - y(b.ok + b.err)} rx={Math.min(3, w / 3)} />}
+              {i === peak && i !== worst && (
+                <text className="chart-label load-bars-tag good" x={x + w / 2} y={y(b.ok + b.err) - 8} textAnchor="middle">
+                  Pico de acertos
+                </text>
+              )}
               {i % labelEvery === 0 && (
                 <text className="chart-label" x={PAD.left + i * bw + bw / 2} y={H - 6} textAnchor="middle">
                   {clock(b.t)}
@@ -92,14 +109,9 @@ export function LoadBars({
           );
         })}
       </svg>
-      <div className="load-bars-legend small">
-        <span>
-          <i className="sw ok" /> Lidos
-        </span>
-        <span>
-          <i className="sw err" /> Erros de bipagem
-        </span>
-      </div>
+      <p className="muted small load-bars-foot">
+        Bipagens a cada 5 minutos. Total: {okTotal} {okTotal === 1 ? "lido" : "lidos"} e {errTotal} {errTotal === 1 ? "erro" : "erros"}.
+      </p>
     </figure>
   );
 }
