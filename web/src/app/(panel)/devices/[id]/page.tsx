@@ -11,15 +11,18 @@ import { DeviceConfig } from "./DeviceConfig";
 import { LocationCard } from "./DeviceLocation";
 import { DeviceMapLazy } from "./DeviceMapLazy";
 import { UnderlineTabs } from "@/components/UnderlineTabs";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { ArrowLeft } from "@/components/animate-ui/icons/arrow-left";
+import { WifiLevel, WifiOff } from "@/components/StatusIcons";
 
 export const dynamic = "force-dynamic";
 
 /*
   Página do dispositivo (identidade visual Starx, ver starx-kiosk-brand/BRAND.md § Página do dispositivo):
-  mapa da última posição como fundo da tela toda, cards de vidro líquido por cima (raio 4, padding 16).
-  Esquerda (estreita): Aparelho + Configuração pelo painel. Direita: resumo com o nome editável + abas (Comandos ·
-  Leitura SSW · Apps · JSON) + coordenadas.
-  Centro livre: o marcador e o cartão da posição. Sem localização, sem mapa (fica o fundo Bubble).
+  mapa da última posição como fundo da tela toda, cards sólidos por cima (raio 28, padding 16, controles 12).
+  Esquerda (440 px): estado compacto com o nome editável + abas (Comandos · Leitura SSW · Apps · JSON).
+  Direita (440 px): Aparelho + Configuração pelo painel. Centro livre: o marcador e o card da posição.
+  Sem localização, sem mapa (fundo --canvas sólido). Celular: mapa no topo e uma folha sólida por cima.
 */
 export default async function DevicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -66,7 +69,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
     },
     {
       value: "ssw",
-      label: "SSW e piloto",
+      label: "Leitura SSW",
       content: (
         <div className="stack" style={{ gap: 14 }}>
           <div className="stack" style={{ gap: 6 }}>
@@ -127,10 +130,72 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
       <AutoRefresh seconds={commands.some((c) => c.status === "pending" || c.status === "sent") ? 2 : 15} />
       {hasMap && <DeviceMapLazy lat={loc.lat} lon={loc.lon} accuracyM={loc.accuracyM} />}
 
-      <div className="device-col device-info">
+      {/* esquerda (440 px): estado compacto + abas */}
+      <div className="device-col device-state">
+        <section className="card device-card device-head" aria-label="Estado do aparelho">
+          <div className="device-head-top">
+            <AnimateIcon animateOnHover animateOnTap asChild>
+              <Link href="/" className="device-back" transitionTypes={["nav-back"]} aria-label="Voltar para Aparelhos" title="Aparelhos">
+                <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
+              </Link>
+            </AnimateIcon>
+            <EditableName id={d.id} name={d.name} fallback={defaultDeviceName(d.model, d.serial)} />
+            <span className="device-conn">
+              {!d.online ? (
+                <span className="conn bad">
+                  <WifiOff size={20} /> <span>Offline</span>
+                </span>
+              ) : net.type === "wifi" && typeof net.wifi?.rssi === "number" ? (
+                <span className="conn">
+                  <WifiLevel dbm={net.wifi.rssi} size={20} /> <span className="mono small">{String(net.wifi.rssi).replace("-", "−")} dBm</span>
+                </span>
+              ) : (
+                <span className="conn muted">Online</span>
+              )}
+            </span>
+            <span className="spacer" />
+            <span className="muted small" title={`Último contato: ${dateTime(d.lastSeenAt)}`} suppressHydrationWarning>
+              {ago(d.lastSeenAt)}
+            </span>
+          </div>
+          <dl className="device-stats">
+            <div>
+              <dt>Bateria</dt>
+              <dd className={bat.level !== undefined && bat.level < 15 && !bat.charging ? "bad" : undefined}>
+                {bat.level ?? "—"}%{bat.charging ? " · carregando" : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>Rede</dt>
+              <dd>{netValue}</dd>
+            </div>
+            <div>
+              <dt>Armazen.</dt>
+              <dd>{bytes(st.freeBytes)}</dd>
+            </div>
+            <div>
+              <dt>Memória</dt>
+              <dd>{bytes(mem.availBytes)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="card device-card device-tabs-card">
+          <UnderlineTabs tabs={tabs} label="Seções do aparelho" />
+        </section>
+      </div>
+
+      {/* centro livre: o marcador (no mapa) e o card da posição */}
+      <section className={`card device-card device-loc-card${hasMap ? "" : " no-map"}`} aria-label="Última posição">
+        <h2 className="section-label">Última posição</h2>
+        <LocationCard location={loc} enabled={locEnabled} />
+      </section>
+
+      {/* direita (440 px): aparelho e configuração, alinhados ao topo e à base do menu */}
+      <div className="device-col device-side">
         <section className="card device-card">
           <h2>Aparelho</h2>
-          <dl className="kv">
+          <dl className="kv device-kv">
             <dt>Modelo</dt>
             <dd>{[d.manufacturer, d.model].filter(Boolean).join(" ") || "—"}</dd>
             <dt>Serial</dt>
@@ -139,18 +204,14 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
             <dd>
               {hw.androidVersion ?? "?"} (SDK {hw.sdkInt ?? "?"})
             </dd>
-            <dt>Patch</dt>
+            <dt>Patch de segurança</dt>
             <dd>{hw.securityPatch ?? "—"}</dd>
             <dt>Ligado há</dt>
             <dd>{uptime(d.info?.uptimeMs)}</dd>
             <dt>App StarX</dt>
             <dd>
-              <span className="mono">{d.appVersion ?? "—"}</span>{" "}
-              {app.isDeviceOwner === false && (
-                <span className="badge danger">
-                  <span className="dot" /> não é Device Owner
-                </span>
-              )}
+              <span className="mono">{d.appVersion ?? "—"}</span>
+              {app.isDeviceOwner === false && <span className="kv-warn bad">não é Device Owner</span>}
             </dd>
             <dt>Kiosk</dt>
             <dd>
@@ -158,16 +219,10 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
               {k?.enabled && k.mode === "app" && <span className="mono"> · {k.app ?? "—"}</span>}
               {k?.enabled && k.mode === "web" && <div className="mono small">{k.web?.url || "—"}</div>}
               {k?.enabled && k.mode === "apps" && <div className="mono small">{(k.apps ?? []).join(", ") || "—"}</div>}
-              {k?.enabled && app.kioskActive === false && (
-                <span className="badge warn">
-                  <span className="dot" /> não aplicado
-                </span>
-              )}
+              {k?.enabled && app.kioskActive === false && <span className="kv-warn">não aplicado</span>}
             </dd>
             <dt>Usuário no SSW</dt>
-            <dd>
-              {d.sswUser ? <span className="mono">{d.sswUser}</span> : <span className="muted">{d.opsReader ? "ninguém no SSW" : "leitura desligada"}</span>}
-            </dd>
+            <dd>{d.sswUser ? <span className="mono">{d.sswUser}</span> : <span className="muted">{d.opsReader ? "ninguém no SSW" : "leitura desligada"}</span>}</dd>
             <dt>Cadastro</dt>
             <dd>
               {dateTime(d.enrolledAt)}
@@ -175,7 +230,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
             </dd>
           </dl>
           <MoreInfo title="Rede, IMEI e configuração">
-            <dl className="kv">
+            <dl className="kv device-kv">
               <dt>IMEI</dt>
               <dd className="mono">{(hw.imeis ?? []).join(", ") || "—"}</dd>
               {net.wifi && (
@@ -209,70 +264,16 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
         <section className="card device-card device-config">
           <h2>Configuração pelo painel</h2>
           <DeviceConfig device={d} profiles={profiles.map((p) => ({ id: p.id, name: p.name, config: p.config }))} catalog={catalog}>
+            {/* perfil sem apps gerenciados: a seção nem aparece */}
             {d.managedApps.length > 0 && (
               <div className="stack" style={{ gap: 8 }}>
-                <strong className="small">Apps gerenciados pelo perfil</strong>
+                <strong className="section-label">Apps gerenciados pelo perfil</strong>
                 <ManagedAppsStatus device={d} repo={repo} />
               </div>
             )}
           </DeviceConfig>
         </section>
       </div>
-      <div className="device-col device-main">
-        <section className="card device-card device-head">
-          <div className="row" style={{ gap: 8 }}>
-            <Link href="/" className="device-back small" transitionTypes={["nav-back"]}>
-              ← Aparelhos
-            </Link>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <EditableName id={d.id} name={d.name} fallback={defaultDeviceName(d.model, d.serial)} />
-            {d.online ? (
-              <span className="badge ok">
-                <span className="dot" /> online
-              </span>
-            ) : (
-              <span className="badge off">
-                <span className="dot" /> offline
-              </span>
-            )}
-          </div>
-          <span className="muted small" title={dateTime(d.lastSeenAt)}>
-            último contato {ago(d.lastSeenAt)}
-          </span>
-          <dl className="device-stats">
-            <div>
-              <dt>Bateria</dt>
-              <dd className={bat.level !== undefined && bat.level <= 15 && !bat.charging ? "bad" : undefined}>
-                {bat.level ?? "—"}%{bat.charging ? " · carregando" : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>Rede</dt>
-              <dd>{netValue}</dd>
-            </div>
-            <div>
-              <dt>Armazenamento</dt>
-              <dd>{bytes(st.freeBytes)} livres</dd>
-            </div>
-            <div>
-              <dt>Memória</dt>
-              <dd>{bytes(mem.availBytes)} livres</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="card device-card">
-          <UnderlineTabs tabs={tabs} label="Seções do aparelho" />
-        </section>
-
-        <section className="card device-card device-loc-card" aria-label="Última posição">
-          <h2>Coordenadas</h2>
-          <LocationCard location={loc} enabled={locEnabled} />
-        </section>
-
-      </div>
-
     </div>
   );
 }

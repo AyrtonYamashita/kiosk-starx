@@ -35,7 +35,8 @@ function circle(lat: number, lon: number, meters: number): GeoJSON.Feature<GeoJS
 /** Espaço livre entre as colunas (o marcador fica no meio dele): mesma conta do CSS (.device-page). */
 function padding(): maplibregl.PaddingOptions {
   if (window.innerWidth < 1280) return { top: 0, bottom: 0, left: 0, right: 0 };
-  return { top: 24, bottom: 120, left: 736, right: 480 };
+  // esquerda: 24 + menu recolhido 78 + 16 + coluna 440 + 16; direita: 16 + coluna 440 + 24; embaixo: o card da posição
+  return { top: 24, bottom: 160, left: 574, right: 480 };
 }
 
 export function DeviceMap({ lat, lon, accuracyM }: { lat: number; lon: number; accuracyM: number | null }) {

@@ -556,23 +556,41 @@ a.ops-load:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; 
   box-shadow: var(--shadow-float); font-size: 11px; color: var(--soft); white-space: nowrap;
 }
 .chart-tip strong { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.toasts { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); margin: 0; padding: 0; list-style: none; pointer-events: none; }
-.toast {
-  pointer-events: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
+/* notificações: canto superior direito a 24 px (desktop), topo com a largura da tela (celular); até 440 px.
+   Raio 28 = tile de 12 + padding 16; borda de 1 px na cor do tipo; sombra --shadow-float; barra de 4 px com o tempo. */
+.toasts {
+  position: fixed; top: 24px; right: 24px; z-index: 80; display: flex; flex-direction: column; gap: 8px;
+  width: min(440px, calc(100vw - 32px)); margin: 0; padding: 0; list-style: none; pointer-events: none;
 }
-.toast-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-button.toast-close { width: 28px; height: 28px; padding: 0; border: none; background: none; color: var(--soft); border-radius: var(--radius-chip); }
+.toast {
+  --tone: var(--icon-info); --tone-tint: var(--info-tint);
+  position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: flex-start; gap: 12px;
+  padding: var(--card-pad); background: var(--surface); border: 1px solid var(--tone); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+}
+.toast.success { --tone: var(--icon-good); --tone-tint: var(--good-tint); }
+.toast.warning { --tone: var(--icon-warn); --tone-tint: var(--warn-tint); }
+.toast.critical { --tone: var(--icon-bad); --tone-tint: var(--bad-tint); }
+.toast-tile { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-field); background: var(--tone-tint); color: var(--tone); }
+.toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.toast-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.toast-title { font-family: var(--font-display); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.toast-time { flex: none; font-size: 11.5px; color: var(--soft); white-space: nowrap; }
+.toast-text { margin: 0; font-size: 13px; line-height: 19px; color: var(--mid); overflow-wrap: anywhere; }
+.toast-actions { display: flex; gap: 8px; margin-top: 8px; }
+.toast-actions .button { height: 40px; padding: 0 14px; }
+.toast-actions .button.danger-fill { background: var(--icon-bad); border-color: var(--icon-bad); color: var(--on-blue); font-weight: 600; }
+button.toast-close { width: 44px; height: 44px; margin: -10px -10px -10px 0; padding: 0; flex: none; border: none; background: none; color: var(--soft); }
 button.toast-close:hover { background: var(--subtle); color: var(--ink); }
-.toast-title { font-size: 13px; line-height: 18px; color: var(--ink); }
-.toast-title-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.toast-ico { flex: none; }
-.toast-ico.ok { color: var(--good); }
-.toast-text { font-size: 11.5px; line-height: 16px; color: var(--soft); }
-.toast-action { align-self: flex-start; margin-top: 2px; }
-/* celular: avisos no topo da tela (abaixo do notch), largura toda; o mais novo fica junto da borda de cima */
+.toast-bar {
+  position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--tone); opacity: .55;
+  transform-origin: left; animation: toast-life linear forwards;
+}
+.toast.held .toast-bar { animation-play-state: paused; }
+@keyframes toast-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (max-width: 767.98px) {
-  .toasts { top: calc(12px + env(safe-area-inset-top)); bottom: auto; left: 16px; right: 16px; width: auto; flex-direction: column-reverse; }
+  .toasts { top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; }
+  .toast-actions .button { height: 44px; }
 }
 .reader-all { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* segmentos: 4 de padding + 1 de borda → raio interno = 12 − 5 = 7 */
@@ -835,49 +853,62 @@ button.account-logout:hover { background: var(--bad-tint); border-color: var(--b
 }
 
 /* ---------------------------------------------------------------- página do dispositivo
-   Mapa em tela cheia atrás de tudo; cards de vidro líquido (raio 4, padding 16).
-   Esquerda 360 px (Aparelho + Configuração), direita 440 px (resumo, abas, coordenadas); o centro fica livre para o
-   marcador. */
+   Mapa em tela cheia atrás de tudo; cards sólidos (raio 28, padding 16, controles 12). Menu recolhido (78 px).
+   Esquerda 440 px (estado + abas), direita 440 px (Aparelho + Configuração, alinhados ao topo e à base do menu);
+   no centro, o marcador e o card da posição. Fontes menores que o resto do painel. */
 
 .main > .page > .device-page { max-width: none; }
 .device-page {
   display: grid; gap: 16px; font-size: 12px; line-height: 17px;
-  grid-template-columns: 360px minmax(0, 1fr) 440px;
-  grid-template-areas: "info . main";
+  grid-template-columns: 440px minmax(0, 1fr) 440px;
+  grid-template-areas: "state loc side";
   height: calc(100dvh - 48px);
 }
 .device-col { display: flex; flex-direction: column; gap: 16px; min-height: 0; min-width: 0; }
-.device-info { grid-area: info; overflow-y: auto; padding-right: 2px; }
-.device-main { grid-area: main; overflow-y: auto; }
+.device-state { grid-area: state; overflow-y: auto; }
+.device-side { grid-area: side; overflow-y: auto; }
 .device-card { flex: none; min-width: 0; }
-.device-card > h2 { font-family: var(--font-display); font-size: 14px; line-height: 20px; margin: 0 0 10px; letter-spacing: -0.01em; }
-.device-card dl.kv { gap: 6px 12px; }
-.device-card dl.kv dt { font-size: 11px; }
-.device-card dl.kv dd { font-size: 12px; }
-.device-card button, .device-card input, .device-card select, .device-card textarea, .device-card pre.json { border-radius: var(--radius-field); }
-.device-config { flex: 1 1 0; min-height: 280px; overflow-y: auto; }
+.device-card > h2, .device-card > h2:first-child { font-family: var(--font-display); font-size: 15px; line-height: 20px; margin: 0 0 10px; padding: 0; border: none; letter-spacing: -0.01em; }
+.device-card > h2.section-label { font-family: var(--font-sans); font-size: 11px; letter-spacing: 0.08em; margin: 0; }
+.device-card dl.kv { gap: 0 12px; }
+dl.device-kv { grid-template-columns: max-content minmax(0, 1fr); }
+dl.device-kv :is(dt, dd) { min-height: 34px; display: flex; flex-direction: column; justify-content: center; }
+dl.device-kv dt { font-size: 12.5px; color: var(--soft); }
+dl.device-kv dd { font-size: 12.5px; text-align: right; align-items: flex-end; }
+.kv-warn { font-size: 11px; font-weight: 600; color: var(--icon-warn); }
+.kv-warn.bad { color: var(--icon-bad); }
+/* Configuração: estica até a base do menu (o último card da coluna) */
+.device-config { flex: 1 1 auto; min-height: 280px; overflow-y: auto; }
 
-.device-head { display: flex; flex-direction: column; gap: 6px; }
-.device-back { color: var(--soft); }
-.device-back:hover { color: var(--ink); }
+.device-head { display: flex; flex-direction: column; gap: 12px; }
+.device-head-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+a.device-back {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px -6px; flex: none;
+  border-radius: var(--radius-field); color: var(--soft);
+}
+a.device-back:hover { background: var(--subtle); color: var(--ink); }
+.device-conn { display: inline-flex; flex: none; }
 .device-name { font-family: var(--font-display); font-size: 17px; line-height: 22px; margin: 0; letter-spacing: -0.02em; min-width: 0; }
 .device-name-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 button.device-name-btn {
   display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 2px 4px; margin: -2px -4px;
   border: 1px solid transparent; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: text;
+  border-radius: calc(var(--radius-field) - 4px);
 }
 button.device-name-btn:hover { background: none; border-color: var(--rule); }
 .device-name-pen { color: var(--soft); opacity: 0; transition: opacity .15s; }
 .device-name-btn:hover .device-name-pen, .device-name-btn:focus-visible .device-name-pen { opacity: 1; }
 .device-name-form { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.device-card input.device-name-input { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; height: 32px; }
-.device-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
-.device-stats dt { font-size: 10.5px; line-height: 14px; color: var(--soft); }
-.device-stats dd { margin: 2px 0 0; font-size: 12.5px; line-height: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.device-card input.device-name-input { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; height: 36px; }
+/* quatro dados numa linha: só título (maiúsculas) e valor */
+.device-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+.device-stats dt { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+.device-stats dd { margin: 4px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.device-stats dd.bad { color: var(--icon-bad); }
 .device-more { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--rule); }
 button.device-more-toggle {
-  width: 100%; height: 36px; padding: 0 4px; justify-content: flex-start; gap: 6px; border: none; background: none;
-  color: var(--mid); font-size: 12px; font-weight: 500; border-radius: var(--radius-chip);
+  width: 100%; height: 40px; padding: 0 4px; justify-content: flex-start; gap: 6px; border: none; background: none;
+  color: var(--mid); font-size: 12px; font-weight: 500;
 }
 button.device-more-toggle:hover { background: none; color: var(--ink); }
 .device-more-chevron { transition: transform .2s ease-out; }
@@ -885,8 +916,9 @@ button.device-more-toggle:hover { background: none; color: var(--ink); }
 .device-more-body { padding: 4px 0 2px; }
 .device-danger { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
 
-/* abas de texto sublinhadas: ativa = ink 600 com sublinhado azul de 2 px; inativa = soft, sem borda */
-.device-tabs-list { display: flex; gap: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+/* abas de texto sublinhadas: ativa = ink 600 com sublinhado azul de 2 px; inativa = soft, sem borda.
+   O card das abas tem altura automática; o conteúdo fica limitado a 340 px e rola por dentro. */
+.device-tabs-list { display: flex; gap: 20px; border-bottom: 1px solid var(--rule); margin: -4px 0 14px; }
 button.device-tab {
   height: var(--control); padding: 0 1px; border: none; border-radius: 0; background: none;
   font-size: 12.5px; font-weight: 500; color: var(--soft); position: relative; z-index: 1;
@@ -899,18 +931,21 @@ button.device-tab:active:not(:disabled) { transform: none; }
 .device-tab-panel { max-height: 340px; overflow-y: auto; padding-right: 2px; }
 .device-tab-panel pre.json { max-height: none; }
 
-/* aba Comandos: 4 botões, ícone em cima e rótulo embaixo */
+/* aba Comandos: 4 botões numa linha, ícone em cima e rótulo curto embaixo; Reiniciar em vermelho */
 .cmd-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 button.cmd-button {
   flex-direction: column; gap: 6px; height: auto; min-height: 64px; padding: 10px 4px;
   font-size: 11.5px; color: var(--ink); background: var(--canvas); border-color: var(--muted);
 }
 button.cmd-button:hover { background: var(--subtle); color: var(--ink); }
-button.cmd-button.bad, button.cmd-button.bad:hover { color: var(--bad-deep); }
+button.cmd-button.bad, button.cmd-button.bad:hover { color: var(--icon-bad); border-color: var(--icon-bad); }
 
-/* cartão da posição, no centro livre */
-.device-loc-card { display: flex; flex-direction: column; gap: 8px; }
-.device-loc-card > h2 { margin-bottom: 2px; }
+/* card da posição: no centro livre, logo abaixo do marcador (o mapa reserva 160 px embaixo, ver DeviceMap) */
+.device-loc-card {
+  grid-area: loc; justify-self: center; align-self: start; width: min(100%, 260px);
+  margin-top: calc(50dvh - 36px); display: flex; flex-direction: column; gap: 6px;
+}
+.device-loc-card.no-map { align-self: center; margin-top: 0; }
 .device-loc-empty { margin: 0; font-size: 12px; color: var(--mid); }
 
 /* mapa: fundo fixo da tela toda; o resto da página deixa os toques passarem para ele onde não há card */
@@ -922,38 +957,45 @@ button.cmd-button.bad, button.cmd-button.bad:hover { color: var(--bad-deep); }
   width: 18px; height: 18px; border-radius: 50%; background: var(--blue); border: 3px solid var(--surface);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 25%, transparent);
 }
-/* pulso só com transform e opacidade (não repinta o mapa embaixo do vidro) */
+/* pulso só com transform e opacidade (não repinta o mapa) */
 .device-pin::after {
   content: ""; position: absolute; inset: -9px; border-radius: 50%; background: var(--blue);
   opacity: 0; animation: pino 2.4s ease-out infinite; will-change: transform, opacity;
 }
 @keyframes pino { 0% { transform: scale(0.5); opacity: 0.35; } 100% { transform: scale(1.6); opacity: 0; } }
 
-
+/* 768 a 1279 px: duas colunas (estado e posição | aparelho e configuração), mapa ainda no fundo */
 @media (max-width: 1279.98px) {
   .device-page {
     height: auto; align-items: start;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-areas: "info main";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "state side" "loc side";
   }
-  .device-main { overflow: visible; }
+  .device-state, .device-side { overflow: visible; }
   .device-config { flex: none; overflow: visible; }
-  .device-info { overflow: visible; }
+  .device-loc-card, .device-loc-card.no-map { justify-self: stretch; width: auto; margin-top: 0; }
 }
+/*
+  Celular: o mapa ocupa o topo (340 px, de borda a borda) e uma folha sólida sobe por cima, com raio de 28 px só nos
+  cantos de cima: estado, quatro dados, abas e comandos. Depois a posição, Aparelho e Configuração em coluna única.
+  Um dedo rola a página; dois movem o mapa (cooperativeGestures, ligado no DeviceMap só nesta largura).
+*/
 @media (max-width: 767.98px) {
-  .device-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "main" "info"; }
-  .device-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /*
-    Celular: o mapa deixa de ser o fundo da tela (onde o toque entre os cards arrastava o mapa em vez de rolar a
-    página) e vira um card de 240 px logo depois de "Coordenadas". Um dedo rola a página; dois movem o mapa
-    (cooperativeGestures, ligado no DeviceMap só nesta largura). A página e o fundo voltam ao normal.
-  */
-  .device-page.has-map { grid-template-areas: "main" "map" "info"; }
+  .device-page { display: flex; flex-direction: column; gap: 12px; height: auto; }
   .device-page > .device-map {
-    position: relative; inset: auto; z-index: auto; grid-area: map; height: 240px;
-    border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden;
+    position: relative; inset: auto; z-index: auto; flex: none; height: 340px; margin: -16px -16px 0;
   }
   .shell:has(.device-page.has-map) { pointer-events: auto; }
+  .device-page.has-map > .device-state {
+    position: relative; z-index: 1; margin: -40px -16px 0; padding: var(--card-pad) var(--card-pad) 4px; gap: 0;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .device-page.has-map > .device-state > .device-card { background: none; border: none; border-radius: 0; padding: 0 0 12px; }
+  .device-page.has-map > .device-state > .device-tabs-card { padding-top: 12px; border-top: 1px solid var(--rule); }
+  .device-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .device-stats dd { font-size: 12.5px; }
+  .device-loc-card { order: 2; }
+  .device-side { order: 3; overflow: visible; }
 }
 
 /*
@@ -995,7 +1037,6 @@ label.check-hit { display: contents; }
   label.check-hit { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -12px; }
   label.dev-check { min-height: 44px; }
   .link-button, button.danger { display: inline-flex; align-items: center; min-height: 44px; }
-  button.toast-close { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
   .segmented button { height: 44px; }
 }
 
@@ -1027,7 +1068,8 @@ label.check-hit { display: contents; }
 ::view-transition-new(starx-tabbar), ::view-transition-new(starx-topbar), ::view-transition-new(starx-sidebar) { animation: none; }
 
 /* Ajustes do maplibre: o CSS dele fica fora das camadas, então estes também (e com seletor mais específico). */
-.device-map .maplibregl-ctrl-bottom-left { left: calc(50vw + 128px); transform: translateX(-50%); }
+/* atribuição do mapa embaixo, no meio do centro livre (entre 574 px e 480 px das bordas) */
+.device-map .maplibregl-ctrl-bottom-left { left: calc(574px + (100vw - 574px - 480px) / 2); transform: translateX(-50%); }
 .device-map .maplibregl-ctrl-attrib { font-family: var(--font-sans); font-size: 10px; }
 @media (max-width: 1279.98px) {
   .device-map .maplibregl-ctrl-bottom-left { left: 0; transform: none; }
@@ -1113,5 +1155,27 @@ label.check-hit { display: contents; }
 @media (max-width: 640px) {
   .pager .pager-num { display: none; }
   .pager-of { display: inline; }
+}
+}
+
+/* ---------------------------------------------------------------- página 404 */
+@layer components {
+.not-found { min-height: calc(100dvh - 48px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px 0; text-align: center; }
+.not-found.bare { min-height: 100dvh; padding: 24px 16px; }
+.not-found-top { position: fixed; top: 16px; left: 24px; right: 16px; display: flex; align-items: center; justify-content: space-between; }
+.not-found-art { width: min(100%, 420px); aspect-ratio: 4 / 3; }
+.not-found-code { margin: 0; font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: -0.03em; color: var(--blue-deep); }
+.not-found h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.03em; }
+.not-found-text { margin: 0; max-width: 440px; font-size: 14px; line-height: 21px; color: var(--mid); }
+code.not-found-path { max-width: min(100%, 520px); padding: 6px 12px; border-radius: var(--radius-field); background: var(--subtle); color: var(--mid); font-size: 12.5px; overflow-wrap: anywhere; }
+.not-found-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.not-found-actions > * { min-width: 160px; }
+@media (max-width: 767.98px) {
+  .not-found { min-height: auto; }
+  .not-found-art { width: min(100%, 300px); }
+  .not-found-code { font-size: 44px; line-height: 48px; }
+  .not-found h1 { font-size: 22px; line-height: 28px; }
+  .not-found-actions { flex-direction: column; align-self: stretch; }
+  .not-found-actions > * { height: 48px; }
 }
 }
