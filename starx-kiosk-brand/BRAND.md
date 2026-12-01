@@ -160,6 +160,8 @@ Referência: boards "Mobile · Aparelhos / Ações rápidas (+) / Dispositivo / 
 
 ## Telas do painel (referência: pasta `referencias/`)
 
+As capturas PNG mostram o resultado; os arquivos em `referencias/html/` trazem o mesmo quadro com todas as medidas e textos. O índice está em `referencias/INDICE.md`. Se este texto e a referência divergirem em medida, vale a referência.
+
 Todas as telas têm captura em claro e escuro, desktop (1440 px) e mobile (390 px), em `referencias/desktop-claro|escuro` e `referencias/mobile-claro|escuro`. **Os nomes, números, placas, serials e IPs das capturas são dados de exemplo inventados**: use os dados reais do painel. Todas usam o menu lateral recolhido, exceto onde dito, e a regra de borda. Em cada tela o fim do conteúdo principal alinha com o fim do menu lateral.
 
 ### Acompanhamento (ao vivo) — `Acompanhamento-*`, `Mobile-acompanhamento-*`
