@@ -39,9 +39,28 @@ function Score({ c }: { c: Collaborator }) {
       <span className="score-bar" aria-hidden>
         <span style={{ width: `${Math.max(4, Math.min(100, c.score))}%` }} />
       </span>
-      <span className="mono score-n">{pct}%</span>
+      <span className="score-n">{pct}%</span>
       <span className="sr-only">{b.label}</span>
       {trend}
+    </span>
+  );
+}
+
+function ScoreDot({ c }: { c: Collaborator }) {
+  if (c.score == null) return <span className="muted">—</span>;
+  const b = scoreBand(c.score);
+  return (
+    <span className={`score-dot ${b.tone}`} title={b.label}>
+      <span aria-hidden>●</span>
+      {String(c.score).replace(".", ",")}%
+      <span className="sr-only">{b.label}</span>
+      {c.trend === "up" ? (
+        <TrendingUp size={18} strokeWidth={2} className="trend good" role="img" aria-label="subindo" />
+      ) : c.trend === "down" ? (
+        <TrendingDown size={18} strokeWidth={2} className="trend bad" role="img" aria-label="descendo" />
+      ) : c.trend === "flat" ? (
+        <Minus size={18} strokeWidth={2} className="trend flat" role="img" aria-label="estável" />
+      ) : null}
     </span>
   );
 }
@@ -80,21 +99,21 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
 
   return (
     <div className="stack wide fit-page">
-      <PageHeader title="Colaboradores" aside={<span>Histórico de cada colaborador</span>} actions={filters} />
+      <PageHeader title="Colaboradores" aside={<span>Histórico de cada colaborador</span>} actions={filters} mobilePlain />
 
       {all.length === 0 ? (
         <div className="card muted">{q ? `Nenhum colaborador com "${q}" nos últimos ${days} dias.` : `Nenhum colaborador com carga nos últimos ${days} dias.`}</div>
       ) : (
         <div className="card list-card">
           <div className="list-scroll collab-table-wrap">
-            <table className="dev-table collab-table">
+            <table className="gt collab-gt" style={{ "--cols": "minmax(0,1.2fr) 120px 80px 140px 150px 160px minmax(0,1.3fr)", "--gap": "12px", "--row": "68px" } as React.CSSProperties}>
               <thead>
                 <tr>
                   <th>Colaborador</th>
                   <th>Último login</th>
                   <th className="r">Cargas</th>
                   <th className="r">Descarregado</th>
-                  <th>Score</th>
+                  <th className="score-col">Score</th>
                   <th>Coletor mais usado</th>
                   <th>Última carga bipada</th>
                 </tr>
@@ -110,27 +129,27 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
                         <span>{c.user}</span>
                       </span>
                     </td>
-                    <td suppressHydrationWarning>{relDay(c.lastAt)}</td>
-                    <td className="r mono">{fmtQty(c.operations)}</td>
-                    <td className="r">
-                      <span className="mono">{fmtQty(c.readQty)} vol.</span>
-                      <div className="muted small">{tons(c.readKg)}</div>
+                    <td className="soft num" suppressHydrationWarning>
+                      {relDay(c.lastAt)}
                     </td>
-                    <td>
+                    <td className="r num">{fmtQty(c.operations)}</td>
+                    <td className="r two-line">
+                      <span>{fmtQty(c.readQty)} vol.</span>
+                      <span className="sub">{tons(c.readKg)}</span>
+                    </td>
+                    <td className="score-col">
                       <Score c={c} />
                     </td>
-                    <td>{c.device ? <Link href={`/devices/${c.device.id}`} className="mono">{c.device.name}</Link> : <span className="muted">—</span>}</td>
+                    <td>{c.device ? <Link href={`/devices/${c.device.id}`} className="dev-code" aria-label={`Abrir detalhes do coletor ${c.device.name}`}>{c.device.name}</Link> : <span className="muted">—</span>}</td>
                     <td>
                       {c.lastOperation ? (
-                        <>
-                          <Link href={`/operations/${c.lastOperation.deviceId}?op=${c.lastOperation.id}`} className="mono">
-                            {c.lastOperation.plate}
-                          </Link>
-                          <div className="muted small" suppressHydrationWarning>
+                        <Link href={`/operations/${c.lastOperation.deviceId}?op=${c.lastOperation.id}`} className="last-load" aria-label={`Abrir carga ${c.lastOperation.plate}, ${c.lastOperation.fnLabel}`}>
+                          <span className="plate">{c.lastOperation.plate}</span>
+                          <span className="sub" suppressHydrationWarning>
                             {c.lastOperation.fnLabel} · {relDay(c.lastOperation.startedAt)}
                             {c.lastOperation.open ? " · em andamento" : ""}
-                          </div>
-                        </>
+                          </span>
+                        </Link>
                       ) : (
                         <span className="muted">—</span>
                       )}
@@ -144,46 +163,55 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
           {/* celular: um card por colaborador */}
           <ul className="collab-cards">
             {list.map((c) => (
-              <li key={c.user} className="card collab-card">
-                <div className="collab-card-top">
-                  <span className="collab-who">
-                    <span className="avatar" aria-hidden>
-                      {initials(c.user)}
-                    </span>
-                    <strong className="mono">{c.user}</strong>
+              <li key={c.user} className="collab-card2">
+                <div className="collab-card2-head">
+                  <span className="avatar" aria-hidden>
+                    {initials(c.user)}
                   </span>
-                  <Score c={c} />
+                  <span className="collab-card2-who">
+                    <span className="collab-card2-name">{c.user}</span>
+                    <span className="collab-card2-sub" suppressHydrationWarning>
+                      Último login · {relDay(c.lastAt)}
+                    </span>
+                  </span>
                 </div>
-                <dl className="collab-facts">
+                <dl className="collab-card2-facts">
                   <div>
                     <dt>Cargas</dt>
-                    <dd className="mono">{fmtQty(c.operations)}</dd>
+                    <dd>{fmtQty(c.operations)}</dd>
                   </div>
                   <div>
                     <dt>Descarregado</dt>
-                    <dd className="mono">{fmtQty(c.readQty)} vol.</dd>
+                    <dd>{fmtQty(c.readQty)} vol.</dd>
                   </div>
                   <div>
-                    <dt>Último login</dt>
-                    <dd suppressHydrationWarning>{relDay(c.lastAt)}</dd>
+                    <dt>Score</dt>
+                    <dd>
+                      <ScoreDot c={c} />
+                    </dd>
                   </div>
                 </dl>
-                <div className="collab-links">
-                  {c.device && (
-                    <Link href={`/devices/${c.device.id}`} className="mono">
-                      {c.device.name}
+                <div className="collab-card2-links">
+                  {c.lastOperation ? (
+                    <Link href={`/operations/${c.lastOperation.deviceId}?op=${c.lastOperation.id}`} aria-label={`Abrir carga ${c.lastOperation.plate}`}>
+                      <span className="plate">{c.lastOperation.plate}</span>
+                      <span className="when" suppressHydrationWarning>
+                        {relDay(c.lastOperation.startedAt)}
+                      </span>
                     </Link>
+                  ) : (
+                    <span />
                   )}
-                  {c.lastOperation && (
-                    <Link href={`/operations/${c.lastOperation.deviceId}?op=${c.lastOperation.id}`} className="mono">
-                      {c.lastOperation.plate} · {c.lastOperation.fnLabel}
+                  {c.device && (
+                    <Link href={`/devices/${c.device.id}`} className="dev" aria-label={`Abrir detalhes do coletor ${c.device.name}`}>
+                      {c.device.name}
                     </Link>
                   )}
                 </div>
               </li>
             ))}
           </ul>
-          <div className="list-foot muted small" style={{ display: "flex" }}>
+          <div className="gt-foot gt-pager">
             <span title={`Score = bipagens aceitas ÷ (aceitas + recusadas pelo SSW), comparado aos ${days} dias anteriores`}>
               {(page - 1) * PAGE + 1} a {(page - 1) * PAGE + list.length} de {all.length} {all.length === 1 ? "colaborador" : "colaboradores"}
             </span>
