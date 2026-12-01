@@ -2877,3 +2877,90 @@ button.file-picker-drop { height: 104px; border: 1.5px dashed var(--muted); colo
 }
 }
 @layer components { @media (max-width: 767.98px) { .apps-page.sending > :not(.apps-send-head, .apps-grid) { display: none !important; } } }
+@layer components {
+/* Cadastro (Cadastro-claro.html) */
+.card:has(> .enroll-form), .card:has(.enroll-form) { padding: 24px; gap: 12px; }
+.card:has(.enroll-form) > h2, .card:has(.enroll-form) .card-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: normal; margin: 0; }
+form.enroll-form { gap: 12px; }
+.enroll-fields { display: flex; gap: 16px; align-items: flex-start; }
+.enroll-fields > label { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); line-height: normal; }
+.enroll-fields > label:nth-child(1) { flex: 1.4; }
+.enroll-fields > label:nth-child(2) { flex: 0 0 170px; }
+.enroll-fields > label:nth-child(3) { flex: 1; }
+.enroll-fields > label:nth-child(4) { flex: 0 0 190px; }
+.enroll-fields :is(input, select) { height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background-color: var(--canvas); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink); padding: 0 12px; width: 100%; }
+.enroll-fields input::placeholder { color: var(--soft); }
+.enroll-fields .stepper { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 3px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); }
+.enroll-fields .stepper button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; padding: 0; display: grid; place-items: center; color: var(--ink); }
+.enroll-fields .stepper input { border: 0; height: 36px; text-align: center; padding: 0; background: transparent; font-variant-numeric: tabular-nums; min-width: 0; }
+button.enroll-advanced { height: 44px; width: fit-content; margin-left: -12px; padding: 0 12px; border: 0; border-radius: var(--radius-field); background: transparent; display: flex; align-items: center; gap: 8px; color: var(--blue-deep); font-size: 14px; font-weight: 600; }
+form.enroll-form textarea { min-height: 170px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); padding: 12px; font-family: var(--font-mono); font-size: 13px; line-height: 20px; }
+form.enroll-form .state { font-size: 13px; gap: 8px; }
+.enroll-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.enroll-foot .muted.small { font-size: 13px; color: var(--soft); }
+.enroll-foot button.primary { height: 48px; padding: 0 28px; border-radius: var(--radius-field); font-size: 15px; font-weight: 600; gap: 8px; }
+.enroll-list-head { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.enroll-list-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
+.enroll-filters { display: flex; gap: 8px; align-items: center; }
+.enroll-filters .chip { height: 44px; padding: 0 14px; border-radius: var(--radius-field); font-size: 14px; font-weight: 400; color: var(--mid); background: var(--canvas); border: 1px solid var(--muted); gap: 4px; }
+.enroll-filters .chip.on { background: var(--blue-tint); color: var(--blue-deep); font-weight: 600; border-color: var(--blue-deep); }
+.enroll-filters .chip-n { opacity: 0.8; font-variant-numeric: tabular-nums; font-size: 14px; background: none; padding: 0; color: inherit; font-weight: inherit; }
+.enroll-filters .dev-search { width: 260px; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); padding: 0 12px; gap: 10px; display: flex; align-items: center; }
+.enroll-filters .dev-search input { border: 0; height: 42px; padding: 0; background: transparent; font-size: 14px; flex: 1; min-width: 0; }
+.main table.enroll-gt a.enroll-name { font-weight: 500; color: var(--ink); text-decoration: none; }
+.main table.enroll-gt .code-cell { display: flex; align-items: center; gap: 2px; }
+.main table.enroll-gt .enroll-code { font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
+.main table.enroll-gt .code-cell :is(button, .icon-btn) { width: 44px; height: 44px; border-radius: var(--radius-field); }
+.main table.enroll-gt .uses { display: flex; align-items: center; gap: 10px; }
+.main table.enroll-gt .uses-bar { width: 64px; height: 6px; border-radius: 3px; background: var(--subtle); margin: 0; flex: none; }
+.main table.enroll-gt .uses-bar > span { border-radius: 3px; background: var(--blue); }
+.main table.enroll-gt .uses-n { font-variant-numeric: tabular-nums; font-size: 14px; }
+.main table.enroll-gt .uses-n strong { font-weight: 500; }
+.main table.enroll-gt .uses-n .muted { color: var(--soft); }
+.main table.enroll-gt .state { font-size: 14px; gap: 8px; }
+.main table.enroll-gt .state > span, .main table.enroll-gt .state { font-weight: 500; }
+.main table.enroll-gt .icon-btn { width: 44px; height: 44px; border-radius: var(--radius-field); }
+}
+@layer components { .gt-pager .pager button.button { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); display: grid; place-items: center; color: var(--ink); } .gt-pager .pager button.button:disabled { opacity: 0.45; } }
+@layer components {
+.enroll-m-head, .enroll-m-bar, .enroll-m-search, .enroll-cards { display: none !important; }
+@media (max-width: 767.98px) {
+  .enroll-page { gap: 12px; }
+  .enroll-page.only-list > :not(.enroll-list) { display: none; }
+  .card.enroll-new { padding: 16px; gap: 12px; }
+  .card.enroll-new > h2 { font-size: 18px; }
+  .enroll-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .enroll-fields > label:nth-child(1) { grid-column: 1 / -1; order: 1; }
+  .enroll-fields > label:nth-child(2) { order: 2; }
+  .enroll-fields > label:nth-child(4) { order: 3; }
+  .enroll-fields > label:nth-child(3) { grid-column: 1 / -1; order: 4; }
+  .enroll-fields > label { flex: none !important; }
+  .enroll-foot { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+  .enroll-foot button.primary { width: 100%; }
+  .enroll-list { gap: 10px !important; }
+  .enroll-list > .enroll-list-head, .enroll-list > .card.list-card { display: none; }
+  .enroll-m-head { display: flex !important; align-items: center; justify-content: space-between; height: 44px; }
+  .enroll-m-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .enroll-m-head span { font-size: 12px; color: var(--soft); }
+  .enroll-m-bar { display: flex !important; }
+  .enroll-m-search { display: flex !important; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); }
+  .enroll-m-search input { border: 0; height: 42px; padding: 0; background: transparent; font-size: 14px; flex: 1; min-width: 0; }
+  ul.enroll-cards { display: flex !important; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  ul.enroll-cards > li { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--line); }
+  ul.enroll-cards > li, ul.enroll-cards > li * { line-height: normal; }
+  .enroll-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  a.enroll-card-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--ink); text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .enroll-card-top .state { font-size: 14px; gap: 8px; font-weight: 500; }
+  .enroll-card-code { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: -6px 0; }
+  .enroll-card-code .code-cell { display: flex; align-items: center; gap: 2px; }
+  .enroll-card-code .enroll-code { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+  .enroll-card-code :is(button, .icon-btn) { width: 44px; height: 44px; border-radius: var(--radius-field); }
+  dl.enroll-card-facts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-field); background: var(--canvas); }
+  dl.enroll-card-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  dl.enroll-card-facts dt { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+  dl.enroll-card-facts dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  dl.enroll-card-facts strong { font-weight: 500; }
+  dl.enroll-card-facts .muted { color: var(--soft); }
+}
+}
+@layer components { @media (max-width: 767.98px) { .enroll-foot .muted.small { display: none; } } }

@@ -21,7 +21,7 @@ export function CreateEnrollment({ profiles }: { profiles: { id: string; name: s
   const [limit, setLimit] = useState<number | null>(null);
   const [until, setUntil] = useState(() => ymd(new Date(Date.now() + 30 * 86_400_000)));
   const [json, setJson] = useState("");
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState(true);
   const days = useMemo(() => {
     if (!until) return "";
     const diff = Math.ceil((new Date(`${until}T23:59:59`).getTime() - new Date(`${ymd(new Date())}T00:00:00`).getTime()) / 86_400_000);
@@ -90,10 +90,10 @@ export function CreateEnrollment({ profiles }: { profiles: { id: string; name: s
       </button>
       {advanced && (
         <div className="stack" style={{ gap: 6 }}>
-          <span className="muted small">
-            Mesmo JSON da tela do aparelho; complementa o perfil e vai no QR. <code>security.pin</code> pode ir em texto: o aparelho grava só o hash.
-          </span>
-          <textarea name="initialConfig" className="mono" placeholder={EXAMPLE} value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} rows={8} />
+          <textarea
+            name="initialConfig"
+            title="Mesmo JSON da tela do aparelho; complementa o perfil e vai no QR. security.pin pode ir em texto: o aparelho grava só o hash."
+            className="mono" placeholder={EXAMPLE} value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} rows={8} />
           {jsonState && (
             <span className={`state ${jsonState.ok ? "good" : "bad"}`}>
               {jsonState.ok ? <CircleCheck size={16} strokeWidth={2} aria-hidden /> : <CircleX size={16} strokeWidth={2} aria-hidden />} {jsonState.text}
