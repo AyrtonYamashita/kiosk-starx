@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FilterSheet } from "@/components/FilterSheet";
 import { api, type OpsScanErrors } from "@/lib/api";
-import { dayTime, TZ } from "@/lib/format";
+import { dayTime, relDay, TZ } from "@/lib/format";
 import { fmtClock, localDay } from "@/lib/opsFormat";
 import { PageHeader } from "@/components/PageHeader";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -133,7 +133,7 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
             </span>
             <span className="mono small">{share}%</span>
           </span>
-          <span className="error-type-last">{t.lastAt ? dayTime(t.lastAt) : "—"}</span>
+          <span className="error-type-last">{t.lastAt ? relDay(t.lastAt) : "—"}</span>
           <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="quick-chev" />
         </Link>
       </li>

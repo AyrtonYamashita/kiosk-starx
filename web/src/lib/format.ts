@@ -84,3 +84,14 @@ export const commandStatusLabel: Record<"pending" | "sent" | "ok" | "failed" | "
 export function defaultDeviceName(model: string | null, serial: string | null) {
   return [model, serial ? serial.slice(-4) : null].filter(Boolean).join(" ") || "Aparelho";
 }
+
+/** "Hoje, 11:10", "Ontem, 17:40" ou "28/11, 07:59" (fuso da operação), como nas listas do canvas. */
+export function relDay(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const ymd = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: TZ });
+  const time = d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  if (ymd(d) === ymd(new Date(now))) return `Hoje, ${time}`;
+  if (ymd(d) === ymd(new Date(now - 86_400_000))) return `Ontem, ${time}`;
+  return `${d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })}, ${time}`;
+}

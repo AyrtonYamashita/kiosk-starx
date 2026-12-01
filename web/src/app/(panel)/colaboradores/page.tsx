@@ -2,8 +2,13 @@ import Link from "next/link";
 import { Minus, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { api, type Collaborator } from "@/lib/api";
-import { dayTime } from "@/lib/format";
-import { fmtKg, fmtQty } from "@/lib/opsFormat";
+import { relDay } from "@/lib/format";
+import { AutoSubmitSelect } from "@/components/AutoSubmitSelect";
+import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { fmtQty } from "@/lib/opsFormat";
+
+const PAGE = 10;
+const tons = (kg: number) => `${(kg / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} t`;
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Colaboradores · Starx Kiosk" };
@@ -35,7 +40,7 @@ function Score({ c }: { c: Collaborator }) {
         <span style={{ width: `${Math.max(4, Math.min(100, c.score))}%` }} />
       </span>
       <span className="mono score-n">{pct}%</span>
-      <span className="score-label">{b.label}</span>
+      <span className="sr-only">{b.label}</span>
       {trend}
     </span>
   );
@@ -43,12 +48,16 @@ function Score({ c }: { c: Collaborator }) {
 
 const initials = (u: string) => u.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
 
-export default async function CollaboratorsPage({ searchParams }: { searchParams: Promise<{ q?: string; days?: string }> }) {
+export default async function CollaboratorsPage({ searchParams }: { searchParams: Promise<{ q?: string; days?: string; page?: string }> }) {
   const sp = await searchParams;
   const days = PERIODS.includes(Number(sp.days) as 7) ? Number(sp.days) : 30;
   const q = (sp.q ?? "").trim().slice(0, 80);
   const data = await api<{ days: number; collaborators: Collaborator[] }>(`/v1/admin/ops/collaborators?${new URLSearchParams({ days: String(days), ...(q ? { q } : {}) })}`);
-  const list = data.collaborators;
+  const all = data.collaborators;
+  const pages = Math.max(1, Math.ceil(all.length / PAGE));
+  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const list = all.slice((page - 1) * PAGE, page * PAGE);
+  const href = (n: number) => `/colaboradores?${new URLSearchParams({ ...(q ? { q } : {}), days: String(days), ...(n > 1 ? { page: String(n) } : {}) })}`;
 
   const filters = (
     <form method="get" className="collab-filters" role="search">
@@ -56,14 +65,16 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
         <Search size={16} strokeWidth={1.75} aria-hidden />
         <input type="search" name="q" defaultValue={q} placeholder="Buscar colaborador" aria-label="Buscar colaborador (usuário do SSW)" />
       </label>
-      <select name="days" defaultValue={String(days)} aria-label="Período">
-        {PERIODS.map((d) => (
-          <option key={d} value={d}>
-            Últimos {d} dias
-          </option>
-        ))}
-      </select>
-      <button className="primary">Buscar</button>
+      <label className="period-select">
+        <Calendar size={18} strokeWidth={1.75} aria-hidden />
+        <AutoSubmitSelect name="days" defaultValue={String(days)} aria-label="Período">
+          {PERIODS.map((d) => (
+            <option key={d} value={d}>
+              Últimos {d} dias
+            </option>
+          ))}
+        </AutoSubmitSelect>
+      </label>
     </form>
   );
 
@@ -71,7 +82,7 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
     <div className="stack wide fit-page">
       <PageHeader title="Colaboradores" aside={<span>Histórico de cada colaborador</span>} actions={filters} />
 
-      {list.length === 0 ? (
+      {all.length === 0 ? (
         <div className="card muted">{q ? `Nenhum colaborador com "${q}" nos últimos ${days} dias.` : `Nenhum colaborador com carga nos últimos ${days} dias.`}</div>
       ) : (
         <div className="card list-card">
@@ -96,14 +107,14 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
                         <span className="avatar" aria-hidden>
                           {initials(c.user)}
                         </span>
-                        <span className="mono">{c.user}</span>
+                        <span>{c.user}</span>
                       </span>
                     </td>
-                    <td suppressHydrationWarning>{dayTime(c.lastAt)}</td>
+                    <td suppressHydrationWarning>{relDay(c.lastAt)}</td>
                     <td className="r mono">{fmtQty(c.operations)}</td>
                     <td className="r">
                       <span className="mono">{fmtQty(c.readQty)} vol.</span>
-                      <div className="muted small">{fmtKg(c.readKg)}</div>
+                      <div className="muted small">{tons(c.readKg)}</div>
                     </td>
                     <td>
                       <Score c={c} />
@@ -116,7 +127,7 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
                             {c.lastOperation.plate}
                           </Link>
                           <div className="muted small" suppressHydrationWarning>
-                            {c.lastOperation.fnLabel} · {dayTime(c.lastOperation.startedAt)}
+                            {c.lastOperation.fnLabel} · {relDay(c.lastOperation.startedAt)}
                             {c.lastOperation.open ? " · em andamento" : ""}
                           </div>
                         </>
@@ -154,7 +165,7 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
                   </div>
                   <div>
                     <dt>Último login</dt>
-                    <dd suppressHydrationWarning>{dayTime(c.lastAt)}</dd>
+                    <dd suppressHydrationWarning>{relDay(c.lastAt)}</dd>
                   </div>
                 </dl>
                 <div className="collab-links">
@@ -172,9 +183,36 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
               </li>
             ))}
           </ul>
-          <div className="list-foot muted small">
-            {list.length} {list.length === 1 ? "colaborador" : "colaboradores"} nos últimos {days} dias · score = bipagens aceitas ÷ (aceitas + recusadas pelo SSW),
-            comparado aos {days} dias anteriores
+          <div className="list-foot muted small" style={{ display: "flex" }}>
+            <span title={`Score = bipagens aceitas ÷ (aceitas + recusadas pelo SSW), comparado aos ${days} dias anteriores`}>
+              {(page - 1) * PAGE + 1} a {(page - 1) * PAGE + list.length} de {all.length} {all.length === 1 ? "colaborador" : "colaboradores"}
+            </span>
+            <span className="spacer" />
+            {pages > 1 && (
+              <nav className="pager" aria-label="Páginas">
+                {page > 1 ? (
+                  <Link href={href(page - 1)} className="button" aria-label="Página anterior">
+                    <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="button" aria-disabled="true">
+                    <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
+                  </span>
+                )}
+                <span className="pager-label small">
+                  Página {page} de {pages}
+                </span>
+                {page < pages ? (
+                  <Link href={href(page + 1)} className="button" aria-label="Próxima página">
+                    <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="button" aria-disabled="true">
+                    <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
+                  </span>
+                )}
+              </nav>
+            )}
           </div>
         </div>
       )}

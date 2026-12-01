@@ -1610,3 +1610,4 @@ th.sorted { color: var(--blue-deep) !important; }
 .list-foot { padding: 12px 24px; }
 @media (max-width: 767.98px) { .error-types-head { display: none; } }
 }
+@layer components { .collab-search { width: 320px; } .collab-filters .period-select select { height: 44px; } }

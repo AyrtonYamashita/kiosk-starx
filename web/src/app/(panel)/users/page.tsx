@@ -4,7 +4,7 @@ import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { SessionsTable } from "@/components/SessionsTable";
 import { unlock } from "@/lib/actions";
 import { api, type AuthEvent, type Lockout, type Me, type SessionInfo, type UserInfo } from "@/lib/api";
-import { dateTime, dayTime } from "@/lib/format";
+import { dateTime, dayTime, relDay } from "@/lib/format";
 import { EditUser, NewUserButton, UnlockButton } from "./UserForms";
 import { PageHeader } from "@/components/PageHeader";
 import { UsersTabs } from "./UsersTabs";
@@ -120,7 +120,7 @@ export default async function UsersPage() {
                       </span>
                     )}
                   </td>
-                  <td className="hide-sm">{u.lastLoginAt ? dayTime(u.lastLoginAt) : "nunca"}</td>
+                  <td className="hide-sm">{u.lastLoginAt ? relDay(u.lastLoginAt) : "nunca"}</td>
                   <td className="hide-sm mono" style={{ textAlign: "right" }}>
                     {u.activeSessions}
                   </td>
@@ -221,7 +221,7 @@ export default async function UsersPage() {
                 const reason = typeof e.details?.reason === "string" ? (REASON[e.details.reason] ?? e.details.reason) : null;
                 return (
                   <tr key={e.id}>
-                    <td>{dayTime(e.createdAt)}</td>
+                    <td>{relDay(e.createdAt)}</td>
                     <td>{label}</td>
                     <td className="mono small">{e.username ?? e.identifier ?? "—"}</td>
                     <td className="hide-sm mono small">{e.ip ?? "—"}</td>
