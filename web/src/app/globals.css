@@ -1761,3 +1761,11 @@ label.seg-radio.on { background: var(--blue-tint); border-color: var(--blue-deep
 .mfa-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 @media (max-width: 1023.98px) { .account-layout { grid-template-columns: minmax(0, 1fr); } }
 }
+@layer components {
+.not-found-code { font-size: 88px; line-height: 92px; }
+.not-found h1 { font-size: 32px; line-height: 40px; }
+.not-found-art { width: min(100%, 460px); }
+.not-found-actions > * { min-width: 0; padding: 0 18px; }
+button.not-found-theme { position: absolute; top: 24px; right: 24px; }
+@media (max-width: 767.98px) { button.not-found-theme { display: none; } .not-found-code { font-size: 56px; line-height: 60px; } }
+}

@@ -49,6 +49,11 @@ function KindIcon({ kind }: { kind: Kind }) {
   return <CircleX size={22} strokeWidth={1.75} aria-hidden />;
 }
 
+/** "agora", "há 2 min" (como no canvas); a hora exata fica no title. */
+const when = (t: number) => {
+  const m = Math.floor((Date.now() - t) / 60_000);
+  return m < 1 ? "agora" : m < 60 ? `há ${m} min` : new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+};
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 type Push = (items: ToastInput | ToastInput[]) => void;
@@ -177,9 +182,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   <div className="toast-body">
                     <div className="toast-head">
                       <strong className="toast-title">{t.title}</strong>
-                      <span className="toast-time" suppressHydrationWarning>
+                      <span className="toast-time" title={hhmm(t.at)} suppressHydrationWarning>
                         {t.label ? `${t.label} · ` : ""}
-                        {hhmm(t.at)}
+                        {when(t.at)}
                       </span>
                     </div>
                     {t.text && <p className="toast-text">{t.text}</p>}
