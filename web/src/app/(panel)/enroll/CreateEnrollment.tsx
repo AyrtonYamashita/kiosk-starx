@@ -1,30 +1,75 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useMemo, useState } from "react";
+import { Braces, ChevronDown, CircleCheck, CircleX, Minus, Plus } from "lucide-react";
 import { createEnrollment } from "@/lib/actions";
+import { TZ } from "@/lib/format";
 
 const EXAMPLE = `{
   "kiosk": { "enabled": true, "mode": "apps", "apps": ["com.android.chrome"] },
   "security": { "pin": "1234" }
 }`;
 
+const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
+
+/**
+ * Novo código de cadastro (canvas "Cadastro"): nome, limite de aparelhos (− / +; vazio = sem limite), perfil e
+ * validade por data (vira "expira em N dias" para a API), e a configuração avançada em JSON validada na hora.
+ */
 export function CreateEnrollment({ profiles }: { profiles: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createEnrollment, undefined);
+  const [limit, setLimit] = useState<number | null>(null);
+  const [until, setUntil] = useState(() => ymd(new Date(Date.now() + 30 * 86_400_000)));
+  const [json, setJson] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const days = useMemo(() => {
+    if (!until) return "";
+    const diff = Math.ceil((new Date(`${until}T23:59:59`).getTime() - new Date(`${ymd(new Date())}T00:00:00`).getTime()) / 86_400_000);
+    return String(Math.max(1, diff));
+  }, [until]);
+  const jsonState = useMemo(() => {
+    if (!json.trim()) return null;
+    try {
+      const v = JSON.parse(json);
+      return typeof v === "object" && v && !Array.isArray(v) ? { ok: true, text: "JSON válido" } : { ok: false, text: "Precisa ser um objeto JSON ({ … })" };
+    } catch (e) {
+      return { ok: false, text: `JSON inválido: ${(e as Error).message}` };
+    }
+  }, [json]);
+
   return (
-    <form action={action} className="stack">
-      <div className="grid">
+    <form action={action} className="stack enroll-form">
+      <div className="enroll-fields">
         <label>
-          Nome (ex.: loja, lote, setor)
-          <input name="name" required maxLength={80} placeholder="Expedição — lote novembro" />
+          Nome
+          <input name="name" required maxLength={80} placeholder="Ex.: Filial Cuiabá · Expedição" />
         </label>
         <label>
-          Limite de aparelhos (vazio = sem limite)
-          <input name="maxUses" type="number" min={1} />
+          Limite de aparelhos
+          <span className="stepper">
+            <button type="button" aria-label="Diminuir limite" onClick={() => setLimit((v) => (v === null || v <= 1 ? null : v - 1))}>
+              <Minus size={16} strokeWidth={2} aria-hidden />
+            </button>
+            <input
+              name="maxUses"
+              inputMode="numeric"
+              value={limit ?? ""}
+              placeholder="sem limite"
+              onChange={(e) => {
+                const n = parseInt(e.target.value.replace(/\D/g, ""), 10);
+                setLimit(Number.isFinite(n) && n > 0 ? n : null);
+              }}
+              aria-label="Limite de aparelhos (vazio = sem limite)"
+            />
+            <button type="button" aria-label="Aumentar limite" onClick={() => setLimit((v) => (v ?? 0) + 1)}>
+              <Plus size={16} strokeWidth={2} aria-hidden />
+            </button>
+          </span>
         </label>
         <label>
-          Perfil dos aparelhos cadastrados
+          Perfil
           <select name="profileId" defaultValue="">
-            <option value="">— Nenhum (configurar depois)</option>
+            <option value="">Nenhum (configurar depois)</option>
             {profiles.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -33,24 +78,36 @@ export function CreateEnrollment({ profiles }: { profiles: { id: string; name: s
           </select>
         </label>
         <label>
-          Validade em dias (vazio = sem validade)
-          <input name="expiresInDays" type="number" min={1} defaultValue={30} />
+          Validade
+          <input type="date" value={until} min={ymd(new Date())} onChange={(e) => setUntil(e.target.value)} aria-label="Validade (vazio = sem validade)" />
+          <input type="hidden" name="expiresInDays" value={days} />
         </label>
       </div>
-      <details>
-        <summary className="small">Configuração inicial no QR (avançado; prefira um perfil)</summary>
-        <label style={{ marginTop: 8 }}>
+
+      <button type="button" className="enroll-advanced" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)}>
+        <ChevronDown size={16} strokeWidth={2} aria-hidden />
+        <Braces size={16} strokeWidth={1.75} aria-hidden /> Configuração avançada
+      </button>
+      {advanced && (
+        <div className="stack" style={{ gap: 6 }}>
           <span className="muted small">
-            Mesmo JSON da tela do aparelho (docs/configuracao.md). Vai no QR: o aparelho já sai do assistente com o kiosk configurado.
-            <code> security.pin</code> pode ir em texto; o aparelho grava só o hash.
+            Mesmo JSON da tela do aparelho; complementa o perfil e vai no QR. <code>security.pin</code> pode ir em texto: o aparelho grava só o hash.
           </span>
-          <textarea name="initialConfig" className="mono" placeholder={EXAMPLE} />
-        </label>
-      </details>
+          <textarea name="initialConfig" className="mono" placeholder={EXAMPLE} value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} rows={8} />
+          {jsonState && (
+            <span className={`state ${jsonState.ok ? "good" : "bad"}`}>
+              {jsonState.ok ? <CircleCheck size={16} strokeWidth={2} aria-hidden /> : <CircleX size={16} strokeWidth={2} aria-hidden />} {jsonState.text}
+            </span>
+          )}
+        </div>
+      )}
+      {!advanced && json && <input type="hidden" name="initialConfig" value={json} />}
+
       {state?.error && <div className="alert error">{state.error}</div>}
-      <div>
-        <button className="primary" disabled={pending}>
-          {pending ? "Criando…" : "Criar código"}
+      <div className="enroll-foot">
+        <span className="muted small">O código é gerado ao criar e já aparece na lista abaixo.</span>
+        <button className="primary" disabled={pending || (jsonState !== null && !jsonState.ok)}>
+          <Plus size={18} strokeWidth={2} aria-hidden /> {pending ? "Criando…" : "Criar código"}
         </button>
       </div>
     </form>

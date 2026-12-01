@@ -134,7 +134,7 @@ a.side-who:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px;
 .main > .page > * { max-width: none; }
 @media (min-width: 768px) {
   .main > .page > .stack { min-height: calc(100dvh - 48px); }
-  .main > .page > .stack > .card:not(:has(~ .card)) { flex-grow: 1; }
+  .main > .page > .stack > .card:last-child { flex-grow: 1; }
   /* Aparelhos: filtros e tabela descem até o fim */
   .main > .page > .stack > .dev-layout { flex-grow: 1; align-items: stretch; }
   .dev-layout > .dev-main > .card:not(:has(~ .card)) { flex-grow: 1; }
@@ -1611,3 +1611,23 @@ th.sorted { color: var(--blue-deep) !important; }
 @media (max-width: 767.98px) { .error-types-head { display: none; } }
 }
 @layer components { .collab-search { width: 320px; } .collab-filters .period-select select { height: 44px; } }
+
+/* Cadastro (canvas): campos em linha com rótulo em maiúsculas, limite com − e +, rodapé com a dica e o botão */
+@layer components {
+.card > h2.card-title { margin: 0; padding: 0; border: none; font-family: var(--font-display); font-size: 16px; line-height: 22px; }
+.enroll-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.enroll-form label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+.stepper { display: flex; align-items: center; height: var(--control); border: 1px solid var(--field-line); border-radius: var(--radius-field); background: var(--canvas); overflow: hidden; }
+.stepper input { border: none; height: 100%; text-align: center; background: none; text-transform: none; letter-spacing: 0; }
+.stepper input:focus { box-shadow: none; }
+.stepper button { width: 40px; height: 100%; padding: 0; border: none; background: none; color: var(--mid); border-radius: 0; flex: none; }
+button.enroll-advanced { align-self: flex-start; height: 36px; padding: 0 4px; gap: 6px; border: none; background: none; color: var(--blue-deep); font-weight: 600; }
+button.enroll-advanced[aria-expanded="false"] svg:first-child { transform: rotate(-90deg); }
+.enroll-form textarea { min-height: 160px; background: var(--canvas); text-transform: none; }
+.enroll-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.enroll-foot button { padding: 0 20px; font-weight: 600; }
+.uses { display: inline-flex; align-items: center; gap: 10px; }
+.uses .uses-bar { margin: 0; width: 64px; }
+@media (max-width: 1023.98px) { .enroll-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 767.98px) { .enroll-fields { grid-template-columns: minmax(0, 1fr); } }
+}
