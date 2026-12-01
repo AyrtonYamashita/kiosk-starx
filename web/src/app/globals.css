@@ -1562,3 +1562,29 @@ a.carga-today-item.active { background: var(--blue-tint); }
 @media (max-width: 1023.98px) { .carga-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "who" "totals" "times"; } }
 @media (max-width: 767.98px) { .carga-times { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
+
+/* Consultar carga: coluna central de 720 px */
+@layer components {
+.consulta { display: flex; flex-direction: column; gap: 16px; max-width: 720px; margin: 0 auto; }
+.main > .page > .consulta { max-width: 720px; }
+.consulta-form { display: flex; gap: 8px; }
+.consulta-input { flex: 1; }
+.consulta-input input { height: 48px; font-size: 15px; border-color: var(--blue); }
+.consulta-form button { height: 48px; padding: 0 20px; font-size: 14px; font-weight: 600; }
+.consulta-card { display: flex; flex-direction: column; gap: 10px; }
+.consulta-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.consulta-title { display: flex; flex-direction: column; }
+.consulta-title strong { font-size: 15px; }
+dl.consulta-kv { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; padding: 4px 12px; border-radius: var(--radius-field); background: var(--canvas); font-size: 13px; }
+dl.consulta-kv dt { color: var(--soft); padding: 6px 0; }
+dl.consulta-kv dd { margin: 0; text-align: right; padding: 6px 0; }
+ul.consulta-hits { margin: 0; padding: 0; list-style: none; }
+ul.consulta-hits li { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--rule); }
+.consulta-hit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
+.consulta-hit-side { display: flex; flex-direction: column; align-items: flex-end; }
+a.consulta-open { width: 100%; height: 44px; background: var(--blue-tint); border-color: var(--blue-tint); color: var(--blue-deep); font-weight: 600; }
+a.consulta-open:hover { background: var(--blue-edge); text-decoration: none; }
+.consulta-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.consulta-empty svg { color: var(--icon-warn); }
+}
+@layer components { @media (min-width: 768px) { .consulta .page-head-theme { position: absolute; top: 24px; right: 24px; } .main { position: relative; } } }
