@@ -184,12 +184,12 @@ export function DevicesTable({
     });
 
   /*
-    Celular e tablet (abaixo de 1024 px): sem caixa de seleção à vista. Tocar e segurar uma linha seleciona (ícone de
+    Celular e tablet (abaixo de 768 px): sem caixa de seleção à vista. Tocar e segurar uma linha seleciona (ícone de
     seleção no lugar do ponto de status, linha destacada); com algo selecionado, um toque simples marca/desmarca e
     não abre o aparelho. A caixa continua no HTML (oculta só na tela) para leitor de tela e teclado.
     No desktop: caixas como sempre.
   */
-  const narrow = useMediaQuery("(max-width: 1023.98px)");
+  const narrow = useMediaQuery("(max-width: 767.98px)");
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const longPressed = useRef(false);
   const cancelPress = () => {

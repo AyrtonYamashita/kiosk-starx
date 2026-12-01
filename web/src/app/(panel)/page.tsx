@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { api, type DeviceSummary, type Profile, type RepoApp } from "@/lib/api";
 import { DevicesTable } from "./DevicesTable";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +15,14 @@ export default async function DevicesPage() {
   return (
     <div className="stack wide fit-page">
       <AutoRefresh seconds={15} />
-      <div className="row">
-        <h1 style={{ margin: 0 }}>Aparelhos</h1>
-        <span className="spacer" />
-        {/* em telas bem estreitas o rótulo encurta para caber na linha do título (o nome acessível segue completo) */}
-        <Link href="/enroll" className="button" aria-label="Cadastrar aparelho">
-          + Cadastrar<span className="hide-xs"> aparelho</span>
-        </Link>
-      </div>
+      <PageHeader
+        title="Aparelhos"
+        actions={
+          <Link href="/enroll" className="button primary">
+            Cadastrar aparelho
+          </Link>
+        }
+      />
 
       {devices.length === 0 ? (
         <div className="card">

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { SlidersHorizontal } from "@/components/animate-ui/icons/sliders-horizontal";
 import { closeSheet } from "@/lib/sheet";
 
 /**
@@ -48,6 +50,7 @@ export function FilterSheet({
   return (
     <>
       <div className="filter-bar">
+        <AnimateIcon animateOnHover animateOnTap asChild>
         <button ref={triggerRef} type="button" className="filter-bar-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={show}>
           <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden />
           <span>Filtros</span>
@@ -57,6 +60,7 @@ export function FilterSheet({
             </span>
           )}
         </button>
+        </AnimateIcon>
       </div>
       <dialog
         ref={sheetRef}

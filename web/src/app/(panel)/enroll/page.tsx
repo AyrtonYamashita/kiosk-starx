@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api, type Enrollment, type Me, type Profile, type Release } from "@/lib/api";
 import { dateTime, enrollmentStatus as statusBadge } from "@/lib/format";
 import { CreateEnrollment } from "./CreateEnrollment";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function EnrollPage() {
   const full = !!plan && plan.deviceLimit !== null && plan.devicesUsed >= plan.deviceLimit;
   return (
     <div className="stack">
-      <h1>Cadastro de aparelhos</h1>
+      <PageHeader title="Cadastro de aparelhos" />
       <div className="card small">
         Um <strong>código de cadastro</strong> liga aparelhos ao painel. Ele serve de três formas:
         <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>

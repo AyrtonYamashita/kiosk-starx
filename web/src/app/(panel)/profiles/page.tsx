@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api, type Profile } from "@/lib/api";
 import { dateTime, kioskModeLabel } from "@/lib/format";
 import type { Json } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +19,14 @@ export default async function ProfilesPage() {
   const { profiles } = await api<{ profiles: Profile[] }>("/v1/admin/profiles");
   return (
     <div className="stack">
-      <div className="row">
-        <h1 style={{ margin: 0 }}>Perfis</h1>
-        <span className="spacer" />
-        <Link href="/profiles/new" className="button">
-          + Novo perfil
-        </Link>
-      </div>
+      <PageHeader
+        title="Perfis"
+        actions={
+          <Link href="/profiles/new" className="button primary">
+            Novo perfil
+          </Link>
+        }
+      />
       <div className="card small">
         Um <strong>perfil</strong> é a configuração do kiosk (modo, apps, site, PIN, restrições) aplicada a vários aparelhos. Ao salvar, os
         aparelhos do perfil recebem a configuração no próximo contato. Cada aparelho pode ter ajustes próprios por cima do perfil.

@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { AlertTriangle, HelpCircle } from "lucide-react";
+import { HelpCircle } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 
 /*
   Confirmação do painel no lugar do confirm() do navegador: um <dialog> modal com a identidade do site.
@@ -72,7 +73,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           <div className="confirm-box">
             <div className="confirm-head">
               <span className={`confirm-icon${opts.danger ? " danger" : ""}`} aria-hidden>
-                {opts.danger ? <AlertTriangle size={18} /> : <HelpCircle size={18} />}
+                {opts.danger ? <TriangleAlert size={20} strokeWidth={1.75} animateOnView /> : <HelpCircle size={20} strokeWidth={1.75} />}
               </span>
               <div className="confirm-texts">
                 <h2 id="confirm-title">{opts.title}</h2>

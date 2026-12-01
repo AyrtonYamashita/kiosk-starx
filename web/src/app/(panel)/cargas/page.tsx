@@ -3,6 +3,7 @@ import { api, type OpsHistory } from "@/lib/api";
 import { FilterSheet } from "@/components/FilterSheet";
 import { dateTime, dayTime } from "@/lib/format";
 import { endLabel, fmtDuration, fmtMoney, fmtQty, localDay } from "@/lib/opsFormat";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -114,9 +115,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="stack wide fit-page">
-      <div className="row">
-        <h1 style={{ margin: 0 }}>Cargas</h1>
-      </div>
+      <PageHeader title="Cargas" />
 
       <div className="filters-desktop">{filterForm("card cargas-filters")}</div>
 
@@ -201,7 +200,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-          {/* celular e tablet (abaixo de 1024 px): um card por carga no lugar da tabela, sem rolagem lateral */}
+          {/* celular e tablet (abaixo de 768 px): um card por carga no lugar da tabela, sem rolagem lateral */}
           <ol className="cargas-cards" aria-label="Cargas">
             {data.operations.map((o) => {
               const pct = o.totalQty > 0 ? Math.min(100, (o.readQty / o.totalQty) * 100) : 0;

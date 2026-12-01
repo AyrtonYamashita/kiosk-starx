@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, type Me } from "@/lib/api";
 import { SubjectRows, type Subject } from "./SubjectRows";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -17,13 +18,10 @@ export default async function TitularesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="stack wide fit-page">
-      <div className="page-header">
-        <h1>Privacidade</h1>
-        <p>
-          Pedidos dos colaboradores sobre os próprios dados (LGPD, Art. 18): confirmar o que existe, entregar uma cópia e anonimizar. A resposta completa
-          deve sair em até 15 dias. Cada exportação e anonimização fica registrada na trilha de auditoria.
-        </p>
-      </div>
+      <PageHeader
+        title="Privacidade"
+        sub="Pedidos dos colaboradores sobre os próprios dados (LGPD, Art. 18): confirmar o que existe, entregar uma cópia e anonimizar. A resposta completa deve sair em até 15 dias. Cada exportação e anonimização fica registrada na trilha de auditoria."
+      />
 
       <form className="card row" method="get" role="search" style={{ gap: 12, alignItems: "flex-end" }}>
         <label style={{ flex: "1 1 260px" }}>

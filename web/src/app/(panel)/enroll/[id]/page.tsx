@@ -5,6 +5,7 @@ import { revokeEnrollment } from "@/lib/actions";
 import { dateTime, enrollmentStatus as statusBadge } from "@/lib/format";
 import { AdbInstall } from "./AdbInstall";
 import { QrGenerator } from "./QrGenerator";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +40,7 @@ export default async function EnrollmentPage({ params }: { params: Promise<{ id:
       <Link href="/enroll" className="muted" transitionTypes={["nav-back"]}>
         ← Cadastro
       </Link>
-      <div className="row">
-        <h1 style={{ margin: 0 }}>{e.name}</h1>
-        <span className={`badge ${statusBadge[e.status][0]}`}>{statusBadge[e.status][1]}</span>
-      </div>
+      <PageHeader title={e.name} aside={<span className={`badge ${statusBadge[e.status][0]}`}>{statusBadge[e.status][1]}</span>} />
 
       <div className="grid">
         <section className="card stack">

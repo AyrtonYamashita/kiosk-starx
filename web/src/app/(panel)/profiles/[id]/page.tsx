@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { api, ApiError, type CatalogApp, type Profile, type RepoApp } from "@/lib/api";
 import { DeleteProfile } from "./DeleteProfile";
 import { ProfileForm } from "../ProfileForm";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
       <Link href="/profiles" className="muted" transitionTypes={["nav-back"]}>
         ← Perfis
       </Link>
-      <h1>{profile.name}</h1>
+      <PageHeader title={profile.name} />
       <ProfileForm profile={profile} catalog={apps} repo={repo} justSaved={!!salvo} />
 
       <section className="card stack">

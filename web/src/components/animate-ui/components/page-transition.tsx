@@ -244,12 +244,12 @@ const EFFECTS: Record<
     };
   },
   flow: (back) => {
-    // Painel: no celular (barra de abas, abaixo de 1024 px) a página entra na vertical — avançar sobe de baixo,
+    // Painel: no celular (barra de abas, abaixo de 768 px) a página entra na vertical — avançar sobe de baixo,
     // voltar desce de cima — com 64 px fixos (30% da altura de uma página longa seria um salto enorme). No desktop
     // segue na horizontal, 30% da largura.
     const vertical =
       typeof window !== 'undefined' &&
-      window.matchMedia('(max-width: 1023.98px)').matches;
+      window.matchMedia('(max-width: 767.98px)').matches;
     const from = vertical ? (back ? -64 : 64) : back ? -30 : 30;
     const move = (v: number) =>
       vertical ? `translateY(${v}px)` : `translateX(${v}%)`;

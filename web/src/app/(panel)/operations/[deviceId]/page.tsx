@@ -5,6 +5,7 @@ import { ApiError, api, type OpsDetail } from "@/lib/api";
 import { CODE_KIND, END_LABEL, endLabel, fmtClock, fmtDuration, fmtQty, fmtTime, localDay, SCREEN_LABEL } from "@/lib/opsFormat";
 import { Elapsed, Eta, LiveDetail, SinceClock } from "./LiveDetail";
 import { ProgressChart } from "./ProgressChart";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +59,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
       </Link>
 
       <header className="ops-detail-head">
-        <div className="row" style={{ gap: 10 }}>
-          <h1 style={{ margin: 0 }}>{user ?? "Sem colaborador"}</h1>
-          <LiveDetail deviceId={d.device.id} />
-        </div>
+        <PageHeader title={user ?? "Sem colaborador"} aside={<LiveDetail deviceId={d.device.id} />} />
         <div className="ops-detail-meta">
           {op && (
             <>

@@ -4,6 +4,7 @@ import { unlock } from "@/lib/actions";
 import { api, type AuthEvent, type Lockout, type Me, type SessionInfo, type UserInfo } from "@/lib/api";
 import { ago, dateTime } from "@/lib/format";
 import { CreateUserForm, EditUser } from "./UserForms";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +37,7 @@ export default async function UsersPage() {
   ]);
   return (
     <div className="stack wide">
-      <div className="page-header">
-        <h1>Usuários</h1>
-        <p>Quem acessa o painel. Administrador: tudo, inclusive esta tela. Operador: aparelhos, comandos e acompanhamento.</p>
-      </div>
+      <PageHeader title="Usuários" sub="Quem acessa o painel. Administrador: tudo, inclusive esta tela. Operador: aparelhos, comandos e acompanhamento." />
 
       <section className="card stack" style={{ padding: 0, gap: 0 }}>
         <h2 style={{ margin: 0, padding: "12px 16px", borderBottom: "1px solid var(--rule)" }}>Contas ({users.length})</h2>

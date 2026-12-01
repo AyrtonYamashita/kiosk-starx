@@ -4,6 +4,7 @@ import { Pager } from "@/components/Pager";
 import { api, type AuthEvent, type Me, type PlatformTenant } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { TenantCard, TenantRow } from "./TenantForms";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -43,14 +44,15 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
   const names = new Map(tenants.map((t) => [t.id, t.name]));
   return (
     <div className="stack wide">
-      <div className="page-header">
-        <div className="row">
-          <h1 style={{ margin: 0 }}>Empresas</h1>
-          <span className="spacer" />
-          <Link href="/platform/new" className="button">
-            + Nova empresa
+      <PageHeader
+        title="Empresas"
+        actions={
+          <Link href="/platform/new" className="button primary">
+            Nova empresa
           </Link>
-        </div>
+        }
+      />
+      <div className="page-header">
         <p>
           Cada empresa vê só os coletores, usuários e cargas dela. Para dar suporte, entre na empresa: a sessão passa a ver o que um administrador dela vê, e a
           entrada fica na auditoria da empresa.

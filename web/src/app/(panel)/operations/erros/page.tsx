@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FilterSheet } from "@/components/FilterSheet";
 import { api, type OpsScanErrors } from "@/lib/api";
 import { dateTime, dayTime } from "@/lib/format";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -113,13 +114,10 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
           ← Acompanhamento
         </Link>
       </div>
-      <div className="page-header">
-        <h1 style={{ margin: 0 }}>Erros de bipagem</h1>
-        <p>
-          Códigos que o SSW recusou, com a mensagem exata que apareceu no coletor. Eles não entram nos volumes lidos da carga: quem não contou foi o próprio
-          SSW.
-        </p>
-      </div>
+      <PageHeader
+        title="Erros de bipagem"
+        sub="Códigos que o SSW recusou, com a mensagem exata que apareceu no coletor. Eles não entram nos volumes lidos da carga: quem não contou foi o próprio SSW."
+      />
 
       <div className="filters-desktop">{filterForm("card cargas-filters")}</div>
 

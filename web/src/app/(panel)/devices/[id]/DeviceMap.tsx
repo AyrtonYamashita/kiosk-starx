@@ -70,7 +70,7 @@ export function DeviceMap({ lat, lon, accuracyM }: { lat: number; lon: number; a
     m.touchZoomRotate.disableRotation();
     // celular: o mapa vira um card no meio da página; um dedo rola a página, dois movem o mapa. No desktop o mapa é
     // o fundo da tela e continua com um dedo/mouse.
-    const mobile = window.matchMedia("(max-width: 1023.98px)");
+    const mobile = window.matchMedia("(max-width: 767.98px)");
     const syncGestures = () => (mobile.matches ? m.cooperativeGestures.enable() : m.cooperativeGestures.disable());
     syncGestures();
     mobile.addEventListener("change", syncGestures);

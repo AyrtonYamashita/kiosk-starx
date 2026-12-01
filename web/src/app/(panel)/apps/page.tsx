@@ -4,6 +4,7 @@ import { bytes, dateTime } from "@/lib/format";
 import { DeleteApp, DeleteVersion, RenameApp } from "./AppForms";
 import { KioskVersions, PilotDevices, ReaderVersions } from "./Releases";
 import { UploadApk } from "./UploadApk";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,10 @@ export default async function AppsPage() {
     const [kiosk, releases] = await Promise.all([api<KR>("/v1/admin/kiosk-release"), api<Releases>("/v1/admin/releases")]);
     return (
       <div className="stack">
-        <h1>Versões</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Conta da plataforma: o app do kiosk e o leitor do SSW valem para todas as empresas. Para ver uma empresa, entre nela em <Link href="/platform">Empresas</Link>.
-        </p>
+        <PageHeader
+          title="Versões"
+          sub={<>Conta da plataforma: o app do kiosk e o leitor do SSW valem para todas as empresas. Para ver uma empresa, entre nela em <Link href="/platform">Empresas</Link>.</>}
+        />
 
       <div className="card release-how">
         <ol>
@@ -63,11 +64,15 @@ export default async function AppsPage() {
   ]);
   return (
     <div className="stack">
-      <h1>Apps</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Repositório de APKs do painel. Inclua um app num <Link href="/profiles">perfil</Link> para que os aparelhos dele o instalem e mantenham na versão mais nova, ou
-        instale avulso pela página do aparelho.
-      </p>
+      <PageHeader
+        title="Apps"
+        sub={
+          <>
+            Repositório de APKs do painel. Inclua um app num <Link href="/profiles">perfil</Link> para que os aparelhos dele o instalem e mantenham na versão mais
+            nova, ou instale avulso pela página do aparelho.
+          </>
+        }
+      />
 
 <div className="card release-how">
         <ol>

@@ -2,57 +2,131 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import { Ellipsis, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Plus, Radio, Search, Users, X } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { Activity } from "@/components/animate-ui/icons/activity";
 import { Truck } from "@/components/animate-ui/icons/truck";
 import { LogOut } from "@/components/animate-ui/icons/log-out";
-import { Package } from "@/components/animate-ui/icons/package";
 import { QrCode } from "@/components/animate-ui/icons/qr-code";
-import { ShieldCheck } from "@/components/animate-ui/icons/shield-check";
-import { SlidersHorizontal } from "@/components/animate-ui/icons/sliders-horizontal";
 import { Smartphone } from "@/components/animate-ui/icons/smartphone";
 import { UserRound } from "@/components/animate-ui/icons/user-round";
-import { Lock } from "@/components/animate-ui/icons/lock";
 import { Layers } from "@/components/animate-ui/icons/layers";
+import { AnimatedIcon } from "@/components/brand/AnimatedIcon";
+import { StarxLogo, StarxSymbol } from "@/components/brand/Logo";
 import { logout } from "@/lib/actions";
-import { closeSheet } from "@/lib/sheet";
-import { StarxLogo } from "@/components/brand/Logo";
 import type { TenantModule } from "@/lib/plan";
 
-const LINKS: { href: string; label: string; short: string; icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>; match: (p: string) => boolean; adminOnly?: boolean; platform?: boolean; module?: TenantModule }[] = [
-  { href: "/platform", label: "Empresas", short: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform"), platform: true },
-  { href: "/operations", label: "Acompanhamento", short: "Ao vivo", icon: Activity, match: (p) => p.startsWith("/operations"), module: "ssw_reader" },
-  { href: "/cargas", label: "Cargas", short: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas"), module: "ssw_reader" },
-  { href: "/", label: "Aparelhos", short: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") },
-  { href: "/profiles", label: "Perfis", short: "Perfis", icon: SlidersHorizontal, match: (p) => p.startsWith("/profiles") },
-  { href: "/apps", label: "Apps", short: "Apps", icon: Package, match: (p) => p.startsWith("/apps") },
-  { href: "/enroll", label: "Cadastro", short: "Cadastro", icon: QrCode, match: (p) => p.startsWith("/enroll") },
-  { href: "/users", label: "Usuários", short: "Usuários", icon: ShieldCheck, match: (p) => p.startsWith("/users"), adminOnly: true },
-  { href: "/titulares", label: "Privacidade", short: "Privacidade", icon: Lock, match: (p) => p.startsWith("/titulares"), adminOnly: true },
-  { href: "/account", label: "Conta", short: "Conta", icon: UserRound, match: (p) => p.startsWith("/account") },
+type Icon = ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
+type Role = "admin" | "operator";
+type Ctx = { role: Role; platformOnly: boolean; platform: boolean; modules: readonly TenantModule[] };
+
+type Leaf = { href: string; label: string; match: (p: string) => boolean; adminOnly?: boolean; module?: TenantModule; platformOk?: boolean };
+type Entry = Leaf & { icon: Icon; platform?: boolean; children?: Leaf[] };
+
+const isOpsLive = (p: string) => p === "/operations" || (p.startsWith("/operations/") && !p.startsWith("/operations/erros") && !p.startsWith("/operations/codigo"));
+
+/** Menu do pedido de marca: Acompanhamento (Cargas, Erros, Colaboradores, Consultar carga) · Aparelhos · Cadastro (Apps, Perfis) · Conta (Usuários, Privacidade). */
+const NAV: Entry[] = [
+  { href: "/platform", label: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform"), platform: true, platformOk: true },
+  {
+    href: "/operations",
+    label: "Acompanhamento",
+    icon: Activity,
+    match: isOpsLive,
+    module: "ssw_reader",
+    children: [
+      { href: "/cargas", label: "Cargas", match: (p) => p.startsWith("/cargas"), module: "ssw_reader" },
+      { href: "/operations/erros", label: "Erros de bipagem", match: (p) => p.startsWith("/operations/erros"), module: "ssw_reader" },
+      { href: "/colaboradores", label: "Colaboradores", match: (p) => p.startsWith("/colaboradores"), module: "ssw_reader" },
+      { href: "/operations/codigo", label: "Consultar carga", match: (p) => p.startsWith("/operations/codigo"), module: "ssw_reader" },
+    ],
+  },
+  { href: "/", label: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") },
+  {
+    href: "/enroll",
+    label: "Cadastro",
+    icon: QrCode,
+    match: (p) => p.startsWith("/enroll"),
+    children: [
+      { href: "/apps", label: "Apps", match: (p) => p.startsWith("/apps"), platformOk: true },
+      { href: "/profiles", label: "Perfis", match: (p) => p.startsWith("/profiles") },
+    ],
+  },
+  {
+    href: "/account",
+    label: "Conta",
+    icon: UserRound,
+    match: (p) => p.startsWith("/account"),
+    platformOk: true,
+    children: [
+      { href: "/users", label: "Usuários", match: (p) => p.startsWith("/users"), adminOnly: true },
+      { href: "/titulares", label: "Privacidade", match: (p) => p.startsWith("/titulares"), adminOnly: true },
+    ],
+  },
 ];
 
-/**
- * Itens do menu: "Empresas" só para a plataforma; a plataforma fora de uma empresa vê só Empresas, Apps e Conta; os
- * demais, conforme o papel e os módulos do plano da empresa.
- */
-function linksFor(role: "admin" | "operator", platformOnly = false, platform = false, modules: readonly TenantModule[] = []) {
-  return LINKS.filter(
-    (l) =>
-      (!l.platform || platform) &&
-      (!l.adminOnly || role === "admin") &&
-      (!l.module || modules.includes(l.module)) &&
-      (!platformOnly || l.platform || l.href === "/apps" || l.href === "/account"),
+function allowed(l: Leaf & { platform?: boolean }, c: Ctx) {
+  return (
+    (!l.platform || c.platform) &&
+    (!l.adminOnly || c.role === "admin") &&
+    (!l.module || c.modules.includes(l.module)) &&
+    (!c.platformOnly || !!l.platformOk)
   );
 }
+
+/** Itens visíveis para o papel, o plano e o tipo de usuário. Grupo cujo topo não vale mas tem filhos visíveis: os filhos sobem de nível. */
+function navFor(c: Ctx): Entry[] {
+  const out: Entry[] = [];
+  for (const e of NAV) {
+    const kids = (e.children ?? []).filter((k) => allowed(k, c));
+    if (allowed(e, c)) out.push({ ...e, children: kids.length ? kids : undefined });
+    else for (const k of kids) out.push({ ...k, icon: e.icon });
+  }
+  return out;
+}
+
+const active = (e: Entry, p: string) => e.match(p) || !!e.children?.some((k) => k.match(p));
 
 function initials(name: string) {
   return name.slice(0, 2).toUpperCase();
 }
 
-/** Menu lateral flutuante (desktop): marca, navegação e o bloco do usuário com "Sair". */
+/* ------------------------------------------------------------------ preferência recolhido/expandido */
+
+const navKey = (user: string) => `starx.nav.collapsed.${user}`;
+/** Telas que abrem com o menu recolhido (mapa do aparelho e lista com painel de filtros). */
+const collapsedByDefault = (p: string) => p === "/" || p.startsWith("/devices/");
+
+function readPref(user: string): boolean | null {
+  try {
+    const v = localStorage.getItem(navKey(user));
+    return v === null ? null : v === "1";
+  } catch {
+    return null;
+  }
+}
+const PREF_EVENT = "starx-nav-pref";
+function writePref(user: string, collapsed: boolean) {
+  try {
+    localStorage.setItem(navKey(user), collapsed ? "1" : "0");
+  } catch {
+    /* sem armazenamento: vale só nesta visita */
+  }
+  window.dispatchEvent(new Event(PREF_EVENT));
+}
+function subscribePref(cb: () => void) {
+  window.addEventListener(PREF_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(PREF_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/* ------------------------------------------------------------------ menu lateral (desktop, 768 px ou mais) */
+
 export function Sidebar({
   username,
   role,
@@ -61,41 +135,150 @@ export function Sidebar({
   modules = [],
 }: {
   username: string;
-  role: "admin" | "operator";
+  role: Role;
   platformOnly?: boolean;
   platform?: boolean;
   modules?: TenantModule[];
 }) {
   const path = usePathname();
-  const links = linksFor(role, platformOnly, platform, modules);
+  const nav = navFor({ role, platformOnly, platform, modules });
+  // preferência salva (null no servidor e na hidratação: começa expandido)
+  const pref = useSyncExternalStore(subscribePref, () => readPref(username), () => null);
+  // nas telas recolhidas por padrão, expandir vale só enquanto o usuário fica nela
+  const [override, setOverride] = useState<{ path: string; collapsed: boolean } | null>(null);
+
+  const routeDefault = collapsedByDefault(path);
+  const collapsed = override && override.path === path ? override.collapsed : routeDefault ? true : (pref ?? false);
+
+  const toggle = () => {
+    const next = !collapsed;
+    if (routeDefault) setOverride({ path, collapsed: next });
+    else writePref(username, next);
+  };
+
+  // grupo aberto: o da rota atual começa aberto; clicar no topo ou no chevron abre/fecha
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (e: Entry) => open[e.href] ?? active(e, path);
+
+  // a largura do conteúdo acompanha o menu (o <main> lê o atributo da .shell)
+  useEffect(() => {
+    document.querySelector(".shell")?.setAttribute("data-nav", collapsed ? "collapsed" : "expanded");
+  }, [collapsed]);
+
+  const roleLabel = platform ? "plataforma" : role === "admin" ? "administrador" : "operador";
+
   return (
-    <aside className="sidebar">
-      <div className="brand">
-        <StarxLogo size={24} />
+    <aside className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Menu principal">
+      <div className="side-top">
+        <Link href="/" className="side-brand" aria-label="Starx Kiosk, início">
+          {collapsed ? <StarxSymbol size={28} /> : <StarxLogo size={28} />}
+        </Link>
+        <button
+          type="button"
+          className="side-collapse"
+          onClick={toggle}
+          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden /> : <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden />}
+        </button>
       </div>
-      <span className="section-label">Operação</span>
-      <nav>
-        {links.map((l) => (
-          <AnimateIcon key={l.href} animateOnHover animateOnTap asChild>
-            <Link href={l.href} className={`nav-item${l.match(path) ? " active" : ""}`} aria-current={l.match(path) ? "page" : undefined}>
-              <l.icon size={18} strokeWidth={1.75} aria-hidden />
-              <span>{l.label}</span>
-            </Link>
-          </AnimateIcon>
-        ))}
+
+      <nav className="side-nav">
+        {nav.map((e) => {
+          const on = active(e, path);
+          const here = e.match(path);
+          if (collapsed) {
+            return (
+              <div key={e.href} className="side-flyout-wrap">
+                <AnimateIcon animateOnHover animateOnTap asChild>
+                  <Link
+                    href={e.href}
+                    className={`nav-item icon-only${on ? " active" : ""}`}
+                    aria-current={here ? "page" : undefined}
+                    aria-label={e.label}
+                    title={e.children ? undefined : e.label}
+                  >
+                    <e.icon size={18} strokeWidth={1.75} aria-hidden />
+                  </Link>
+                </AnimateIcon>
+                {e.children && (
+                  <div className="side-flyout" role="group" aria-label={e.label}>
+                    <Link href={e.href} className={`side-flyout-title${here ? " active" : ""}`} aria-current={here ? "page" : undefined}>
+                      {e.label}
+                    </Link>
+                    {e.children.map((k) => (
+                      <Link key={k.href} href={k.href} className={`side-link${k.match(path) ? " active" : ""}`} aria-current={k.match(path) ? "page" : undefined}>
+                        {k.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+          if (!e.children) {
+            return (
+              <AnimateIcon key={e.href} animateOnHover animateOnTap asChild>
+                <Link href={e.href} className={`nav-item${on ? " active" : ""}`} aria-current={here ? "page" : undefined}>
+                  <e.icon size={18} strokeWidth={1.75} aria-hidden />
+                  <span>{e.label}</span>
+                </Link>
+              </AnimateIcon>
+            );
+          }
+          const expanded = isOpen(e);
+          const subId = `sub-${e.href.replace(/\W/g, "") || "root"}`;
+          return (
+            <div key={e.href} className="side-group">
+              <div className={`nav-item group-head${here ? " active" : ""}`}>
+                <AnimateIcon animateOnHover animateOnTap asChild>
+                  <Link href={e.href} className="group-link" aria-current={here ? "page" : undefined} onClick={() => setOpen((o) => ({ ...o, [e.href]: true }))}>
+                    <e.icon size={18} strokeWidth={1.75} aria-hidden />
+                    <span>{e.label}</span>
+                  </Link>
+                </AnimateIcon>
+                <button
+                  type="button"
+                  className="group-toggle"
+                  aria-expanded={expanded}
+                  aria-controls={subId}
+                  aria-label={`${expanded ? "Fechar" : "Abrir"} ${e.label}`}
+                  onClick={() => setOpen((o) => ({ ...o, [e.href]: !expanded }))}
+                >
+                  <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+                </button>
+              </div>
+              <div id={subId} className="side-sub" hidden={!expanded}>
+                {e.children.map((k) => (
+                  <Link key={k.href} href={k.href} className={`side-link${k.match(path) ? " active" : ""}`} aria-current={k.match(path) ? "page" : undefined}>
+                    {k.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </nav>
-      <div className="user">
-        <Link href="/account" className="who" title="Minha conta">
-          <span className="avatar">{initials(username)}</span>
-          <span style={{ minWidth: 0 }}>
-            <span className="name" style={{ display: "block", color: "var(--ink)" }}>{username}</span>
-            <span className="role">{platform ? "plataforma" : role === "admin" ? "administrador" : "operador"}</span>
+
+      <div className="side-user">
+        <Link href="/account" className="side-who" title="Minha conta" aria-label={`Minha conta: ${username}`}>
+          <span className="avatar" aria-hidden>
+            {initials(username)}
           </span>
+          {!collapsed && (
+            <span className="side-who-text">
+              <span className="side-who-name">{username}</span>
+              <span className="side-who-role">{roleLabel}</span>
+            </span>
+          )}
         </Link>
         <form action={logout}>
           <AnimateIcon animateOnHover animateOnTap asChild>
-            <button className="logout">
-              <LogOut size={18} strokeWidth={1.75} aria-hidden /> Sair
+            <button className={`logout${collapsed ? " icon-only" : ""}`} aria-label={collapsed ? "Sair" : undefined} title={collapsed ? "Sair" : undefined}>
+              <LogOut size={18} strokeWidth={1.75} aria-hidden />
+              {!collapsed && "Sair"}
             </button>
           </AnimateIcon>
         </form>
@@ -104,135 +287,193 @@ export function Sidebar({
   );
 }
 
-/** Barra do topo (celular): logotipo; o menu vira a barra de abas inferior. */
-export function TopBar() {
-  return (
-    <header className="topbar">
-      <StarxLogo size={22} />
-    </header>
-  );
-}
+/* ------------------------------------------------------------------ celular (até 767 px): barra inferior */
 
-/** Abas fixas da barra inferior; o resto do menu fica na folha "Mais". Sem a leitura do SSW: aparelhos, perfis e cadastro. */
-const TAB_HREFS = ["/operations", "/cargas", "/"];
-const TAB_HREFS_MDM = ["/", "/profiles", "/enroll"];
+type Tab = { href: string; label: string; icon: Icon; match: (p: string) => boolean };
+
+const ACCOUNT_AREA = ["/conta", "/account", "/apps", "/profiles", "/users", "/titulares", "/enroll", "/platform"];
+const TAB_ACCOUNT: Tab = { href: "/conta", label: "Conta", icon: UserRound, match: (p) => ACCOUNT_AREA.some((a) => p.startsWith(a)) };
+const TAB_LIVE: Tab = { href: "/operations", label: "Ao vivo", icon: Radio, match: isOpsLive };
+const TAB_LOADS: Tab = { href: "/cargas", label: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas") || p.startsWith("/operations/erros") || p.startsWith("/operations/codigo") || p.startsWith("/colaboradores") };
+const TAB_DEVICES: Tab = { href: "/", label: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") };
+const TAB_COMPANIES: Tab = { href: "/platform", label: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform") };
+
+const QUICK = [
+  { href: "/operations/erros", title: "Consultar erro", sub: "Erros de bipagem por tipo e histórico", icon: TriangleAlert },
+  { href: "/colaboradores", title: "Consultar colaborador", sub: "Score, cargas e último coletor", icon: Users },
+  { href: "/operations/codigo", title: "Consultar carga", sub: "Pelo código do volume ou CTRC", icon: Search },
+];
 
 /**
- * Barra de abas inferior (celular): 3 abas + "Mais". A folha "Mais" é um <dialog> modal (foco preso, Esc fecha,
- * o foco volta ao botão) com os demais itens do menu lateral e o "Sair".
+ * Barra inferior flutuante: Ao vivo · Cargas · + · Aparelhos · Conta. O + abre a folha de ações rápidas logo acima
+ * da barra (sem fundo escurecido); fecha ao tocar fora, no ×, com Esc ou ao escolher uma ação.
+ * Sem a leitura do SSW no plano não há Ao vivo, Cargas nem +; a plataforma fora de uma empresa vê Empresas e Conta.
  */
 export function TabBar({
-  role,
   platformOnly = false,
-  platform = false,
   modules = [],
 }: {
-  role: "admin" | "operator";
+  role: Role;
   platformOnly?: boolean;
   platform?: boolean;
   modules?: TenantModule[];
 }) {
   const path = usePathname();
-  const links = linksFor(role, platformOnly, platform, modules);
-  const tabHrefs = modules.includes("ssw_reader") ? TAB_HREFS : TAB_HREFS_MDM;
-  const tabs = links.filter((l) => tabHrefs.includes(l.href));
-  const more = links.filter((l) => !tabHrefs.includes(l.href));
-  const moreActive = more.some((l) => l.match(path));
-  const sheetRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const ops = !platformOnly && modules.includes("ssw_reader");
+  // a folha fica aberta só na rota em que foi aberta (navegar fecha)
+  const [quickAt, setQuickAt] = useState<string | null>(null);
+  const quick = quickAt === path;
+  const setQuick = (v: boolean | ((q: boolean) => boolean)) => setQuickAt((typeof v === "function" ? v(quick) : v) ? path : null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const plusRef = useRef<HTMLButtonElement>(null);
 
-  // fecha ao navegar (com animação) e quando a tela passa para o layout de desktop (na hora: a barra some)
   useEffect(() => {
-    closeSheet(sheetRef.current);
-  }, [path]);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const onChange = () => {
-      if (mq.matches) sheetRef.current?.close();
+    if (!quick) return;
+    sheetRef.current?.querySelector<HTMLElement>("a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setQuickAt(null);
+        plusRef.current?.focus();
+      }
     };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!sheetRef.current?.contains(t) && !plusRef.current?.contains(t)) setQuickAt(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [quick]);
 
-  const show = () => {
-    const d = sheetRef.current;
-    if (d && !d.open) {
-      d.showModal();
-      setOpen(true);
-    }
+  const left: Tab[] = platformOnly ? [TAB_COMPANIES] : ops ? [TAB_LIVE, TAB_LOADS] : [TAB_DEVICES];
+  const right: Tab[] = platformOnly ? [TAB_ACCOUNT] : ops ? [TAB_DEVICES, TAB_ACCOUNT] : [TAB_ACCOUNT];
+
+  const tab = (t: Tab) => {
+    const on = t.match(path);
+    return (
+      <AnimateIcon key={t.href} animateOnTap asChild>
+        <Link href={t.href} className={`tab-item${on ? " active" : ""}`} aria-current={on ? "page" : undefined}>
+          <t.icon size={22} strokeWidth={1.75} aria-hidden />
+          <span>{t.label}</span>
+        </Link>
+      </AnimateIcon>
+    );
   };
-  const hide = () => closeSheet(sheetRef.current);
 
   return (
     <>
-      <nav className="tabbar" aria-label="Navegação">
-        {tabs.map((l) => (
-          <AnimateIcon key={l.href} animateOnTap asChild>
-            <Link href={l.href} className={l.match(path) ? "active" : undefined} aria-current={l.match(path) ? "page" : undefined}>
-              <l.icon size={20} strokeWidth={1.75} aria-hidden />
-              <span>{l.short}</span>
+      {ops && (
+        <div ref={sheetRef} id="quick-actions" className="quick-sheet" hidden={!quick} role="menu" aria-label="Ações rápidas">
+          {QUICK.map((q) => (
+            <AnimateIcon key={q.href} animateOnHover animateOnTap asChild>
+            <Link href={q.href} className="quick-item" role="menuitem" onClick={() => setQuick(false)}>
+              <span className="quick-ico" aria-hidden>
+                <q.icon size={20} strokeWidth={1.75} />
+              </span>
+              <span className="quick-text">
+                <strong>{q.title}</strong>
+                <span>{q.sub}</span>
+              </span>
+              <ChevronRight size={18} strokeWidth={1.75} aria-hidden className="quick-chev" />
             </Link>
-          </AnimateIcon>
-        ))}
-        <button
-          ref={triggerRef}
-          type="button"
-          className={`tabbar-more${moreActive ? " active" : ""}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls="more-sheet"
-          onClick={show}
-        >
-          <Ellipsis size={20} strokeWidth={1.75} aria-hidden />
-          <span>Mais</span>
-        </button>
-      </nav>
-      <dialog
-        ref={sheetRef}
-        id="more-sheet"
-        className="more-sheet"
-        aria-labelledby="more-sheet-title"
-        onCancel={(e) => {
-          // Esc / voltar do Android: fecha com a mesma animação dos outros jeitos
-          e.preventDefault();
-          hide();
-        }}
-        onClose={() => {
-          setOpen(false);
-          triggerRef.current?.focus();
-        }}
-        onClick={(e) => {
-          // toque no fundo escurecido (fora da folha) fecha
-          if (e.target === e.currentTarget) hide();
-        }}
-      >
-        <div className="more-box">
-          <div className="more-head">
-            <h2 id="more-sheet-title">Mais</h2>
-            <button type="button" className="more-close" aria-label="Fechar menu" onClick={hide}>
-              <X size={20} strokeWidth={1.75} aria-hidden />
+            </AnimateIcon>
+          ))}
+        </div>
+      )}
+      <nav className="tabbar" aria-label="Navegação">
+        {left.map(tab)}
+        {ops && (
+          <div className="tab-plus-slot">
+            <button
+              ref={plusRef}
+              type="button"
+              className="tab-plus"
+              aria-label={quick ? "Fechar ações rápidas" : "Ações rápidas"}
+              aria-haspopup="menu"
+              aria-expanded={quick}
+              aria-controls="quick-actions"
+              onClick={() => setQuick((q) => !q)}
+            >
+              <AnimatedIcon variant="tilt">{quick ? <X size={24} strokeWidth={2} aria-hidden /> : <Plus size={24} strokeWidth={2} aria-hidden />}</AnimatedIcon>
             </button>
           </div>
-          <nav aria-label="Mais opções">
-            {more.map((l) => (
-              <AnimateIcon key={l.href} animateOnTap asChild>
-                <Link href={l.href} className={`nav-item${l.match(path) ? " active" : ""}`} aria-current={l.match(path) ? "page" : undefined} onClick={hide}>
-                  <l.icon size={18} strokeWidth={1.75} aria-hidden />
-                  <span>{l.label}</span>
-                </Link>
-              </AnimateIcon>
-            ))}
-          </nav>
-          <form action={logout} className="more-foot">
-            <AnimateIcon animateOnTap asChild>
-              <button className="logout">
-                <LogOut size={18} strokeWidth={1.75} aria-hidden /> Sair
-              </button>
-            </AnimateIcon>
-          </form>
-        </div>
-      </dialog>
+        )}
+        {right.map(tab)}
+      </nav>
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ tela Conta do celular (/conta) */
+
+export function AccountMenu({
+  username,
+  role,
+  platformOnly = false,
+  platform = false,
+  modules = [],
+}: {
+  username: string;
+  role: Role;
+  platformOnly?: boolean;
+  platform?: boolean;
+  modules?: TenantModule[];
+}) {
+  const c: Ctx = { role, platformOnly, platform, modules };
+  const sections: { title: string; items: { href: string; label: string }[] }[] = [
+    {
+      title: "Cadastro",
+      items: [
+        { href: "/apps", label: "Apps", platformOk: true },
+        { href: "/profiles", label: "Perfis" },
+      ].filter((l) => allowed({ ...l, match: () => false }, c)),
+    },
+    {
+      title: "Administração",
+      items: [
+        { href: "/platform", label: "Empresas", platform: true, platformOk: true },
+        { href: "/users", label: "Usuários", adminOnly: true },
+        { href: "/titulares", label: "Privacidade", adminOnly: true },
+      ].filter((l) => allowed({ ...l, match: () => false }, c)),
+    },
+  ].filter((s) => s.items.length);
+  const roleLabel = platform ? "plataforma" : role === "admin" ? "administrador" : "operador";
+  return (
+    <div className="stack account-menu">
+      <Link href="/account" className="card account-menu-user">
+        <span className="avatar account-avatar" aria-hidden>
+          {initials(username)}
+        </span>
+        <span className="account-menu-who">
+          <strong>{username}</strong>
+          <span className="muted">{roleLabel} · Minha conta</span>
+        </span>
+        <ChevronRight size={18} strokeWidth={1.75} aria-hidden className="quick-chev" />
+      </Link>
+      {sections.map((s) => (
+        <section key={s.title} className="card account-menu-sec" aria-label={s.title}>
+          <h2 className="section-label">{s.title}</h2>
+          {s.items.map((i) => (
+            <Link key={i.href} href={i.href} className="account-menu-item">
+              <span>{i.label}</span>
+              <ChevronRight size={18} strokeWidth={1.75} aria-hidden className="quick-chev" />
+            </Link>
+          ))}
+        </section>
+      ))}
+      {!platformOnly && (
+        <Link href="/enroll" className="button primary account-menu-cta">
+          + Cadastrar aparelho
+        </Link>
+      )}
+      <form action={logout}>
+        <button className="account-menu-logout">
+          <LogOut size={18} strokeWidth={1.75} aria-hidden /> Sair
+        </button>
+      </form>
+    </div>
   );
 }

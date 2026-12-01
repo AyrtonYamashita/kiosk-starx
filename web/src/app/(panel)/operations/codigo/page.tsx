@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ApiError, api, type OpsCodeHit } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { CODE_KIND, END_LABEL, fmtQty } from "@/lib/opsFormat";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function CodeSearchPage({ searchParams }: { searchParams: P
           ← Acompanhamento
         </Link>
       </div>
-      <h1 style={{ margin: 0 }}>Consulta por código de barras</h1>
+      <PageHeader title="Consultar carga" sub="Pelo código do volume (inteiro ou o começo)." />
 
       <section className="card stack">
         <form method="get" className="row">

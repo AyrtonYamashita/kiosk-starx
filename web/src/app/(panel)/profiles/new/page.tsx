@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { api, type CatalogApp, type RepoApp } from "@/lib/api";
 import { ProfileForm } from "../ProfileForm";
+import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function NewProfilePage() {
       <Link href="/profiles" className="muted" transitionTypes={["nav-back"]}>
         ← Perfis
       </Link>
-      <h1>Novo perfil</h1>
+      <PageHeader title="Novo perfil" />
       <ProfileForm profile={null} catalog={apps} repo={repo} />
     </div>
   );
