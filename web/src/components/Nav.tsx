@@ -331,7 +331,7 @@ export function Sidebar({
           const subId = `sub-${e.href.replace(/\W/g, "") || "root"}`;
           return (
             <div key={e.href} className="side-group">
-              <div className={`nav-item group-head${here ? " active" : ""}`}>
+              <div className={`nav-item group-head${on ? " active" : ""}`}>
                 <AnimateIcon animateOnHover animateOnTap asChild>
                   <Link href={e.href} className="group-link" aria-current={here ? "page" : undefined} onClick={() => setOpen((o) => ({ ...o, [e.href]: true }))}>
                     <e.icon size={18} strokeWidth={1.75} aria-hidden />

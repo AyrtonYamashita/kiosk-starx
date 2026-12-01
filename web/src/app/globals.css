@@ -2501,3 +2501,69 @@ ul.error-types .quick-chev { justify-self: end; }
 }
 }
 @layer components { @media (max-width: 767.98px) { .dev-layout, .dev-layout.errors-layout { grid-template-columns: minmax(0, 1fr); } } .err-types-m a, .err-card a, .err-types-m a *, .err-card a * { text-decoration: none !important; } }
+@layer components {
+/* Consultar carga (Consulta-carga-claro.html): coluna de 720 centrada, gap 16 */
+.consulta { width: 720px; max-width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.consulta .page-head-sub { margin-top: -4px; font-size: 14px; color: var(--mid); }
+.consulta-form { display: flex; gap: 8px; }
+.consulta-form .consulta-input { flex: 1; min-width: 0; height: 48px; border-radius: var(--radius-field); border: 1px solid var(--blue-deep); background: var(--canvas); display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.consulta-form .consulta-input input { border: 0; background: transparent; height: 46px; padding: 0; font-family: var(--font-mono); font-size: 15px; color: var(--ink); flex: 1; min-width: 0; }
+.consulta-form button.primary { height: 48px; padding: 0 20px; font-size: 15px; font-weight: 600; border-radius: var(--radius-field); }
+section.consulta-card { padding: 16px; gap: 10px; display: flex; flex-direction: column; border-radius: var(--radius-card); }
+section.consulta-card, section.consulta-card * { line-height: normal; }
+section.consulta-card > .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.consulta-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.consulta-title { display: flex; flex-direction: column; min-width: 0; }
+.consulta-title strong { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
+.consulta-plate { font-family: var(--font-mono); font-size: 12px; color: var(--mid); }
+.consulta-head .badge { height: 28px; padding: 0 10px; gap: 6px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.consulta-head .badge.blue { background: var(--info-tint); color: var(--info-deep); }
+.consulta-head .badge.blue .dot { background: var(--blue-deep); }
+dl.consulta-kv { display: grid; grid-template-columns: auto 1fr; margin: 0; padding: 2px 12px; border-radius: var(--radius-field); background: var(--canvas); font-size: 13px; }
+dl.consulta-kv dt { color: var(--soft); min-height: 28px; display: flex; align-items: center; }
+dl.consulta-kv dd { margin: 0; min-height: 28px; display: flex; align-items: center; justify-content: flex-end; }
+dl.consulta-kv dd a.dev-code { color: var(--blue-deep); text-decoration: none; font-family: var(--font-mono); font-weight: 500; height: 28px; display: inline-flex; align-items: center; }
+a.button.consulta-open { height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-field); background: var(--blue-tint); border-color: var(--blue-tint); color: var(--blue-deep); font-size: 14px; font-weight: 600; text-decoration: none; }
+section.consulta-reads { gap: 6px; }
+.consulta-reads-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.consulta-reads-head h2 { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin: 0; }
+.consulta-reads-head > span { font-size: 13px; color: var(--mid); }
+ul.consulta-hits { margin: 0; padding: 0; list-style: none; }
+ul.consulta-hits > li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; }
+ul.consulta-hits > li + li { border-top: 1px solid var(--line); }
+ul.consulta-hits .state-ico { width: 24px; flex: none; }
+.consulta-hit-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.consulta-hit-main .mono { font-size: 13px; }
+.consulta-hit-main .muted.small { font-size: 12px; color: var(--mid); }
+.consulta-hit-side { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; font-variant-numeric: tabular-nums; }
+.consulta-hit-side > span:first-child { font-family: var(--font-mono); }
+.consulta-hit-side .muted { color: var(--soft); }
+@media (min-width: 768px) { .consulta > .page-head { position: static; } .consulta .page-head-theme { position: absolute; right: 24px; top: 24px; } }
+}
+@layer components { .consulta .page-head-sub { margin-top: 12px; } dl.consulta-kv { row-gap: 0; column-gap: 8px; } dl.consulta-kv :is(dt, dd) { margin: 0; padding: 0; } .consulta-form { margin-top: 0; } }
+@layer components { .consulta .page-head-sub { margin-top: 6px; } }
+@layer components {
+.consulta-mhead, .consulta-help { display: none; }
+.show-mobile-inline { display: none; }
+section.consulta-recent ul { margin: 0; padding: 0; list-style: none; }
+section.consulta-recent li + li a { border-top: 1px solid var(--line); }
+section.consulta-recent a { display: flex; align-items: center; gap: 12px; min-height: 56px; color: var(--ink); text-decoration: none; }
+section.consulta-recent a > svg { color: var(--soft); flex: none; }
+.consulta-recent-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.consulta-recent-main .code { font-family: var(--font-mono); font-size: 14px; }
+.consulta-recent-main .sub { font-size: 12px; color: var(--soft); }
+section.consulta-recent { gap: 2px; }
+section.consulta-recent .link-button { height: 44px; margin: -8px -8px -8px 0; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--blue-deep); }
+@media (max-width: 767.98px) {
+  .consulta { width: auto; gap: 12px; }
+  .consulta > .page-head { display: none; }
+  .consulta-mhead { display: flex; align-items: center; gap: 12px; height: 44px; }
+  .consulta-mhead h1 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; flex: 1; line-height: 44px; }
+  a.consulta-close { width: 44px; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); display: grid; place-items: center; color: var(--ink); flex: none; }
+  .consulta-help { display: block; margin: 0; font-size: 13px; color: var(--mid); }
+  .consulta-form button.primary { padding: 0 16px; gap: 8px; }
+  .show-mobile-inline { display: inline-block; }
+  .consulta-form .consulta-input:not(:focus-within):has(input:placeholder-shown) { border-color: var(--muted); }
+}
+}
+@layer components { .main .consulta-form .consulta-input input, .main .consulta-form .consulta-input input:focus { border: 0; box-shadow: none; outline: none; height: 46px; padding: 0; background: transparent; } .main .consulta-form .consulta-input:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; } }
