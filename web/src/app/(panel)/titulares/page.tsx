@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { api, type Me } from "@/lib/api";
 import { SubjectRows, type Subject } from "./SubjectRows";
 import { PageHeader } from "@/components/PageHeader";
+import { Copy, Eraser, ListChecks, Search } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,25 +19,55 @@ export default async function TitularesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="stack wide fit-page">
-      <PageHeader
-        title="Privacidade"
-        sub="Pedidos dos colaboradores sobre os próprios dados (LGPD, Art. 18): confirmar o que existe, entregar uma cópia e anonimizar. A resposta completa deve sair em até 15 dias. Cada exportação e anonimização fica registrada na trilha de auditoria."
-      />
+      <PageHeader title="Privacidade" aside={<span>Direitos dos colaboradores sobre os próprios dados (LGPD, art. 18)</span>} />
 
-      <form className="card row" method="get" role="search" style={{ gap: 12, alignItems: "flex-end" }}>
-        <label style={{ flex: "1 1 260px" }}>
-          Usuário do SSW
-          <input name="q" defaultValue={q} placeholder="começo do usuário, ex.: joao" maxLength={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-        </label>
-        <div className="cargas-actions">
-          <button className="primary">Buscar</button>
+      <div className="privacy-rights">
+        <div className="card privacy-right">
+          <span className="quick-ico" aria-hidden>
+            <ListChecks size={20} strokeWidth={1.75} />
+          </span>
+          <span>
+            <strong>Confirmar o que existe</strong>
+            <span className="muted small">A tabela mostra cargas e bipagens de cada colaborador no sistema.</span>
+          </span>
+        </div>
+        <div className="card privacy-right">
+          <span className="quick-ico" aria-hidden>
+            <Copy size={20} strokeWidth={1.75} />
+          </span>
+          <span>
+            <strong>Entregar uma cópia</strong>
+            <span className="muted small">Exportar baixa tudo o que consta sobre a pessoa.</span>
+          </span>
+        </div>
+        <div className="card privacy-right">
+          <span className="quick-ico" aria-hidden>
+            <Eraser size={20} strokeWidth={1.75} />
+          </span>
+          <span>
+            <strong>Anonimizar</strong>
+            <span className="muted small">Tira o usuário do SSW e mantém os números. Resposta completa em até 15 dias; tudo fica na auditoria.</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="section-head">
+        <div className="section-head-col">
+          <h2>Colaboradores</h2>
+          <span className="muted small">Todos que bipam no SSW e têm registro no Starx.</span>
+        </div>
+        <form method="get" role="search" className="collab-filters">
+          <label className="dev-search collab-search">
+            <Search size={16} strokeWidth={1.75} aria-hidden />
+            <input name="q" type="search" defaultValue={q} placeholder="Buscar por usuário do SSW" aria-label="Buscar por usuário do SSW" maxLength={64} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+          </label>
           {q && (
             <Link href="/titulares" className="link-button">
               limpar
             </Link>
           )}
-        </div>
-      </form>
+        </form>
+      </div>
 
       {/* a tabela fica sempre na tela: o estado da anonimização mora nela (o aviso não se perde quando a lista esvazia) */}
       <div className="card list-card">
@@ -47,9 +78,9 @@ export default async function TitularesPage({ searchParams }: { searchParams: Pr
                 <th>Colaborador (SSW)</th>
                 <th style={{ textAlign: "right" }}>Cargas</th>
                 <th style={{ textAlign: "right" }}>Bipagens</th>
-                <th>Primeira</th>
-                <th>Última</th>
-                <th />
+                <th>Primeira bipagem</th>
+                <th>Última bipagem</th>
+                <th style={{ textAlign: "right" }}>Ações</th>
               </tr>
             </thead>
             <tbody>

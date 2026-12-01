@@ -5,11 +5,28 @@ import { useActionState, useState } from "react";
 import { createUser, resetUserMfa, updateUser } from "@/lib/actions";
 import type { UserInfo } from "@/lib/api";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { Drawer } from "@/components/Drawer";
+import { LockOpen, PencilLine, Plus } from "lucide-react";
 
 function Feedback({ state }: { state: { ok?: string; error?: string } | undefined }) {
   useActionToast(state);
   if (state?.error) return <div className="alert error">{state.error}</div>;
   return null;
+}
+
+/** "Novo usuário" no cabeçalho: abre o painel lateral com o formulário. */
+export function NewUserButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="primary" onClick={() => setOpen(true)}>
+        <Plus size={18} strokeWidth={2} aria-hidden /> Novo usuário
+      </button>
+      <Drawer open={open} onClose={() => setOpen(false)} title="Novo usuário">
+        <CreateUserForm />
+      </Drawer>
+    </>
+  );
 }
 
 export function CreateUserForm() {
@@ -63,15 +80,13 @@ export function EditUser({ user, self }: { user: UserInfo; self: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(updateUser, undefined);
   const [mfaState, resetMfa, resetting] = useActionState(resetUserMfa, undefined);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)}>
-        Editar
-      </button>
-    );
-  }
   return (
-    <form action={action} className="stack" style={{ minWidth: 280, textAlign: "left" }}>
+    <>
+    <button type="button" className="icon-btn" aria-label={`Editar ${user.displayName ?? user.username}`} title="Editar" onClick={() => setOpen(true)}>
+      <PencilLine size={18} strokeWidth={1.75} aria-hidden />
+    </button>
+    <Drawer open={open} onClose={() => setOpen(false)} title={`Editar ${user.displayName ?? user.username}`}>
+    <form action={action} className="stack" style={{ textAlign: "left" }}>
       <input type="hidden" name="id" value={user.id} />
       <label>
         Nome
@@ -108,8 +123,8 @@ export function EditUser({ user, self }: { user: UserInfo; self: boolean }) {
         <button className="primary" disabled={pending}>
           {pending ? "Salvando…" : "Salvar"}
         </button>
-        <button type="button" className="link-button" onClick={() => setOpen(false)}>
-          fechar
+        <button type="button" onClick={() => setOpen(false)}>
+          Cancelar
         </button>
       </div>
       <div className="row" style={{ borderTop: "1px solid var(--rule)", paddingTop: 10 }}>
@@ -131,6 +146,25 @@ export function EditUser({ user, self }: { user: UserInfo; self: boolean }) {
         </button>
       </div>
       <Feedback state={mfaState} />
+    </form>
+    </Drawer>
+    </>
+  );
+}
+
+/** Desbloquear conta ou IP, com confirmação. */
+export function UnlockButton({ kind, keyValue, action }: { kind: string; keyValue: string; action: (f: FormData) => Promise<void> }) {
+  const ask = useConfirm();
+  return (
+    <form
+      action={action}
+      onSubmit={(e) => ask.submit(e, { title: `Desbloquear ${kind === "ip" ? "o IP" : "a conta"} ${keyValue}?`, message: "As tentativas voltam a valer do zero.", confirmLabel: "Desbloquear" })}
+    >
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="key" value={keyValue} />
+      <button>
+        <LockOpen size={18} strokeWidth={1.75} aria-hidden /> Desbloquear
+      </button>
     </form>
   );
 }

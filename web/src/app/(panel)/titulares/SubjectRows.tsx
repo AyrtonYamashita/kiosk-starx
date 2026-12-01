@@ -5,6 +5,7 @@ import { anonymizeSubject } from "@/lib/actions";
 import { dateTime } from "@/lib/format";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useActionToast } from "@/components/Toasts";
+import { Download, Eraser } from "lucide-react";
 
 export type Subject = { user: string; operations: number; firstAt: string; lastAt: string; scans: number };
 
@@ -34,7 +35,14 @@ export function SubjectRows({ subjects, empty }: { subjects: Subject[]; empty: s
       )}
       {subjects.map((s) => (
         <tr key={s.user}>
-          <td className="mono">{s.user}</td>
+          <td>
+            <span className="collab-who">
+              <span className="avatar" aria-hidden>
+                {s.user.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?"}
+              </span>
+              <span className="mono">{s.user}</span>
+            </span>
+          </td>
           <td className="mono" style={{ textAlign: "right" }}>
             {s.operations}
           </td>
@@ -46,7 +54,7 @@ export function SubjectRows({ subjects, empty }: { subjects: Subject[]; empty: s
           <td>
             <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
               <a href={`/titulares/export/${encodeURIComponent(s.user)}`} className="button" download>
-                Exportar
+                <Download size={18} strokeWidth={1.75} aria-hidden /> Exportar
               </a>
               <form
                 action={action}
@@ -60,8 +68,8 @@ export function SubjectRows({ subjects, empty }: { subjects: Subject[]; empty: s
                 }
               >
                 <input type="hidden" name="user" value={s.user} />
-                <button className="danger" disabled={pending}>
-                  Anonimizar
+                <button className="danger-outline" disabled={pending}>
+                  <Eraser size={18} strokeWidth={1.75} aria-hidden /> Anonimizar
                 </button>
               </form>
             </div>

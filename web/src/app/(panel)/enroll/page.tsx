@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { api, type Enrollment, type Me, type Profile, type Release } from "@/lib/api";
-import { dateTime, enrollmentStatus as statusBadge } from "@/lib/format";
+import { dateTime } from "@/lib/format";
+import { CopyButton } from "@/components/CopyButton";
+import { EnrollStatus } from "@/components/EnrollStatus";
 import { CreateEnrollment } from "./CreateEnrollment";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -80,14 +82,26 @@ export default async function EnrollPage() {
                   {e.profileName ? <div className="muted small">perfil {e.profileName}</div> : null}
                   {e.initialConfig ? <div className="muted small">com configuração inicial no QR</div> : null}
                 </td>
-                <td className="mono">{e.code}</td>
                 <td>
-                  {e.uses}
-                  {e.maxUses !== null ? ` / ${e.maxUses}` : ""}
+                  <span className="code-cell">
+                    <span className="mono">{e.code}</span>
+                    <CopyButton text={e.code} label="Copiar código" />
+                  </span>
+                </td>
+                <td>
+                  <span className="mono">
+                    {e.uses}
+                    {e.maxUses !== null ? ` / ${e.maxUses}` : ""}
+                  </span>
+                  {e.maxUses !== null && e.maxUses > 0 && (
+                    <div className="uses-bar" aria-hidden>
+                      <span style={{ width: `${Math.min(100, (e.uses / e.maxUses) * 100)}%` }} />
+                    </div>
+                  )}
                 </td>
                 <td className="hide-sm">{e.expiresAt ? dateTime(e.expiresAt) : "sem validade"}</td>
                 <td>
-                  <span className={`badge ${statusBadge[e.status][0]}`}>{statusBadge[e.status][1]}</span>
+                  <EnrollStatus status={e.status} />
                 </td>
               </tr>
             ))}

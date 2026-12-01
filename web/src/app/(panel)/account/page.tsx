@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { LogOut } from "@/components/animate-ui/icons/log-out";
 import { logout } from "@/lib/actions";
 import { api, type Me, type MfaInfo, type PushInfo, type SessionInfo } from "@/lib/api";
 import { SessionsTable } from "@/components/SessionsTable";
@@ -60,9 +61,11 @@ export default async function AccountPage() {
             )}
           </div>
           <form action={logout}>
-            <button className="account-logout">
-              <LogOut size={14} aria-hidden /> Sair desta sessão
-            </button>
+            <AnimateIcon animateOnHover animateOnTap asChild>
+              <button className="account-logout">
+                <LogOut size={18} strokeWidth={1.75} aria-hidden /> Sair desta sessão
+              </button>
+            </AnimateIcon>
           </form>
           <div className="row" style={{ gap: 12, justifyContent: "space-between" }}>
             <a href="/account/export" className="link-button small" download>

@@ -1,6 +1,7 @@
 import { revokeSession } from "@/lib/actions";
 import type { SessionInfo } from "@/lib/api";
 import { ago, dateTime } from "@/lib/format";
+import { ConfirmForm } from "@/components/ConfirmForm";
 
 /** Navegador e sistema, a partir do user agent (resumo legível). */
 function device(ua: string | null): string {
@@ -18,28 +19,36 @@ export function SessionsTable({ sessions, showUser = false }: { sessions: Sessio
         <thead>
           <tr>
             {showUser && <th>Usuário</th>}
-            <th>Navegador</th>
+            <th>Dispositivo</th>
             <th>IP</th>
-            <th>Último uso</th>
-            <th />
+            <th className="hide-sm">Iniciada em</th>
+            <th>Última atividade</th>
+            <th>
+              <span className="sr-only">Ações</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {sessions.map((s) => (
             <tr key={s.id}>
               {showUser && <td className="mono">{s.username}</td>}
-              <td>
-                {device(s.userAgent)} {s.current && <span className="badge ok">esta</span>}
-                <div className="muted small">desde {dateTime(s.createdAt)}</div>
-              </td>
+              <td>{device(s.userAgent)}</td>
               <td className="mono">{s.ip ?? "—"}</td>
-              <td className="small">{ago(s.lastUsedAt)}</td>
+              <td className="hide-sm">{dateTime(s.createdAt)}</td>
+              <td>
+                {ago(s.lastUsedAt)} {s.current && <span className="badge blue">Esta sessão</span>}
+              </td>
               <td style={{ textAlign: "right" }}>
-                {!s.current && (
-                  <form action={revokeSession}>
+                {s.current ? (
+                  <span className="muted" aria-label="Sessão atual">—</span>
+                ) : (
+                  <ConfirmForm
+                    action={revokeSession}
+                    confirm={{ title: "Encerrar esta sessão?", message: `${showUser ? `${s.username}: ` : ""}${device(s.userAgent)}, IP ${s.ip ?? "?"}. Quem estiver nela precisa entrar de novo.`, confirmLabel: "Encerrar", danger: true }}
+                  >
                     <input type="hidden" name="id" value={s.id} />
-                    <button className="danger">Encerrar</button>
-                  </form>
+                    <button>Encerrar</button>
+                  </ConfirmForm>
                 )}
               </td>
             </tr>

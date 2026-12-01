@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, type Enrollment, type Release } from "@/lib/api";
 import { revokeEnrollment } from "@/lib/actions";
-import { dateTime, enrollmentStatus as statusBadge } from "@/lib/format";
+import { dateTime } from "@/lib/format";
+import { EnrollStatus } from "@/components/EnrollStatus";
+import { ConfirmForm } from "@/components/ConfirmForm";
 import { AdbInstall } from "./AdbInstall";
 import { QrGenerator } from "./QrGenerator";
 import { PageHeader } from "@/components/PageHeader";
@@ -40,7 +42,7 @@ export default async function EnrollmentPage({ params }: { params: Promise<{ id:
       <Link href="/enroll" className="muted" transitionTypes={["nav-back"]}>
         ← Cadastro
       </Link>
-      <PageHeader title={e.name} aside={<span className={`badge ${statusBadge[e.status][0]}`}>{statusBadge[e.status][1]}</span>} />
+      <PageHeader title={e.name} aside={<EnrollStatus status={e.status} />} />
 
       <div className="grid">
         <section className="card stack">
@@ -62,10 +64,13 @@ export default async function EnrollmentPage({ params }: { params: Promise<{ id:
             <dd>{dateTime(e.createdAt)}</dd>
           </dl>
           {e.status === "active" && (
-            <form action={revokeEnrollment}>
+            <ConfirmForm
+              action={revokeEnrollment}
+              confirm={{ title: `Revogar o código "${e.name}"?`, message: "Aparelhos novos deixam de conseguir se cadastrar com ele. Os já cadastrados continuam.", confirmLabel: "Revogar", danger: true }}
+            >
               <input type="hidden" name="id" value={e.id} />
               <button className="danger">Revogar código</button>
-            </form>
+            </ConfirmForm>
           )}
         </section>
 
