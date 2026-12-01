@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FilterSheet } from "@/components/FilterSheet";
+import { SituacaoSelect } from "../../cargas/SituacaoSelect";
 import { api, type OpsScanErrors } from "@/lib/api";
 import { dayTime, relDay, TZ } from "@/lib/format";
 import { fmtClock, localDay } from "@/lib/opsFormat";
@@ -124,14 +125,16 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
     return (
       <li key={t.type ?? "?"}>
         <Link href={`/operations/erros?${qs({ ...filters, type: active ? undefined : (t.type ?? undefined), page: undefined })}`} className={active ? "active" : undefined} aria-current={active ? "true" : undefined}>
-          <TriangleAlert size={18} strokeWidth={1.75} className="error-type-ico" />
-          <span className="error-type-msg">{t.message ?? "sem mensagem"}</span>
-          <span className="error-type-n mono">{t.count}</span>
+          <span className="error-type-msgcell">
+            <TriangleAlert size={18} strokeWidth={1.75} className="error-type-ico" />
+            <span className="error-type-msg">{t.message ?? "sem mensagem"}</span>
+          </span>
+          <span className="error-type-n">{t.count}</span>
           <span className="error-type-share" aria-label={`${share}% dos erros`}>
             <span className="error-type-bar" aria-hidden>
               <span style={{ width: `${total ? Math.max(1, (t.count / total) * 100) : 0}%` }} />
             </span>
-            <span className="mono small">{share}%</span>
+            <span className="error-type-pct">{share}%</span>
           </span>
           <span className="error-type-last">{t.lastAt ? relDay(t.lastAt) : "—"}</span>
           <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="quick-chev" />
@@ -160,17 +163,29 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
       </aside>
 
       <div className="stack dev-main">
-        <PageHeader title="Erros de bipagem" />
+        <PageHeader title="Erros de bipagem" mobilePlain />
+        {/* celular: "Tipo: Todos 278" e Filtros numa linha (canvas "Mobile-erros") */}
+        <div className="cargas-mobile-bar">
+          <SituacaoSelect
+            label="Tipo"
+            options={[
+              { label: "Todos", href: `/operations/erros?${qs({ ...filters, type: undefined, page: undefined })}`, on: !s.type, count: total },
+              ...data.types.map((t) => ({ label: t.message ?? "sem mensagem", href: `/operations/erros?${qs({ ...filters, type: t.type ?? undefined, page: undefined })}`, on: s.type === t.type, count: t.count })),
+            ]}
+          />
+          <FilterSheet id="erros-filtros" count={Object.values(filters).filter(Boolean).length} closeOnSubmit inline>
+            {filterForm("cargas-filters")}
+          </FilterSheet>
+        </div>
 
         {data.types.length > 0 && (
-          <section className="stack" style={{ gap: 10 }}>
+          <section className="stack err-section">
             <div className="section-head">
               <h2>Erros por tipo</h2>
               <span className="muted">{range}</span>
             </div>
             <div className="card list-card">
               <div className="error-types-head" aria-hidden>
-                <span />
                 <span>Mensagem do erro</span>
                 <span className="r">Ocorrências</span>
                 <span>Participação</span>
@@ -189,16 +204,36 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
                   <ul className="error-types">{rest.filter((t) => t !== chosen).map(typeItem)}</ul>
                 </details>
               )}
-              <div className="list-foot muted small">
+              <div className="err-types-m">
+                <div className="err-types-m-head">
+                  <span className="err-types-m-title">Erros por tipo</span>
+                  <span className="err-types-m-n">{total} no período</span>
+                </div>
+                <ul>
+                  {data.types.map((t) => (
+                    <li key={t.type ?? "?"}>
+                      <Link href={`/operations/erros?${qs({ ...filters, type: s.type === t.type ? undefined : (t.type ?? undefined), page: undefined })}`} aria-current={s.type === t.type ? "true" : undefined}>
+                        <span className="err-types-m-msg">
+                          <span>{t.message ?? "sem mensagem"}</span>
+                          <span className="sub">{t.lastAt ? relDay(t.lastAt) : "—"}</span>
+                        </span>
+                        <span className="err-types-m-count">{t.count}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="gt-foot types-foot">
                 <span>Clique em um tipo para filtrar o histórico</span>
-                <span className="spacer" />
-                <span>Total: {total}</span>
+                <span className="types-total">
+                  Total: <span>{total}</span>
+                </span>
               </div>
             </div>
           </section>
         )}
 
-        <section className="stack" style={{ gap: 10 }}>
+        <section className="stack err-section">
           <div className="section-head">
             <h2>Histórico de erros</h2>
             <span className="muted">
@@ -220,7 +255,7 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
           ) : (
             <div className="card list-card">
               <div className="list-scroll">
-                <table className="cargas-table dev-table">
+                <table className="gt errors-gt" style={{ "--cols": "104px minmax(236px,1.6fr) 128px minmax(92px,.8fr) minmax(128px,1fr) 80px", "--gap": "8px", "--row": "57px" } as React.CSSProperties}>
                   <thead>
                     <tr>
                       <th aria-sort="descending" className="sorted">
@@ -237,33 +272,33 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
                     {data.errors.map((e, i) => (
                       <tr key={`${e.at}-${i}`}>
                         <td>
-                          <span className="cargas-when">
+                          <span className="when2">
                             <span>{dayBR(e.at)}</span>
-                            <span className="muted small mono">{fmtClock(e.at)}</span>
+                            <span className="sub">{fmtClock(e.at)}</span>
                           </span>
                         </td>
-                        <td>
-                          {e.message ?? <span className="muted">sem mensagem</span>}
+                        <td className="msg2">
+                          <span className="clamp2">{e.message ?? "sem mensagem"}</span>
                           {e.shotId && (
                             <a href={`/scan-shots/${e.shotId}`} target="_blank" rel="noopener" className="shot-link small">
                               ver print
                             </a>
                           )}
                         </td>
-                        <td className="mono">{e.code || "—"}</td>
-                        <td>{e.operation?.user ?? <span className="muted">—</span>}</td>
+                        <td className="code">{e.code || "—"}</td>
+                        <td className="soft">{e.operation?.user ?? "—"}</td>
                         <td>
                           {e.operation ? (
-                            <Link href={`/operations/${e.device.id}?op=${e.operation.id}`} className="cargas-when">
-                              <span className="mono">{e.operation.realPlate || e.operation.plate}</span>
-                              <span className="muted small">{e.operation.fnLabel}</span>
+                            <Link href={`/operations/${e.device.id}?op=${e.operation.id}`} className="last-load" aria-label={`Abrir carga ${e.operation.realPlate || e.operation.plate}, ${e.operation.fnLabel}`}>
+                              <span className="plate">{e.operation.realPlate || e.operation.plate}</span>
+                              <span className="sub">{e.operation.fnLabel}</span>
                             </Link>
                           ) : (
                             <span className="muted">—</span>
                           )}
                         </td>
                         <td>
-                          <Link href={`/devices/${e.device.id}`} className="mono">
+                          <Link href={`/devices/${e.device.id}`} className="dev-code" aria-label={`Abrir detalhes do coletor ${e.device.name}`}>
                             {e.device.name}
                           </Link>
                         </td>
@@ -275,20 +310,32 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
               {/* celular: um card por erro no lugar da tabela */}
               <ol className="cargas-cards" aria-label="Erros de bipagem">
                 {data.errors.map((e, i) => (
-                  <li key={`${e.at}-${i}`} className="carga-card">
-                    <Link href={e.operation ? `/operations/${e.device.id}?op=${e.operation.id}` : `/devices/${e.device.id}`} className="carga-card-link">
-                      <span className="mono">{e.code}</span>
-                      <span className="carga-fn">{e.operation ? `${e.operation.fnLabel} · ${e.operation.realPlate || e.operation.plate}` : e.device.name}</span>
-                    </Link>
-                    <div className="bad small">{e.message ?? "sem mensagem"}</div>
-                    <div className="carga-meta muted small">
-                      {dayTime(e.at)}
-                      {e.operation?.user && ` · ${e.operation.user}`} · {e.device.name}
+                  <li key={`${e.at}-${i}`} className="err-card">
+                    <div className="err-card-top">
+                      <span className="err-card-msg">{e.message ?? "sem mensagem"}</span>
+                      <span className="err-card-when">{dayTime(e.at).replace(" ", " · ")}</span>
+                    </div>
+                    <div className="err-card-mid">
+                      <span className="code">{e.code || "—"}</span>
+                      <span className="user">{e.operation?.user ?? "—"}</span>
+                    </div>
+                    <div className="err-card-links">
+                      {e.operation ? (
+                        <Link href={`/operations/${e.device.id}?op=${e.operation.id}`} aria-label={`Abrir carga ${e.operation.realPlate || e.operation.plate}`}>
+                          <span className="plate">{e.operation.realPlate || e.operation.plate}</span>
+                          <span className="fn">{e.operation.fnLabel}</span>
+                        </Link>
+                      ) : (
+                        <span />
+                      )}
+                      <Link href={`/devices/${e.device.id}`} className="dev" aria-label={`Abrir detalhes do coletor ${e.device.name}`}>
+                        {e.device.name}
+                      </Link>
                     </div>
                   </li>
                 ))}
               </ol>
-              <div className="list-foot">
+              <div className="gt-foot gt-pager">
                 <span className="muted small">
                   {(pageNo - 1) * PAGE_SIZE + 1} a {(pageNo - 1) * PAGE_SIZE + data.errors.length} de {count} {count === 1 ? "erro" : "erros"}
                 </span>
@@ -324,9 +371,6 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
         </section>
       </div>
 
-      <FilterSheet id="erros-filtros" count={Object.values(filters).filter(Boolean).length} closeOnSubmit>
-        {filterForm("cargas-filters")}
-      </FilterSheet>
     </div>
   );
 }

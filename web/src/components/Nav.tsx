@@ -419,7 +419,7 @@ type Tab = { href: string; label: string; icon: Icon; match: (p: string) => bool
 const ACCOUNT_AREA = ["/conta", "/account", "/apps", "/profiles", "/users", "/titulares", "/enroll", "/platform"];
 const TAB_ACCOUNT: Tab = { href: "/conta", label: "Conta", icon: UserRound, match: (p) => ACCOUNT_AREA.some((a) => p.startsWith(a)) };
 const TAB_LIVE: Tab = { href: "/operations", label: "Ao vivo", icon: Radio, match: isOpsLive };
-const TAB_LOADS: Tab = { href: "/cargas", label: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas") || p.startsWith("/operations/erros") || p.startsWith("/operations/codigo") || p.startsWith("/colaboradores") };
+const TAB_LOADS: Tab = { href: "/cargas", label: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas") };
 const TAB_DEVICES: Tab = { href: "/", label: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") };
 const TAB_COMPANIES: Tab = { href: "/platform", label: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform") };
 
