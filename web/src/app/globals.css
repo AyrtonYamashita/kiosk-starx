@@ -2964,3 +2964,101 @@ form.enroll-form .state { font-size: 13px; gap: 8px; }
 }
 }
 @layer components { @media (max-width: 767.98px) { .enroll-foot .muted.small { display: none; } } }
+@layer components {
+/* Editor de perfil (Perfil-*-claro.html) */
+#profile-form { gap: 16px; }
+#profile-form .page-head { height: auto; align-items: end; }
+#profile-form .page-head-back a { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin-left: -6px; padding: 0 6px; color: var(--blue-deep); text-decoration: none; font-size: 14px; font-weight: 500; }
+#profile-form .page-head-title { gap: 16px; }
+#profile-form .page-head-aside { gap: 16px; }
+#profile-form .profile-mode { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mid); }
+#profile-form .page-head-actions a.button:not(.primary) { height: 48px; padding: 0 20px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); color: var(--ink); font-size: 15px; font-weight: 500; }
+#profile-form > section.card, .cfg-editor section.cfg-card { padding: 24px; gap: 16px; border-radius: var(--radius-card); }
+#profile-form > section.card > h2.card-title, section.cfg-card > h3 { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: 0; line-height: normal; margin: 0; }
+#profile-form .cfg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cfg-field { display: flex; flex-direction: column; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); line-height: normal; }
+.cfg-field :is(input, select, textarea) { height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background-color: var(--canvas); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink); padding: 0 12px; }
+.cfg-field .suffix-input { display: flex; align-items: center; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); padding: 0 12px; }
+.cfg-field .suffix-input input { border: 0; height: 42px; padding: 0; background: transparent; flex: 1; min-width: 0; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.cfg-field .suffix-input > span { font-size: 14px; color: var(--soft); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cfg-hint, .cfg-field + .cfg-hint { font-size: 12px; color: var(--soft); }
+.cfg-sub { font-size: 13px; color: var(--soft); margin-top: -10px; }
+.cfg-editor .device-tabs-list.cfg-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+.cfg-editor .cfg-tabs .device-tab { flex: none; height: 48px; padding: 0 20px; gap: 8px; font-size: 14px; font-weight: 500; color: var(--mid); border-bottom: 3px solid transparent; margin-bottom: -1px; border-radius: 0; background: transparent; }
+.cfg-editor .cfg-tabs .device-tab[aria-selected="true"] { font-weight: 600; color: var(--blue-deep); border-bottom-color: var(--blue-deep); }
+.cfg-grid { gap: 16px; }
+.cfg-col { gap: 16px; }
+.switch-row { min-height: 52px; padding: 6px 0; gap: 16px; }
+.switch-text > span:first-child, .switch-text strong { font-size: 14px; font-weight: 500; }
+.switch-text .small { font-size: 12px; color: var(--soft); line-height: 16px; }
+.mode-buttons { gap: 8px; }
+.mode-buttons button { height: 44px; padding: 0 10px; border-radius: var(--radius-field); font-size: 14px; font-weight: 400; color: var(--mid); background: var(--canvas); border: 1px solid var(--muted); gap: 8px; }
+.mode-buttons button[aria-pressed="true"] { background: var(--blue-tint); color: var(--blue-deep); font-weight: 600; border-color: var(--blue-deep); }
+ul.app-checklist { gap: 4px; margin: 0 -12px; }
+ul.app-checklist label { min-height: 60px; padding: 0 12px; gap: 12px; border-radius: var(--radius-field); font-size: 14px; }
+ul.app-checklist label.on { background: var(--blue-tint); }
+.app-initial { width: 36px; height: 36px; border-radius: 10px; background: var(--blue-tint); color: var(--blue-deep); font-size: 14px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.app-name > span:first-child { font-size: 14px; font-weight: 500; }
+.app-name .mono { font-size: 12px; color: var(--soft); }
+.app-version { font-family: var(--font-sans) !important; font-size: 12px; color: var(--soft); }
+ol.grid-apps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+ol.grid-apps li { min-height: 56px; gap: 10px; padding: 0 4px 0 8px; border-radius: var(--radius-field); border: 1px solid var(--line); background: var(--canvas); display: flex; align-items: center; }
+.grid-apps-n { width: 20px; font-family: var(--font-sans) !important; font-size: 13px; color: var(--soft); text-align: center; }
+ol.grid-apps .icon-btn { width: 44px; height: 44px; }
+}
+@layer components { .cfg-card .section-label { font-size: 12px; letter-spacing: 0.06em; } }
+@layer components {
+.cfg-field > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+.cfg-field .mode-buttons { display: grid; grid-template-columns: repeat(3, 1fr); }
+.cfg-field .mode-buttons button { text-transform: none; letter-spacing: 0; }
+.range-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.range-row input[type="range"] { flex: 1; accent-color: var(--blue); height: 6px; padding: 0; border: 0; background: transparent; }
+.range-value { width: 44px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cfg-card > span[title] { display: contents; }
+}
+@layer components {
+.json-editor { display: flex; gap: 12px; padding: 12px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); font-family: var(--font-mono); font-size: 13px; line-height: 20px; overflow-x: auto; }
+.json-lines { display: flex; flex-direction: column; color: var(--soft); text-align: right; min-width: 16px; flex: none; user-select: none; }
+.json-editor textarea { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; background: transparent; resize: none; font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--ink); overflow: hidden; white-space: pre; min-height: 0; height: auto; }
+.json-editor textarea:focus { outline: none; box-shadow: none; }
+.json-editor:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
+.json-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.json-foot .state { font-size: 13px; gap: 8px; }
+.json-actions { display: flex; gap: 8px; }
+.json-actions button { height: 44px; padding: 0 14px; gap: 8px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); color: var(--ink); font-size: 14px; font-weight: 400; }
+}
+@layer components {
+.radio-list label { font-size: 14px; font-weight: 400; min-height: 52px; }
+.radio-list label.on { font-weight: 600; }
+.corner-buttons button { font-size: 14px; font-weight: 400; color: var(--mid); background: var(--canvas); border: 1px solid var(--muted); height: 44px; border-radius: var(--radius-field); }
+.corner-buttons button:is([aria-pressed="true"], [aria-checked="true"]) { font-weight: 600; color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue-deep); }
+}
+@layer components {
+.mode-buttons button:is(.on, [aria-checked="true"]) { background: var(--blue-tint); color: var(--blue-deep); font-weight: 600; border-color: var(--blue-deep); }
+/* editor de perfil no celular (Mobile-perfil-*-claro.html) */
+@media (max-width: 767.98px) {
+  .shell:has(#profile-form) .tabbar { display: none; }
+  .main:has(#profile-form) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  #profile-form { gap: 12px; }
+  #profile-form .page-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-areas: "back title theme" "aside aside aside"; column-gap: 8px; row-gap: 4px; align-items: center; height: auto; }
+  #profile-form .page-head-main { display: contents; }
+  #profile-form .page-head-back { grid-area: back; }
+  #profile-form .page-head-back a { width: 44px; height: 44px; margin: 0 0 0 -12px; padding: 0; justify-content: center; color: var(--ink); }
+  #profile-form .page-head-back .back-label { display: none; }
+  #profile-form .page-head-back svg { width: 22px; height: 22px; }
+  #profile-form .page-head-title { grid-area: title; display: block; }
+  #profile-form .page-head-title h1 { font-size: 20px; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #profile-form .page-head-symbol { display: none; }
+  #profile-form .page-head-aside { display: flex !important; grid-area: aside; justify-content: space-between; font-size: 13px; color: var(--mid); }
+  #profile-form .page-head-aside .profile-mode { font-size: 13px; }
+  #profile-form .page-head-theme { display: grid; grid-area: theme; border-color: var(--line); background: var(--surface); }
+  #profile-form .page-head-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
+  #profile-form .page-head-actions :is(a.button, button) { width: 100%; height: 48px; font-size: 15px; }
+  #profile-form > section.card, .cfg-editor section.cfg-card { padding: 16px; gap: 12px; }
+  #profile-form .cfg-two { grid-template-columns: 1fr; gap: 12px; }
+  .cfg-editor .device-tabs-list.cfg-tabs { gap: 0; }
+  .cfg-editor .cfg-tabs .device-tab { flex: 1; padding: 0 4px; gap: 6px; font-size: 14px; }
+  .cfg-grid { grid-template-columns: 1fr; gap: 12px; }
+  .cfg-col { gap: 12px; }
+}
+}

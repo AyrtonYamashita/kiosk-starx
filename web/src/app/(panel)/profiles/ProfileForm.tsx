@@ -32,7 +32,7 @@ export function ProfileForm({ profile, catalog, repo, justSaved }: { profile: Pr
       <PageHeader
         back={
           <Link href="/profiles" transitionTypes={["nav-back"]}>
-            <ChevronLeft size={16} strokeWidth={2} aria-hidden /> Perfis
+            <ChevronLeft size={16} strokeWidth={2} aria-hidden /> <span className="back-label">Perfis</span>
           </Link>
         }
         title={profile?.name ?? "Novo perfil"}
@@ -43,7 +43,8 @@ export function ProfileForm({ profile, catalog, repo, justSaved }: { profile: Pr
                 <mode.Icon size={16} strokeWidth={1.75} aria-hidden /> {mode.label}
               </span>
               <span>
-                {devices} {devices === 1 ? "aparelho usa" : "aparelhos usam"} este perfil
+                {devices} {devices === 1 ? "aparelho" : "aparelhos"}
+                <span className="t-desk"> {devices === 1 ? "usa" : "usam"} este perfil</span>
               </span>
             </>
           )
@@ -51,7 +52,8 @@ export function ProfileForm({ profile, catalog, repo, justSaved }: { profile: Pr
         actions={
           <>
             <Link href={profile ? `/profiles/${profile.id}` : "/profiles"} className="button">
-              Descartar alterações
+              <span className="t-desk">Descartar alterações</span>
+              <span className="t-mob">Descartar</span>
             </Link>
             <button className="primary" disabled={pending}>
               <Save size={18} strokeWidth={1.75} aria-hidden /> {pending ? "Salvando…" : "Salvar perfil"}

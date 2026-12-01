@@ -2,7 +2,7 @@
 
 import { Toggle } from "@/components/Toggle";
 import { useMemo, useState } from "react";
-import { Braces, CircleCheck, CircleX, GripVertical, Globe, LayoutGrid, ScanLine, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Braces, CircleCheck, CircleX, GripVertical, Globe, LayoutGrid, RefreshCw, ScanLine, ShieldCheck, Smartphone, X } from "lucide-react";
 import type { CatalogApp } from "@/lib/api";
 import type { Json } from "@/lib/api";
 
@@ -217,19 +217,22 @@ export function ConfigEditor({
         ? (k.apps as string[]).filter((x) => repo.some((r) => r.packageName === x))
         : [];
 
+  function jsonFromForm() {
+    const view = structuredClone(full);
+    if (view.security?.pin) view.security.pin = "••••";
+    return JSON.stringify(view, null, 2);
+  }
   function openTab(t: Tab) {
     if (t === "JSON") {
-      const view = structuredClone(full);
-      if (view.security?.pin) view.security.pin = "••••";
-      setJsonText(JSON.stringify(view, null, 2));
+      setJsonText(jsonFromForm());
       setJsonError(null);
     }
     setTab(t);
   }
 
-  function applyJson() {
+  function applyJson(text = jsonText, quiet = false) {
     try {
-      const parsed = JSON.parse(jsonText);
+      const parsed = JSON.parse(text);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("precisa ser um objeto JSON");
       const next = deepMerge(DEFAULTS, parsed);
       delete next.schema;
@@ -244,9 +247,9 @@ export function ConfigEditor({
       delete next.security.pinHash;
       setCfg(next);
       setJsonError(null);
-      setTab("Kiosk");
+      if (!quiet) setTab("Kiosk");
     } catch (e) {
-      setJsonError((e as Error).message);
+      if (!quiet) setJsonError((e as Error).message);
     }
   }
 
@@ -356,13 +359,13 @@ export function ConfigEditor({
                 <div className="mode-buttons" role="radiogroup" aria-label="Modo do kiosk">
                   {MODES.map((m) => (
                     <button key={m.value} type="button" role="radio" aria-checked={k.mode === m.value} className={k.mode === m.value ? "on" : undefined} onClick={() => set("kiosk.mode", m.value)}>
-                      <m.Icon size={18} strokeWidth={1.75} aria-hidden /> {m.label}
+                      <m.Icon size={18} strokeWidth={1.75} aria-hidden /> <span className="t-desk">{m.label}</span>
+                      <span className="t-mob">{m.value === "app" ? "App" : m.value === "apps" ? "Grade" : m.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
               {num("kiosk.web.inactivityReturnSec", "Voltar à tela inicial após inatividade", "segundos", { max: 86400, never: true })}
-              {k.mode !== "web" && <span className="muted small cfg-hint">O app volta à tela inicial só no modo Site.</span>}
             </section>
             {k.mode !== "web" && (
               <section className="cfg-card">
@@ -475,41 +478,62 @@ export function ConfigEditor({
           <div className="cfg-col">
             <section className="cfg-card">
               <h3>Tela</h3>
-              {check("display.keepScreenOn", "Manter a tela ligada", k.mode === "web" ? "No modo site a tela fica sempre ligada (app 0.5.5+), para não perder a conexão." : "Durante o kiosk.")}
-              {num("display.dimAfterSec", "Escurecer após inatividade", "segundos", { max: 86400, never: true, value: d.dimAfterSec ?? 0 })}
-              <span className="muted small cfg-hint">Sem toque por esse tempo, o brilho cai para 1%; a tela nunca apaga e o primeiro toque devolve o brilho.</span>
+              {check(
+                "display.keepScreenOn",
+                "Manter a tela ligada",
+                k.mode === "web" ? "No modo site a tela fica sempre ligada (app 0.5.5+), para não perder a conexão." : "Impede que o aparelho apague a tela.",
+              )}
+              {check("display.showStatusBar", "Barra de status", "Mostra a barra do Android no topo.")}
+              <span title="Sem toque por esse tempo, o brilho cai para 1%; a tela nunca apaga e o primeiro toque devolve o brilho.">
+                {num("display.dimAfterSec", "Escurecer após inatividade", "segundos", { max: 86400, never: true, value: d.dimAfterSec ?? 0 })}
+              </span>
+              <div className="cfg-field">
+                <span>Orientação da tela</span>
+                <div className="mode-buttons" role="group" aria-label="Orientação da tela">
+                  {(
+                    [
+                      ["auto", "Automática"],
+                      ["portrait", "Retrato"],
+                      ["landscape", "Paisagem"],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <button key={v} type="button" aria-pressed={d.orientation === v} onClick={() => set("display.orientation", v)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+            <section className="cfg-card">
+              <h3>Brilho</h3>
               <label className="switch-row">
                 <span className="switch-text">
                   <span>Brilho fixo</span>
-                  {d.brightness !== null && <span className="muted small">{d.brightness}%</span>}
+                  <span className="muted small">Mantém o brilho no valor abaixo.</span>
                 </span>
                 <Toggle checked={d.brightness !== null} onCheckedChange={(v) => set("display.brightness", v ? 80 : null)} />
               </label>
               {d.brightness !== null && (
-                <input type="range" min={0} max={100} value={d.brightness} aria-label="Brilho" onChange={(e) => set("display.brightness", Number(e.target.value))} />
+                <div className="cfg-field">
+                  <span>Nível do brilho</span>
+                  <span className="range-row">
+                    <input type="range" min={0} max={100} value={d.brightness} aria-label="Brilho" onChange={(e) => set("display.brightness", Number(e.target.value))} />
+                    <span className="range-value">{d.brightness}%</span>
+                  </span>
+                </div>
               )}
-              <label className="cfg-field">
-                Orientação (grade e site)
-                <select value={d.orientation} onChange={(e) => set("display.orientation", e.target.value)}>
-                  <option value="auto">Automática</option>
-                  <option value="portrait">Retrato</option>
-                  <option value="landscape">Paisagem</option>
-                </select>
-              </label>
-              {check("display.showStatusBar", "Barra de status", "Hora, bateria e rede visíveis no kiosk.")}
             </section>
           </div>
           <div className="cfg-col">
             <section className="cfg-card">
               <h3>Bateria</h3>
-              {num("display.lowBatteryPercent", "Avisar bateria fraca em", "%", { max: 50, never: true, value: d.lowBatteryPercent ?? 15 })}
+              <span title="Sem carregar e com a bateria nesse nível, o aviso abre por cima de qualquer tela; repete a cada 5% a menos e fecha ao começar a carregar.">
+                {num("display.lowBatteryPercent", "Avisar quando a bateria estiver fraca", "%", { max: 50, never: true, value: d.lowBatteryPercent ?? 15 })}
+              </span>
               <label className="cfg-field">
-                Mensagem do aviso
+                Mensagem de aviso
                 <input value={d.lowBatteryMessage ?? ""} maxLength={200} onChange={(e) => set("display.lowBatteryMessage", e.target.value)} />
               </label>
-              <span className="muted small cfg-hint">
-                Sem carregar e com a bateria nesse nível, o aviso abre por cima de qualquer tela; repete a cada 5% a menos e fecha ao começar a carregar.
-              </span>
             </section>
           </div>
         </div>
@@ -574,10 +598,29 @@ export function ConfigEditor({
 
       {tab === "JSON" && (
         <section className="cfg-card">
-          <h3>JSON</h3>
-          <span className="muted small cfg-sub">Reúne todas as abas, no formato do arquivo exportado no aparelho. Edite e use &quot;Aplicar ao formulário&quot;; depois salve.</span>
-          <textarea className="mono" style={{ minHeight: 360 }} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} aria-label="Configuração em JSON" />
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <h3>Configuração completa</h3>
+          <span className="muted small cfg-sub">Todas as abas em um só JSON. Editar aqui atualiza o formulário, e o contrário também.</span>
+          {/* canvas "Perfil-json": editor com números de linha que cresce com o conteúdo; cada edição válida vai para o formulário */}
+          <div className="json-editor">
+            <span className="json-lines" aria-hidden>
+              {jsonText.split("\n").map((_, i) => (
+                <span key={i}>{i + 1}</span>
+              ))}
+            </span>
+            <textarea
+              className="mono"
+              rows={Math.max(8, jsonText.split("\n").length)}
+              value={jsonText}
+              onChange={(e) => {
+                setJsonText(e.target.value);
+                applyJson(e.target.value, true);
+              }}
+              spellCheck={false}
+              wrap="off"
+              aria-label="Configuração em JSON"
+            />
+          </div>
+          <div className="json-foot">
             {liveJson ? (
               <span className="state bad">
                 <CircleX size={16} strokeWidth={2} aria-hidden /> JSON inválido: {liveJson}
@@ -587,9 +630,22 @@ export function ConfigEditor({
                 <CircleCheck size={16} strokeWidth={2} aria-hidden /> JSON válido
               </span>
             )}
-            <button type="button" onClick={applyJson} disabled={!!liveJson}>
-              Aplicar ao formulário
-            </button>
+            <span className="json-actions">
+              <button
+                type="button"
+                disabled={!!liveJson}
+                onClick={() => {
+                  try {
+                    setJsonText(JSON.stringify(JSON.parse(jsonText), null, 2));
+                  } catch {}
+                }}
+              >
+                <Braces size={16} strokeWidth={1.75} aria-hidden /> Formatar
+              </button>
+              <button type="button" onClick={() => setJsonText(jsonFromForm())}>
+                <RefreshCw size={16} strokeWidth={1.75} aria-hidden /> Refazer do formulário
+              </button>
+            </span>
           </div>
           {jsonError && <div className="alert error">JSON inválido: {jsonError}</div>}
         </section>
