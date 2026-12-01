@@ -3,28 +3,29 @@
 import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { FilterSheet } from "@/components/FilterSheet";
+import { PageHeader } from "@/components/PageHeader";
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
-import { CircleCheck, Search } from "lucide-react";
+import { CircleCheck, Info, Search, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/client";
 import { bulkAssignProfile, sendCommand } from "@/lib/actions";
 import type { DeviceSummary, Profile } from "@/lib/api";
-import { ago, configStatusLabel, kioskModeLabel, networkLabel, uptime } from "@/lib/format";
-
-/** Bateria com a % dentro, preenchida até o nível e na cor da faixa. Offline não mostra (o dado é velho). */
-function Battery({ b, online }: { b: DeviceSummary["battery"]; online: boolean }) {
-  if (!online || !b || b.level === null || b.level === undefined) return <span className="muted">—</span>;
-  const tone = b.level <= 15 && !b.charging ? "bad" : b.level <= 30 && !b.charging ? "warn" : "good";
-  const label = `${b.level}%${b.charging ? ", carregando" : b.level <= 15 ? ", bateria baixa" : ""}`;
-  return (
-    <span className={`batt ${tone}`} title={`Bateria ${label}`} role="img" aria-label={`Bateria ${label}`}>
-      <span className="batt-fill" style={{ width: `${Math.max(0, Math.min(100, b.level))}%` }} aria-hidden />
-      <span className="batt-n" aria-hidden>
-        {b.level}%
-      </span>
-    </span>
-  );
-}
+import { ago, configStatusLabel, networkLabel } from "@/lib/format";
+import {
+  AppVersion,
+  BATTERY_LEVELS,
+  BatteryGlyph,
+  BatteryLevel,
+  KioskMode,
+  WIFI_LEVELS,
+  WifiGlyph,
+  WifiLevel,
+  WifiOff,
+  batteryLevel,
+  batteryText,
+  wifiLevel,
+  wifiText,
+} from "@/components/StatusIcons";
 
 function BulkCommand({ ids, repo }: { ids: string[]; repo: { packageName: string; label: string }[] }) {
   const ask = useConfirm();
@@ -73,53 +74,128 @@ function BulkCommand({ ids, repo }: { ids: string[]; repo: { packageName: string
   );
 }
 
-function msSince(iso: string | null) {
-  return iso ? Math.max(0, Date.now() - new Date(iso).getTime()) : 0;
-}
-
 const modelOf = (d: DeviceSummary) => [d.manufacturer, d.model].filter(Boolean).join(" ") || "sem modelo";
+const netOf = (d: DeviceSummary) => (d.network ? (d.network.type === "wifi" ? d.network.ssid ?? "(rede oculta)" : networkLabel[d.network.type] ?? d.network.type) : "sem rede");
+const rssiOf = (d: DeviceSummary) => (d.network?.type === "wifi" ? d.network.rssi : null);
+const kioskOn = (d: DeviceSummary) => !!(d.kioskEnabled && d.kioskActive !== false);
 
-/** Texto em que a busca procura: série, modelo, MAC, IP e rede (e o nome). */
+/** Busca: serial, usuário, perfil (e nome, modelo, rede, IP e MAC). */
 function haystack(d: DeviceSummary) {
   const n = d.network;
-  return [d.name, d.serial, modelOf(d), n?.mac, n?.ip, d.lastIp, n?.ssid, n ? networkLabel[n.type] ?? n.type : null]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  return [d.name, d.serial, d.loggedUser, d.profileName, modelOf(d), n?.mac, n?.ip, d.lastIp, n?.ssid].filter(Boolean).join(" ").toLowerCase();
 }
 
-type Group = "status" | "user" | "profile" | "model";
-type Filters = { q: string } & Record<Group, string[]>;
-const DEFAULTS: Filters = { q: "", status: ["online"], user: [], profile: [], model: [] };
+type Status = "online" | "offline" | "kiosk";
+type Filters = { q: string; status: Status[]; wifi: number[]; battery: number[]; user: string; profile: string; model: string; net: string; version: string };
+const DEFAULTS: Filters = { q: "", status: ["online"], wifi: [], battery: [], user: "", profile: "", model: "", net: "", version: "" };
 const NONE = "__none__";
 /** toque longo que seleciona um aparelho no celular */
 const LONG_PRESS_MS = 450;
 
-function keyOf(g: Group, d: DeviceSummary): string {
-  if (g === "status") return d.online ? "online" : "offline";
-  if (g === "user") return d.loggedUser ?? NONE;
-  if (g === "profile") return d.profileId ?? NONE;
-  return modelOf(d);
+function passes(d: DeviceSummary, f: Filters, q: string) {
+  const conn = f.status.filter((s) => s !== "kiosk");
+  if (conn.length && !conn.includes(d.online ? "online" : "offline")) return false;
+  if (f.status.includes("kiosk") && !kioskOn(d)) return false;
+  if (f.wifi.length) {
+    const r = rssiOf(d);
+    if (r == null || !d.online || !f.wifi.includes(wifiLevel(r))) return false;
+  }
+  if (f.battery.length) {
+    const b = d.battery?.level;
+    if (b == null || !f.battery.includes(batteryLevel(b))) return false;
+  }
+  if (f.user && (d.loggedUser ?? NONE) !== f.user) return false;
+  if (f.profile && (d.profileId ?? NONE) !== f.profile) return false;
+  if (f.model && modelOf(d) !== f.model) return false;
+  if (f.net && netOf(d) !== f.net) return false;
+  if (f.version && (d.appVersion ?? NONE) !== f.version) return false;
+  return !q || haystack(d).includes(q);
 }
 
-/** Grupo de checkboxes; nada marcado = todos. Cada opção mostra quantos aparelhos tem. */
-function CheckGroup({ title, options, value, onChange }: { title: string; options: { key: string; label: string; count: number }[]; value: string[]; onChange: (v: string[]) => void }) {
-  if (options.length === 0) return null;
+/** Lista de opções de um <select> de filtro a partir dos aparelhos, com contagem e "sem ..." no fim. */
+function options(devices: DeviceSummary[], key: (d: DeviceSummary) => string | null, label: (k: string) => string, none: string) {
+  const m = new Map<string, number>();
+  devices.forEach((d) => {
+    const k = key(d) ?? NONE;
+    m.set(k, (m.get(k) ?? 0) + 1);
+  });
+  const named = [...m].filter(([k]) => k !== NONE).map(([k, n]) => ({ key: k, label: label(k), count: n }));
+  named.sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { numeric: true }));
+  return m.has(NONE) ? [...named, { key: NONE, label: none, count: m.get(NONE)! }] : named;
+}
+
+function SelectFilter({ title, all, value, opts, onChange }: { title: string; all: string; value: string; opts: { key: string; label: string; count: number }[]; onChange: (v: string) => void }) {
+  if (opts.length === 0) return null;
   return (
-    <fieldset className="dev-group">
-      <legend className="section-label">{title}</legend>
-      {options.map((o) => (
-        <label key={o.key} className="check-label dev-check">
-          <input
-            type="checkbox"
-            checked={value.includes(o.key)}
-            onChange={(e) => onChange(e.target.checked ? [...value, o.key] : value.filter((v) => v !== o.key))}
-          />
-          <span className="dev-check-label">{o.label}</span>
-          <span className="muted small">{o.count}</span>
-        </label>
-      ))}
-    </fieldset>
+    <label className="filter-field">
+      <span className="section-label">{title}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{all}</option>
+        {opts.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label} ({o.count})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Legenda dos ícones: popover ao passar o mouse ou focar o (i) ao lado do título; no toque, abre e fecha ao tocar. */
+function IconLegend() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={`legend${open ? " open" : ""}`} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="legend-btn" aria-label="Legenda dos ícones" aria-expanded={open} aria-controls="legend-pop" onClick={() => setOpen((o) => !o)}>
+        <Info size={18} strokeWidth={1.75} aria-hidden />
+      </button>
+      <div id="legend-pop" className="legend-pop" role="dialog" aria-label="Legenda dos ícones">
+        <div className="legend-head">
+          <strong>Legenda</strong>
+          <button type="button" className="legend-close" aria-label="Fechar legenda" onClick={() => setOpen(false)}>
+            <X size={18} strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+        <p className="section-label">Sinal do Wi-Fi</p>
+        <ul>
+          {WIFI_LEVELS.map((l, i) => (
+            <li key={l.id}>
+              <WifiGlyph level={i} />
+              <span>{l.label}</span>
+              <span className="mono muted">{l.range}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="section-label">Bateria</p>
+        <ul>
+          {BATTERY_LEVELS.map((l, i) => (
+            <li key={l.id}>
+              <BatteryGlyph level={i} />
+              <span>{l.label}</span>
+              <span className="muted">{l.range}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="section-label">Outros</p>
+        <ul>
+          <li>
+            <WifiOff />
+            <span>Offline</span>
+            <span className="muted">sem contato com o painel</span>
+          </li>
+          <li>
+            <KioskMode />
+            <span>Em modo kiosk</span>
+            <span className="muted">aparelho travado no kiosk</span>
+          </li>
+          <li>
+            <span className="legend-ver mono app-outdated">0.4.3</span>
+            <span>Versão desatualizada</span>
+            <span className="muted">app atrás da versão atual</span>
+          </li>
+        </ul>
+      </div>
+    </span>
   );
 }
 
@@ -127,50 +203,46 @@ export function DevicesTable({
   devices,
   profiles,
   repo,
+  current,
 }: {
   devices: DeviceSummary[];
   profiles: Pick<Profile, "id" | "name">[];
   repo: { packageName: string; label: string }[];
+  /** versão atual do app do kiosk e o código de cada versão vista nos aparelhos (para a versão desatualizada em âmbar) */
+  current: { versionName: string; versionCode: number; codes: Record<string, number> } | null;
 }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch }));
+  const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [state, action, pending] = useActionState(bulkAssignProfile, undefined);
   useActionToast(state);
 
-  const groups = useMemo(() => {
-    const count = (g: Group) => {
-      const m = new Map<string, number>();
-      devices.forEach((d) => m.set(keyOf(g, d), (m.get(keyOf(g, d)) ?? 0) + 1));
-      return m;
-    };
-    const byName = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, "pt-BR");
-    const st = count("status");
-    const us = count("user");
-    const pr = count("profile");
-    const mo = count("model");
+  const outdated = (d: DeviceSummary) => {
+    if (!current || !d.appVersion) return false;
+    const code = current.codes[d.appVersion];
+    return code !== undefined ? code < current.versionCode : false;
+  };
+
+  const opts = useMemo(() => {
     const profileName = new Map(profiles.map((p) => [p.id, p.name]));
     return {
-      status: [
-        { key: "online", label: "Online", count: st.get("online") ?? 0 },
-        { key: "offline", label: "Offline", count: st.get("offline") ?? 0 },
-      ],
-      user: [
-        ...[...us].filter(([k]) => k !== NONE).map(([k, n]) => ({ key: k, label: k, count: n })).sort(byName),
-        ...(us.has(NONE) ? [{ key: NONE, label: "Sem usuário", count: us.get(NONE)! }] : []),
-      ],
-      profile: [
-        ...[...pr].filter(([k]) => k !== NONE).map(([k, n]) => ({ key: k, label: profileName.get(k) ?? "perfil removido", count: n })).sort(byName),
-        ...(pr.has(NONE) ? [{ key: NONE, label: "Sem perfil", count: pr.get(NONE)! }] : []),
-      ],
-      model: [...mo].map(([k, n]) => ({ key: k, label: k, count: n })).sort(byName),
+      counts: {
+        online: devices.filter((d) => d.online).length,
+        offline: devices.filter((d) => !d.online).length,
+        kiosk: devices.filter(kioskOn).length,
+      },
+      user: options(devices, (d) => d.loggedUser, (k) => k, "Sem usuário"),
+      profile: options(devices, (d) => d.profileId, (k) => profileName.get(k) ?? "perfil removido", "Sem perfil"),
+      model: options(devices, modelOf, (k) => k, "sem modelo"),
+      net: options(devices, netOf, (k) => k, "sem rede"),
+      version: options(devices, (d) => d.appVersion, (k) => k, "sem versão"),
     };
   }, [devices, profiles]);
 
   const list = useMemo(() => {
     const q = f.q.trim().toLowerCase();
-    const pass = (g: Group, d: DeviceSummary) => f[g].length === 0 || f[g].includes(keyOf(g, d));
-    return devices.filter((d) => pass("status", d) && pass("user", d) && pass("profile", d) && pass("model", d) && (!q || haystack(d).includes(q)));
+    return devices.filter((d) => passes(d, f, q));
   }, [devices, f]);
 
   const changed = JSON.stringify(f) !== JSON.stringify(DEFAULTS);
@@ -184,10 +256,8 @@ export function DevicesTable({
     });
 
   /*
-    Celular e tablet (abaixo de 768 px): sem caixa de seleção à vista. Tocar e segurar uma linha seleciona (ícone de
-    seleção no lugar do ponto de status, linha destacada); com algo selecionado, um toque simples marca/desmarca e
-    não abre o aparelho. A caixa continua no HTML (oculta só na tela) para leitor de tela e teclado.
-    No desktop: caixas como sempre.
+    Celular (abaixo de 768 px): sem caixa de seleção à vista. Tocar e segurar um card seleciona; com algo
+    selecionado, um toque simples marca/desmarca e não abre o aparelho. No desktop: caixas na primeira coluna.
   */
   const narrow = useMediaQuery("(max-width: 767.98px)");
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
@@ -215,7 +285,6 @@ export function DevicesTable({
               }, LONG_PRESS_MS),
             };
           },
-          // arrastar (rolar a lista) cancela
           onPointerMove: (e: React.PointerEvent) => {
             const p = press.current;
             if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) cancelPress();
@@ -223,11 +292,9 @@ export function DevicesTable({
           onPointerUp: cancelPress,
           onPointerCancel: cancelPress,
           onPointerLeave: cancelPress,
-          // sem o menu de contexto/prévia do link no toque longo
           onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
           onClickCapture: (e: React.MouseEvent) => {
             if (longPressed.current) {
-              // o clique que vem depois do toque longo não abre o aparelho
               longPressed.current = false;
               e.preventDefault();
               e.stopPropagation();
@@ -240,209 +307,282 @@ export function DevicesTable({
         }
       : {};
 
-  // os mesmos filtros (mesmo estado) na coluna do desktop e na folha de baixo do celular
+  const statusOpts: { key: Status; label: string; count: number }[] = [
+    { key: "online", label: "Online", count: opts.counts.online },
+    { key: "offline", label: "Offline", count: opts.counts.offline },
+    { key: "kiosk", label: "Em modo kiosk", count: opts.counts.kiosk },
+  ];
+
+  // os mesmos filtros (mesmo estado) no painel lateral do desktop e na folha de baixo do celular
   const filters = (
     <>
-      <label className="dev-search">
-        <Search size={16} strokeWidth={1.75} aria-hidden />
-        <input type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Buscar" title="Série, modelo, MAC, IP ou rede" aria-label="Buscar por série, modelo, MAC, IP ou rede" />
-      </label>
-      <CheckGroup title="Status" options={groups.status} value={f.status} onChange={(v) => set({ status: v })} />
-      <CheckGroup title="Usuário no SSW" options={groups.user} value={f.user} onChange={(v) => set({ user: v })} />
-      <CheckGroup title="Perfil" options={groups.profile} value={f.profile} onChange={(v) => set({ profile: v })} />
-      <CheckGroup title="Modelo" options={groups.model} value={f.model} onChange={(v) => set({ model: v })} />
-      <div className="row small" style={{ gap: 8 }}>
-        <span className="muted">
-          {list.length} de {devices.length}
+      <label className="filter-field">
+        <span className="section-label">Busca</span>
+        <span className="dev-search">
+          <Search size={16} strokeWidth={1.75} aria-hidden />
+          <input type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Serial, usuário ou perfil" />
         </span>
-        {changed && (
-          <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
-            limpar filtros
-          </button>
-        )}
-      </div>
+      </label>
+      <fieldset className="filter-group">
+        <legend className="section-label">Status</legend>
+        {statusOpts.map((o) => (
+          <label key={o.key} className="check-label dev-check">
+            <input type="checkbox" checked={f.status.includes(o.key)} onChange={() => set({ status: toggleIn(f.status, o.key) })} />
+            <span className="dev-check-label">{o.label}</span>
+            <span className="muted small mono">{o.count}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="filter-group">
+        <legend className="section-label">Sinal do Wi-Fi</legend>
+        <div className="icon-toggles">
+          {WIFI_LEVELS.map((l, i) => (
+            <button key={l.id} type="button" className="icon-toggle" aria-pressed={f.wifi.includes(i)} title={`${l.label} (${l.range})`} onClick={() => set({ wifi: toggleIn(f.wifi, i) })}>
+              <WifiGlyph level={i} size={20} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="filter-group">
+        <legend className="section-label">Bateria</legend>
+        <div className="icon-toggles">
+          {BATTERY_LEVELS.map((l, i) => (
+            <button key={l.id} type="button" className="icon-toggle" aria-pressed={f.battery.includes(i)} title={`${l.label} (${l.range})`} onClick={() => set({ battery: toggleIn(f.battery, i) })}>
+              <BatteryGlyph level={i} size={20} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <SelectFilter title="Colaborador" all="Todos" value={f.user} opts={opts.user} onChange={(v) => set({ user: v })} />
+      <SelectFilter title="Perfil" all="Todos" value={f.profile} opts={opts.profile} onChange={(v) => set({ profile: v })} />
+      <SelectFilter title="Modelo" all="Todos" value={f.model} opts={opts.model} onChange={(v) => set({ model: v })} />
+      <SelectFilter title="Rede" all="Todas" value={f.net} opts={opts.net} onChange={(v) => set({ net: v })} />
+      <SelectFilter title="Versão do app" all="Todas" value={f.version} opts={opts.version} onChange={(v) => set({ version: v })} />
     </>
   );
-  const activeFilters = f.status.length + f.user.length + f.profile.length + f.model.length + (f.q.trim() ? 1 : 0);
+  const activeFilters =
+    f.status.length + f.wifi.length + f.battery.length + [f.user, f.profile, f.model, f.net, f.version].filter(Boolean).length + (f.q.trim() ? 1 : 0);
+
+  // atalhos do celular (chips): Todos, Online, Offline, Em modo kiosk
+  const chip = (key: Status | "all", label: string) => {
+    const on = key === "all" ? f.status.length === 0 : f.status.length === 1 && f.status[0] === key;
+    return (
+      <button key={key} type="button" className="chip" aria-pressed={on} onClick={() => set({ status: key === "all" ? [] : [key] })}>
+        {label}
+      </button>
+    );
+  };
+
+  const connection = (d: DeviceSummary) => {
+    if (!d.online) return <span className="conn bad"><WifiOff /> <span>Offline</span></span>;
+    const r = rssiOf(d);
+    if (r != null) return <span className="conn"><WifiLevel dbm={r} /> <span className="mono small">{String(r).replace("-", "−")} dBm</span></span>;
+    return <span className="conn muted">{d.network ? networkLabel[d.network.type] ?? d.network.type : "—"}</span>;
+  };
 
   return (
-    <div className="dev-layout">
-      <aside className="dev-filters" aria-label="Filtros">
-        {filters}
-      </aside>
-      <FilterSheet id="dev-filtros" count={activeFilters}>
-        <div className="dev-filters-sheet">{filters}</div>
-      </FilterSheet>
+    <>
+      <PageHeader
+        title="Aparelhos"
+        aside={
+          <>
+            <IconLegend />
+            <span className="mono-count" aria-live="polite">
+              {list.length} de {devices.length}
+            </span>
+          </>
+        }
+        actions={
+          <Link href="/enroll" className="button primary">
+            Cadastrar aparelho
+          </Link>
+        }
+      />
+      <div className="chips" role="group" aria-label="Status">
+        {chip("all", "Todos")}
+        {chip("online", "Online")}
+        {chip("offline", "Offline")}
+        {chip("kiosk", "Em modo kiosk")}
+      </div>
 
-      <div className="stack dev-main">
-      {selected.size > 0 && (
-        <div className="card stack" style={{ padding: "10px 14px", gap: 10 }}>
-          <form action={action} className="row">
-            {[...selected].map((id) => (
-              <input key={id} type="hidden" name="deviceId" value={id} />
-            ))}
-            <strong>{selected.size} selecionado(s)</strong>
-            <select name="profileId" required defaultValue="" style={{ width: "auto", minWidth: "min(100%, 220px)", maxWidth: "100%" }}>
-              <option value="" disabled>
-                Aplicar perfil…
-              </option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-              <option value="__none__">— Sem perfil (configuração local)</option>
-            </select>
-            <button className="primary" disabled={pending}>
-              Aplicar
-            </button>
-            {narrow && !all && (
-              <button type="button" className="link-button" onClick={() => setSelected(new Set(list.map((d) => d.id)))}>
-                selecionar todos ({list.length})
+      <div className="dev-layout">
+        <aside className="dev-filters" aria-label="Filtros">
+          <div className="dev-filters-head">
+            <h2>Filtros</h2>
+            {changed && (
+              <button type="button" className="link-button strong" onClick={() => setF(DEFAULTS)}>
+                Limpar
               </button>
             )}
-            <button type="button" className="link-button" onClick={() => setSelected(new Set())}>
-              limpar seleção
-            </button>
-            {state?.error && <span className="alert error">{state.error}</span>}
-          </form>
-          <BulkCommand ids={[...selected]} repo={repo} />
-        </div>
-      )}
+          </div>
+          {filters}
+        </aside>
+        <FilterSheet id="dev-filtros" count={activeFilters}>
+          <div className="dev-filters-sheet">
+            {filters}
+            {changed && (
+              <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        </FilterSheet>
 
-      {list.length === 0 ? (
-        <div className="card muted">
-          Nenhum aparelho com esses filtros.{" "}
-          <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
-            limpar filtros
-          </button>
-        </div>
-      ) : (
-        <div className="card list-card">
-          {narrow && selected.size === 0 && <p className="dev-select-hint muted small">Toque e segure um aparelho para selecionar.</p>}
-          <div className="list-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th className="sel-col" style={{ width: 32 }}>
-                    <label className="check-hit">
-                      <input
-                        type="checkbox"
-                        aria-label="Selecionar todos os exibidos"
-                        checked={all}
-                        onChange={() => setSelected(all ? new Set() : new Set(list.map((d) => d.id)))}
-                      />
-                    </label>
-                  </th>
-                  <th>Aparelho</th>
-                  <th className="hide-sm">Usuário</th>
-                  <th className="hide-sm">Bateria</th>
-                  <th className="hide-sm">Rede</th>
-                  <th className="hide-sm">Ligado há</th>
-                  <th className="hide-sm">Kiosk / perfil</th>
-                  <th className="hide-sm">App</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((d) => {
-                  const [, label, hint] = configStatusLabel[d.configStatus];
-                  const mode = d.kioskEnabled ? kioskModeLabel[d.kioskMode ?? ""] ?? d.kioskMode : d.kioskEnabled === false ? "Kiosk desligado" : "—";
-                  return (
-                    <tr key={d.id} className={narrow && selected.has(d.id) ? "selected" : undefined} {...rowPress(d.id)}>
-                      <td className="sel-col">
+        <div className="stack dev-main">
+          {selected.size > 0 && (
+            <div className="card stack bulk-bar">
+              <form action={action} className="row">
+                {[...selected].map((id) => (
+                  <input key={id} type="hidden" name="deviceId" value={id} />
+                ))}
+                <strong>{selected.size} selecionado(s)</strong>
+                <select name="profileId" required defaultValue="" style={{ width: "auto", minWidth: "min(100%, 220px)", maxWidth: "100%" }}>
+                  <option value="" disabled>
+                    Aplicar perfil…
+                  </option>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                  <option value="__none__">— Sem perfil (configuração local)</option>
+                </select>
+                <button className="primary" disabled={pending}>
+                  Aplicar
+                </button>
+                {narrow && !all && (
+                  <button type="button" className="link-button" onClick={() => setSelected(new Set(list.map((d) => d.id)))}>
+                    selecionar todos ({list.length})
+                  </button>
+                )}
+                <button type="button" className="link-button" onClick={() => setSelected(new Set())}>
+                  limpar seleção
+                </button>
+                {state?.error && <span className="alert error">{state.error}</span>}
+              </form>
+              <BulkCommand ids={[...selected]} repo={repo} />
+            </div>
+          )}
+
+          {list.length === 0 ? (
+            <div className="card muted">
+              Nenhum aparelho com esses filtros.{" "}
+              <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
+                limpar filtros
+              </button>
+            </div>
+          ) : (
+            <div className="card list-card">
+              {/* desktop: tabela com o cabeçalho de borda a borda */}
+              <div className="list-scroll dev-table-wrap">
+                <table className="dev-table">
+                  <thead>
+                    <tr>
+                      <th className="sel-col">
                         <label className="check-hit">
-                          <input type="checkbox" aria-label={`Selecionar ${d.name}`} checked={selected.has(d.id)} onChange={() => toggle(d.id)} />
+                          <input type="checkbox" aria-label="Selecionar todos os exibidos" checked={all} onChange={() => setSelected(all ? new Set() : new Set(list.map((d) => d.id)))} />
                         </label>
-                      </td>
-                      <td>
-                        {/* celular: informações à esquerda, bateria à direita no meio da linha */}
-                        <div className="dev-cell">
-                          <div className="dev-cell-main">
-                            <span className="dev-name">
-                              {narrow && selected.has(d.id) ? (
-                                <CircleCheck size={16} strokeWidth={2.25} className="sel-icon" role="img" aria-label="selecionado" />
-                              ) : (
-                                <span
-                                  className={`dot ${d.online ? "good" : "off"}`}
-                                  role="img"
-                                  aria-label={d.online ? "online" : "offline"}
-                                  title={`${d.online ? "online" : "offline"} · último contato ${ago(d.lastSeenAt)}`}
-                                />
-                              )}
-                              <Link href={`/devices/${d.id}`}>
-                                <strong>{d.name}</strong>
-                              </Link>
-                            </span>
-                            <div className="muted small">
-                              {modelOf(d)} · {d.serial ?? "sem serial"}
-                            </div>
-                            {/* em tela de toque não há hover: o que o title do ponto mostra vira texto */}
-                            <div className="touch-only muted small" suppressHydrationWarning>
-                              {d.online ? "online" : "offline"} · último contato {ago(d.lastSeenAt)}
-                            </div>
-                            {d.loggedUser && <div className="show-sm mono small">{d.loggedUser}</div>}
-                          </div>
-                          <div className="show-sm dev-cell-batt">
-                            <Battery b={d.battery} online={d.online} />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="hide-sm">{d.loggedUser ? <span className="mono">{d.loggedUser}</span> : <span className="muted small">—</span>}</td>
-                      <td className="hide-sm">
-                        <Battery b={d.battery} online={d.online} />
-                      </td>
-                      <td className="hide-sm">
-                        {d.network ? (
-                          <>
-                            {d.network.type === "wifi" ? <span className="mono">{d.network.ssid ?? "(rede oculta)"}</span> : networkLabel[d.network.type] ?? d.network.type}
-                            <div className="muted small mono">
-                              {d.network.ip ?? ""}
-                              {d.network.type === "wifi" && d.network.rssi !== null ? ` · ${d.network.rssi} dBm` : ""}
-                            </div>
-                            {d.network.mac && <div className="muted small mono">{d.network.mac}</div>}
-                          </>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                      <td className="hide-sm">
-                        {d.uptimeMs === null ? (
-                          <span className="muted">—</span>
-                        ) : (
-                          <>
-                            <span className="mono" suppressHydrationWarning>
-                              {uptime(d.uptimeMs + (d.online ? msSince(d.infoUpdatedAt) : 0))}
-                            </span>
-                            {!d.online && <div className="muted small">no último contato</div>}
-                          </>
-                        )}
-                      </td>
-                      <td className="hide-sm">
-                        <span className="dev-kiosk">
-                          {mode} <span className="muted">/</span> {d.profileName ?? <span className="muted">sem perfil</span>}
-                        </span>
-                        {d.configStatus === "error" && (
-                          <div>
-                            <span className="badge danger" title={hint}>
-                              <span className="dot" /> {label}
-                            </span>
-                            {hint && <div className="touch-only muted small">{hint}</div>}
-                          </div>
-                        )}
-                      </td>
-                      <td className="hide-sm">
-                        {d.appVersion ?? "—"}
-                        <div className="muted small">Android {d.androidVersion ?? "?"}</div>
-                      </td>
+                      </th>
+                      <th>Aparelho</th>
+                      <th>Usuário</th>
+                      <th>Perfil</th>
+                      <th className="c">Conexão</th>
+                      <th className="c">Bateria</th>
+                      <th className="c">Kiosk</th>
+                      <th className="c">App</th>
+                      <th>Última comunicação</th>
                     </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((d) => {
+                      const [, cfgLabel, cfgHint] = configStatusLabel[d.configStatus];
+                      return (
+                        <tr key={d.id}>
+                          <td className="sel-col">
+                            <label className="check-hit">
+                              <input type="checkbox" aria-label={`Selecionar ${d.name}`} checked={selected.has(d.id)} onChange={() => toggle(d.id)} />
+                            </label>
+                          </td>
+                          <td>
+                            <Link href={`/devices/${d.id}`} className="mono dev-link" title={[d.serial && d.serial !== d.name ? `Serial ${d.serial}` : null, modelOf(d)].filter(Boolean).join(" · ")}>
+                              {d.name}
+                            </Link>
+                          </td>
+                          <td>{d.loggedUser ?? <span className="muted">—</span>}</td>
+                          <td>
+                            {d.profileName ?? <span className="muted">sem perfil</span>}
+                            {d.configStatus === "error" && (
+                              <span className="cfg-error" title={cfgHint}>
+                                {cfgLabel}
+                              </span>
+                            )}
+                          </td>
+                          <td className="c">{connection(d)}</td>
+                          <td className="c">
+                            {d.battery?.level != null ? (
+                              <span className="conn">
+                                <BatteryLevel pct={d.battery.level} charging={d.battery.charging} /> <span className="mono small">{d.battery.level}%</span>
+                              </span>
+                            ) : (
+                              <span className="conn"><BatteryLevel pct={null} /> <span className="muted">—</span></span>
+                            )}
+                          </td>
+                          <td className="c">{kioskOn(d) ? <KioskMode /> : <span className="muted" aria-label="Fora do modo kiosk">—</span>}</td>
+                          <td className="c">
+                            <AppVersion version={d.appVersion} current={current?.versionName} outdated={outdated(d)} />
+                          </td>
+                          <td suppressHydrationWarning>{ago(d.lastSeenAt)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* celular: um card por aparelho */}
+              <ul className="dev-cards">
+                {list.map((d) => {
+                  const sel = selected.has(d.id);
+                  const notes = [
+                    !d.online ? `Offline ${ago(d.lastSeenAt)}` : null,
+                    d.online ? wifiText(rssiOf(d)) : null,
+                    batteryText(d.battery?.level),
+                    outdated(d) ? "App desatualizado" : null,
+                  ].filter(Boolean);
+                  return (
+                    <li key={d.id} className={`dev-card${sel ? " selected" : ""}`} {...rowPress(d.id)}>
+                      <div className="dev-card-top">
+                        <Link href={`/devices/${d.id}`} className="mono dev-link dev-card-link">
+                          {sel && <CircleCheck size={16} strokeWidth={2.25} className="sel-icon" role="img" aria-label="selecionado" />}
+                          {d.name}
+                        </Link>
+                        <span className="dev-card-icons">
+                          {d.online ? rssiOf(d) != null ? <WifiLevel dbm={rssiOf(d)!} /> : null : <WifiOff />}
+                          {kioskOn(d) && <KioskMode />}
+                        </span>
+                      </div>
+                      <div className="dev-card-line">
+                        <span className="muted">{d.profileName ?? "sem perfil"}{d.loggedUser ? ` · ${d.loggedUser}` : ""}</span>
+                        <span className="dev-card-batt" suppressHydrationWarning>
+                          <BatteryLevel pct={d.battery?.level ?? null} size={18} />
+                          <span className="mono">{d.battery?.level != null ? `${d.battery.level}%` : "—"}</span>
+                          <span className="muted">· {ago(d.lastSeenAt)}</span>
+                        </span>
+                      </div>
+                      {notes.length > 0 && (
+                        <p className="dev-card-notes" suppressHydrationWarning>
+                          {notes.join(" · ")}
+                        </p>
+                      )}
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </ul>
+              {narrow && selected.size === 0 && <p className="dev-select-hint muted small">Toque e segure um aparelho para selecionar.</p>}
+            </div>
+          )}
         </div>
-      )}
       </div>
-    </div>
+    </>
   );
 }
