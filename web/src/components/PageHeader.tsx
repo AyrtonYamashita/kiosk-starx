@@ -14,6 +14,7 @@ export function PageHeader({
   actions,
   sub,
   back,
+  themeFirst,
 }: {
   title: ReactNode;
   /** ao lado do título: contador, legenda, estado */
@@ -24,9 +25,11 @@ export function PageHeader({
   sub?: ReactNode;
   /** link de voltar acima do título */
   back?: ReactNode;
+  /** alternador de tema antes da ação principal (Aparelhos), em vez de no fim */
+  themeFirst?: boolean;
 }) {
   return (
-    <header className="page-head">
+    <header className={`page-head${themeFirst ? " theme-first" : ""}`}>
       <div className="page-head-main">
         {back && <div className="page-head-back">{back}</div>}
         <div className="page-head-title">

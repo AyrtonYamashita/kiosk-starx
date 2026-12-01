@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { api, type OpsHistory } from "@/lib/api";
 import { FilterSheet } from "@/components/FilterSheet";
-import { dateTime, dayTime } from "@/lib/format";
-import { endLabel, fmtDuration, fmtMoney, fmtQty, localDay } from "@/lib/opsFormat";
+import { dayTime, TZ } from "@/lib/format";
+
+const dayOnly = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" });
+import { endLabel, fmtDuration, fmtMoney, fmtQty, fmtTime } from "@/lib/opsFormat";
+import { PeriodSelect } from "@/components/PeriodSelect";
 import { PageHeader } from "@/components/PageHeader";
 import { FilterPanel } from "@/components/FilterPanel";
 import { ArrowRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
@@ -28,37 +31,26 @@ function qs(s: Search) {
 }
 
 /** Situação com ícone e texto (a forma muda com o estado, não só a cor). */
-function Status({ o }: { o: OpsHistory["operations"][number] }) {
-  if (!o.endedAt)
-    return (
-      <span className="state info">
-        <CirclePlay size={18} strokeWidth={1.75} aria-hidden /> Em andamento
-      </span>
-    );
-  const label = endLabel(o.endReason, o.endDetail);
-  if (o.endReason === "concluded" && o.readQty >= o.totalQty)
-    return (
-      <span className="state good">
-        <CircleCheck size={18} strokeWidth={1.75} aria-hidden /> {label}
-      </span>
-    );
-  if (o.endReason === "concluded")
-    return (
-      <span className="state warn">
-        <TriangleAlert size={18} strokeWidth={1.75} /> Com divergência
-      </span>
-    );
-  if (o.endReason === "signal_lost" || o.endReason === "left")
-    return (
-      <span className="state warn">
-        <TriangleAlert size={18} strokeWidth={1.75} /> {label}
-      </span>
-    );
-  return (
-    <span className="state bad">
-      <CircleX size={18} strokeWidth={1.75} aria-hidden /> {label}
+function Status({ o, iconOnly }: { o: OpsHistory["operations"][number]; iconOnly?: boolean }) {
+  const s = StatusParts(o);
+  return iconOnly ? (
+    <span className={`state ${s.tone}`} role="img" aria-label={s.label} title={s.label}>
+      {s.icon}
+    </span>
+  ) : (
+    <span className={`state ${s.tone}`}>
+      {s.icon} {s.label}
     </span>
   );
+}
+
+function StatusParts(o: OpsHistory["operations"][number]): { tone: string; label: string; icon: React.ReactNode } {
+  if (!o.endedAt) return { tone: "info", label: "Em andamento", icon: <CirclePlay size={18} strokeWidth={1.75} aria-hidden /> };
+  const label = endLabel(o.endReason, o.endDetail);
+  if (o.endReason === "concluded" && o.readQty >= o.totalQty) return { tone: "good", label, icon: <CircleCheck size={18} strokeWidth={1.75} aria-hidden /> };
+  if (o.endReason === "concluded") return { tone: "warn", label: "Com divergência", icon: <TriangleAlert size={18} strokeWidth={1.75} /> };
+  if (o.endReason === "signal_lost" || o.endReason === "left") return { tone: "warn", label, icon: <TriangleAlert size={18} strokeWidth={1.75} /> };
+  return { tone: "bad", label, icon: <CircleX size={18} strokeWidth={1.75} aria-hidden /> };
 }
 
 /** Atalhos de situação acima da tabela (equivalem ao filtro do painel). */
@@ -144,14 +136,23 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         </form>
   );
 
+  const count = data.operations.length;
+  const filterCount = Object.values(filters).filter(Boolean).length;
+
   return (
     <div className="stack wide fit-page">
       <PageHeader
         title="Cargas"
+        aside={<span>Histórico de bipagens</span>}
         actions={
-          <FilterPanel id="cargas-painel" count={Object.values(filters).filter(Boolean).length} clearHref="/cargas">
-            {filterForm("cargas-filters panel-form")}
-          </FilterPanel>
+          <>
+            <span className="hide-mobile">
+              <PeriodSelect />
+            </span>
+            <FilterPanel id="cargas-painel" count={filterCount} clearHref="/cargas">
+              {filterForm("cargas-filters panel-form")}
+            </FilterPanel>
+          </>
         }
       />
       <nav className="chips chips-desktop" aria-label="Situação">
@@ -165,7 +166,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         })}
       </nav>
 
-      {data.operations.length === 0 ? (
+      {count === 0 ? (
         <div className="card muted">{filtered ? "Nenhuma carga com esses filtros." : "Nenhuma carga registrada ainda."}</div>
       ) : (
         <div className="card list-card">
@@ -173,77 +174,51 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             <table className="cargas-table dev-table">
               <thead>
                 <tr>
-                  <th>Início</th>
+                  <th aria-sort="descending">Início ↓</th>
                   <th>Placa</th>
-                  <th className="hide-sm">Função</th>
+                  <th>Função</th>
                   <th>Colaborador</th>
-                  <th className="hide-sm">Coletor</th>
-                  <th style={{ textAlign: "right" }}>Volumes</th>
-                  <th className="hide-sm" style={{ textAlign: "right" }}>
-                    Valor
-                  </th>
-                  <th className="hide-sm" style={{ textAlign: "right" }}>
-                    Duração
-                  </th>
-                  <th>Situação</th>
-                  <th className="hide-sm">
+                  <th>Coletor</th>
+                  <th className="r">Volumes</th>
+                  <th className="r">Valor da carga</th>
+                  <th className="r">Duração</th>
+                  <th className="c">Situação</th>
+                  <th>
                     <span className="sr-only">Acompanhar</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {data.operations.map((o) => {
-                  const pct = o.totalQty > 0 ? Math.min(100, (o.readQty / o.totalQty) * 100) : 0;
+                  const short = o.endedAt && o.endReason === "concluded" && o.readQty < o.totalQty;
                   return (
                     <tr key={o.id}>
-                      <td className="mono">
-                        <Link href={`/operations/${o.device.id}?op=${o.id}`} className="cargas-link">
-                          {dateTime(o.startedAt)}
+                      <td>
+                        <Link href={`/operations/${o.device.id}?op=${o.id}`} className="cargas-when">
+                          <span>{dayOnly(o.startedAt)}</span>
+                          <span className="muted small">{fmtTime(o.startedAt)}</span>
                         </Link>
                       </td>
+                      <td className="mono">{o.realPlate || o.plate}</td>
+                      <td>{o.fnLabel}</td>
+                      <td>{o.user ?? <span className="muted">—</span>}</td>
                       <td>
-                        <span className="ops-plate mono">{o.realPlate || o.plate}</span>
-                        {o.realPlate && o.realPlate !== o.plate && <div className="muted small mono">{o.plate}</div>}
-                      </td>
-                      <td className="hide-sm">
-                        {o.fnLabel}
-                        {o.units.length > 0 && <div className="muted small">{o.units.join(" · ")}</div>}
-                      </td>
-                      <td>{o.user ? <span className="mono">{o.user}</span> : <span className="muted">—</span>}</td>
-                      <td className="hide-sm">
-                        <Link href={`/devices/${o.device.id}`} className="mono small">
+                        <Link href={`/devices/${o.device.id}`} className="mono">
                           {o.device.name}
                         </Link>
-                        {o.branch && <div className="muted small">{o.branch}</div>}
                       </td>
-                      <td style={{ textAlign: "right" }}>
-                        <span className="mono">
-                          {fmtQty(o.readQty)}/{fmtQty(o.totalQty)}
-                        </span>
-                        <div className="ops-bar cargas-bar" aria-hidden>
-                          <span style={{ width: `${pct}%` }} />
-                        </div>
+                      <td className={`r mono${short ? " warn-text" : ""}`}>
+                        {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
                       </td>
-                      <td className="hide-sm mono" style={{ textAlign: "right" }}>
-                        {fmtMoney(o.totalValue)}
-                      </td>
-                      <td className="hide-sm mono" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <td className="r mono">{fmtMoney(o.totalValue)}</td>
+                      <td className="r">
+                        {!o.endedAt && <span className="live-dot running-dot" aria-hidden />}
                         {fmtDuration(o.durationSec)}
                       </td>
-                      <td>
-                        <Status o={o} />
-                        {o.scanErrors > 0 && (
-                          <div>
-                            <Link
-                              href={`/operations/erros?${new URLSearchParams({ device: o.device.id, plate: o.plate, from: localDay(o.startedAt), to: localDay(o.endedAt ?? new Date().toISOString()) })}`}
-                              className="small bad"
-                            >
-                              {o.scanErrors} {o.scanErrors === 1 ? "erro" : "erros"} na bipagem
-                            </Link>
-                          </div>
-                        )}
+                      <td className="c">
+                        <Status o={o} iconOnly />
                       </td>
-                      <td className="hide-sm">
+                      <td>
                         {!o.endedAt && (
                           <Link href={`/operations/${o.device.id}`} className="cargas-follow">
                             Acompanhar <ArrowRight size={16} strokeWidth={2} aria-hidden />
@@ -256,19 +231,14 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-          {/* celular e tablet (abaixo de 768 px): um card por carga no lugar da tabela, sem rolagem lateral */}
+          {/* celular: um card por carga no lugar da tabela */}
           <ol className="cargas-cards" aria-label="Cargas">
             {data.operations.map((o) => {
               const pct = o.totalQty > 0 ? Math.min(100, (o.readQty / o.totalQty) * 100) : 0;
               return (
                 <li key={o.id} className="carga-card">
-                  {/*
-                    Só o que identifica a carga de relance: placa e função | início e colaborador | volumes e situação.
-                    Valor, duração, coletor, unidades e filial ficam no detalhe (o card todo abre a carga, via ::after)
-                    e na tabela do desktop.
-                  */}
                   <Link href={`/operations/${o.device.id}?op=${o.id}`} className="carga-card-link">
-                    <span className="ops-plate mono">{o.realPlate || o.plate}</span>
+                    <span className="mono">{o.realPlate || o.plate}</span>
                     <span className="carga-fn">{o.fnLabel}</span>
                   </Link>
                   <div className="carga-meta muted small">
@@ -292,26 +262,37 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
           </ol>
           <div className="list-foot">
             <span className="muted small">
-              {data.operations.length} {data.operations.length === 1 ? "carga" : "cargas"}
+              {s.before ? "" : "1 a "}
+              {count} {count === 1 ? "carga" : "cargas"}
               {data.next || s.before ? " nesta página" : ""}
             </span>
             <span className="spacer" />
-            {s.before && (
-              <Link href={`/cargas?${qs(filters)}`} className="link-button">
-                voltar ao início
-              </Link>
-            )}
-            {data.next && (
-              <Link href={`/cargas?${qs({ ...filters, before: data.next })}`} className="button">
-                Mais antigas
-              </Link>
-            )}
+            <nav className="pager" aria-label="Páginas">
+              {s.before ? (
+                <Link href={`/cargas?${qs(filters)}`} className="button" aria-label="Voltar ao início">
+                  ‹
+                </Link>
+              ) : (
+                <span className="button" aria-disabled="true">
+                  ‹
+                </span>
+              )}
+              {data.next ? (
+                <Link href={`/cargas?${qs({ ...filters, before: data.next })}`} className="button" aria-label="Mais antigas">
+                  ›
+                </Link>
+              ) : (
+                <span className="button" aria-disabled="true">
+                  ›
+                </span>
+              )}
+            </nav>
           </div>
         </div>
       )}
 
       {/* celular: barra "Filtros" no pé da tela (a lista fica em cima); o toque abre a folha com o formulário */}
-      <FilterSheet id="cargas-filtros" count={Object.values(filters).filter(Boolean).length} closeOnSubmit>
+      <FilterSheet id="cargas-filtros" count={filterCount} closeOnSubmit>
         {filterForm("cargas-filters")}
       </FilterSheet>
     </div>

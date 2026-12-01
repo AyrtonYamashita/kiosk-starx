@@ -5,7 +5,10 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { FilterSheet } from "@/components/FilterSheet";
 import { PageHeader } from "@/components/PageHeader";
 import Link from "next/link";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { NAV_EVENT } from "@/components/Nav";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { SlidersHorizontal } from "@/components/animate-ui/icons/sliders-horizontal";
 import { CircleCheck, Info, Search, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/client";
 import { bulkAssignProfile, sendCommand } from "@/lib/actions";
@@ -87,7 +90,7 @@ function haystack(d: DeviceSummary) {
 
 type Status = "online" | "offline" | "kiosk";
 type Filters = { q: string; status: Status[]; wifi: number[]; battery: number[]; user: string; profile: string; model: string; net: string; version: string };
-const DEFAULTS: Filters = { q: "", status: ["online"], wifi: [], battery: [], user: "", profile: "", model: "", net: "", version: "" };
+const DEFAULTS: Filters = { q: "", status: [], wifi: [], battery: [], user: "", profile: "", model: "", net: "", version: "" };
 const NONE = "__none__";
 /** toque longo que seleciona um aparelho no celular */
 const LONG_PRESS_MS = 450;
@@ -212,6 +215,12 @@ export function DevicesTable({
   current: { versionName: string; versionCode: number; codes: Record<string, number> } | null;
 }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
+  // painel de filtros (desktop): fechado por padrão; aberto, o menu lateral recolhe para dar espaço
+  const [showFilters, setShowFilters] = useState(false);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: showFilters ? true : null }));
+  }, [showFilters]);
+  useEffect(() => () => void window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: null })), []);
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch }));
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -382,38 +391,13 @@ export function DevicesTable({
 
   return (
     <>
-      <PageHeader
-        title="Aparelhos"
-        aside={
-          <>
-            <IconLegend />
-            <span className="mono-count" aria-live="polite">
-              {list.length} de {devices.length}
-            </span>
-          </>
-        }
-        actions={
-          <Link href="/enroll" className="button primary">
-            Cadastrar aparelho
-          </Link>
-        }
-      />
-      <div className="chips" role="group" aria-label="Status">
-        {chip("all", "Todos")}
-        {chip("online", "Online")}
-        {chip("offline", "Offline")}
-        {chip("kiosk", "Em modo kiosk")}
-      </div>
-
-      <div className="dev-layout">
-        <aside className="dev-filters" aria-label="Filtros">
+      <div className={`dev-layout${showFilters ? "" : " no-filters"}`}>
+        <aside className="dev-filters" id="dev-filtros-painel" aria-label="Filtros" hidden={!showFilters}>
           <div className="dev-filters-head">
             <h2>Filtros</h2>
-            {changed && (
-              <button type="button" className="link-button strong" onClick={() => setF(DEFAULTS)}>
-                Limpar
-              </button>
-            )}
+            <button type="button" className="link-button strong" onClick={() => setF(DEFAULTS)} disabled={!changed}>
+              Limpar
+            </button>
           </div>
           {filters}
         </aside>
@@ -429,7 +413,46 @@ export function DevicesTable({
         </FilterSheet>
 
         <div className="stack dev-main">
-          {selected.size > 0 && (
+          <PageHeader
+            title="Aparelhos"
+            themeFirst
+            aside={
+              <>
+                <IconLegend />
+                <span className="mono-count" aria-live="polite">
+                  {list.length} de {devices.length}
+                </span>
+              </>
+            }
+            actions={
+              <>
+                <AnimateIcon animateOnHover animateOnTap asChild>
+                  <button
+                    type="button"
+                    className="filter-panel-btn hide-mobile"
+                    aria-expanded={showFilters}
+                    aria-controls="dev-filtros-painel"
+                    onClick={() => setShowFilters((v) => !v)}
+                  >
+                    <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden />
+                    Filtros
+                    {activeFilters > 0 && <span className="count-pill">{activeFilters}</span>}
+                  </button>
+                </AnimateIcon>
+                <Link href="/enroll" className="button primary">
+                  Cadastrar aparelho
+                </Link>
+              </>
+            }
+          />
+          <div className="chips" role="group" aria-label="Status">
+            {chip("all", "Todos")}
+            {chip("online", "Online")}
+            {chip("offline", "Offline")}
+            {chip("kiosk", "Em modo kiosk")}
+          </div>
+
+              {selected.size > 0 && (
             <div className="card stack bulk-bar">
               <form action={action} className="row">
                 {[...selected].map((id) => (
@@ -475,15 +498,15 @@ export function DevicesTable({
             <div className="card list-card">
               {/* desktop: tabela com o cabeçalho de borda a borda */}
               <div className="list-scroll dev-table-wrap">
-                <table className="dev-table">
+                <table className={`dev-table${selected.size > 0 ? " has-sel" : ""}`}>
                   <thead>
                     <tr>
-                      <th className="sel-col">
-                        <label className="check-hit">
+                      <th className="sel-cell">
+                        <label className="sel-box">
                           <input type="checkbox" aria-label="Selecionar todos os exibidos" checked={all} onChange={() => setSelected(all ? new Set() : new Set(list.map((d) => d.id)))} />
                         </label>
+                        Aparelho
                       </th>
-                      <th>Aparelho</th>
                       <th>Usuário</th>
                       <th>Perfil</th>
                       <th className="c">Conexão</th>
@@ -497,13 +520,11 @@ export function DevicesTable({
                     {list.map((d) => {
                       const [, cfgLabel, cfgHint] = configStatusLabel[d.configStatus];
                       return (
-                        <tr key={d.id}>
-                          <td className="sel-col">
-                            <label className="check-hit">
+                        <tr key={d.id} className={selected.has(d.id) ? "selected" : undefined}>
+                          <td className="sel-cell">
+                            <label className="sel-box">
                               <input type="checkbox" aria-label={`Selecionar ${d.name}`} checked={selected.has(d.id)} onChange={() => toggle(d.id)} />
                             </label>
-                          </td>
-                          <td>
                             <Link href={`/devices/${d.id}`} className="mono dev-link" title={[d.serial && d.serial !== d.name ? `Serial ${d.serial}` : null, modelOf(d)].filter(Boolean).join(" · ")}>
                               {d.name}
                             </Link>

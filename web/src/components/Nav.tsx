@@ -97,7 +97,17 @@ function initials(name: string) {
 
 const navKey = (user: string) => `starx.nav.collapsed.${user}`;
 /** Telas que abrem com o menu recolhido (mapa do aparelho e lista com painel de filtros). */
-const collapsedByDefault = (p: string) => p === "/" || p.startsWith("/devices/");
+/**
+ * Padrão do canvas: o menu aparece expandido em Aparelhos e no Acompanhamento ao vivo e recolhido nas demais telas
+ * (e sempre na página do aparelho, por causa do mapa). Se o usuário escolheu (botão de recolher), vale a escolha dele.
+ */
+const collapsedByDefault = (p: string) => !(p === "/" || p === "/operations");
+
+/**
+ * Uma tela pode pedir o menu recolhido enquanto mostra um painel ao lado dele (ex.: filtros de Aparelhos):
+ * window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: true })) recolhe; detail null volta ao normal.
+ */
+export const NAV_EVENT = "starx:nav-collapse";
 
 function readPref(user: string): boolean | null {
   try {
@@ -147,18 +157,29 @@ export function Sidebar({
   // nas telas recolhidas por padrão, expandir vale só enquanto o usuário fica nela
   const [override, setOverride] = useState<{ path: string; collapsed: boolean } | null>(null);
 
+  useEffect(() => {
+    const on = (e: Event) => {
+      const v = (e as CustomEvent<boolean | null>).detail;
+      setOverride(v === null ? null : { path: window.location.pathname, collapsed: v });
+    };
+    window.addEventListener(NAV_EVENT, on);
+    return () => window.removeEventListener(NAV_EVENT, on);
+  }, []);
+
   const routeDefault = collapsedByDefault(path);
-  const collapsed = override && override.path === path ? override.collapsed : routeDefault ? true : (pref ?? false);
+  const collapsed =
+    override && override.path === path ? override.collapsed : path.startsWith("/devices/") ? true : pref !== null ? pref : routeDefault;
 
   const toggle = () => {
     const next = !collapsed;
-    if (routeDefault) setOverride({ path, collapsed: next });
+    if (path.startsWith("/devices/")) setOverride({ path, collapsed: next });
     else writePref(username, next);
   };
 
-  // grupo aberto: o da rota atual começa aberto; clicar no topo ou no chevron abre/fecha
+  // grupo aberto: Acompanhamento e Cadastro começam abertos (como no canvas); Conta só quando a rota é dela.
+  // Clicar no topo ou no chevron abre/fecha.
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const isOpen = (e: Entry) => open[e.href] ?? active(e, path);
+  const isOpen = (e: Entry) => open[e.href] ?? (e.href !== "/account" || active(e, path));
 
   // a largura do conteúdo acompanha o menu (o <main> lê o atributo da .shell)
   useEffect(() => {

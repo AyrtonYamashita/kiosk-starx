@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { api, ApiError, type CatalogApp, type Command, type DeviceDetail, type Profile, type RepoApp, type Screenshot } from "@/lib/api";
-import { ago, bytes, dateTime, defaultDeviceName, kioskModeLabel, networkLabel, uptime } from "@/lib/format";
+import { ago, bytes, configStatusLabel, dateTime, defaultDeviceName, kioskModeLabel, networkLabel, uptime } from "@/lib/format";
+import { CircleCheck, CircleX, RefreshCw } from "lucide-react";
 import { DeleteDevice, EditableName, PilotToggle } from "./DeviceForms";
 import { MoreInfo } from "./MoreInfo";
 import { AppsTable } from "./AppsTable";
@@ -16,6 +17,16 @@ import { ArrowLeft } from "@/components/animate-ui/icons/arrow-left";
 import { WifiLevel, WifiOff } from "@/components/StatusIcons";
 
 export const dynamic = "force-dynamic";
+
+/** Situação da configuração do painel no aparelho, só ícone (com nome acessível), ao lado do título do card. */
+function ConfigState({ status }: { status: DeviceDetail["configStatus"] }) {
+  const [, label, hint] = configStatusLabel[status];
+  const text = `Configuração ${label}: ${hint}`;
+  if (status === "applied") return <CircleCheck size={20} strokeWidth={1.75} className="state-ico good" role="img" aria-label={text} />;
+  if (status === "error") return <CircleX size={20} strokeWidth={1.75} className="state-ico bad" role="img" aria-label={text} />;
+  if (status === "pending" || status === "modified") return <RefreshCw size={20} strokeWidth={1.75} className="state-ico warn" role="img" aria-label={text} />;
+  return null;
+}
 
 /*
   Página do dispositivo (identidade visual Starx, ver starx-kiosk-brand/BRAND.md § Página do dispositivo):
@@ -109,20 +120,52 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
             ),
           },
         ]),
-    ...(d.config
-      ? [
-          {
-            value: "json",
-            label: "JSON",
-            content: (
-              <div className="stack" style={{ gap: 8 }}>
-                <span className="muted small">Configuração atual no aparelho, como ele informou no último contato.</span>
-                <pre className="json mono">{JSON.stringify(d.config, null, 2)}</pre>
-              </div>
-            ),
-          },
-        ]
-      : []),
+    {
+      value: "json",
+      label: "JSON",
+      content: (
+        <div className="stack" style={{ gap: 8 }}>
+          {d.config ? (
+            <>
+              <span className="muted small">Configuração atual no aparelho, como ele informou no último contato.</span>
+              <pre className="json mono">{JSON.stringify(d.config, null, 2)}</pre>
+            </>
+          ) : (
+            <span className="muted small">O aparelho ainda não informou a configuração.</span>
+          )}
+          <MoreInfo title="Rede, IMEI e configuração">
+            <dl className="kv device-kv">
+              <dt>IMEI</dt>
+              <dd className="mono">{(hw.imeis ?? []).join(", ") || "—"}</dd>
+              {net.wifi && (
+                <>
+                  <dt>Wi-Fi</dt>
+                  <dd>
+                    {net.wifi.ssid ?? "(SSID oculto)"} · {net.wifi.rssi} dBm · {net.wifi.frequencyMhz} MHz
+                  </dd>
+                </>
+              )}
+              <dt>IP do aparelho</dt>
+              <dd className="mono">{(net.ipAddresses ?? []).join(", ") || "—"}</dd>
+              <dt>MAC Wi-Fi</dt>
+              <dd className="mono">{net.wifiMac ?? "—"}</dd>
+              <dt>IP público</dt>
+              <dd className="mono">{d.lastIp ?? "—"}</dd>
+              <dt>Bateria</dt>
+              <dd>{bat.temperatureC ? `${String(bat.temperatureC).replace(".", ",")} °C` : "—"}</dd>
+              <dt>Configuração</dt>
+              <dd>
+                {d.configRevision !== null ? `rev ${d.configRevision}` : "—"}
+                {d.configSource ? ` · alterada por ${d.configSource}` : ""}
+              </dd>
+            </dl>
+          </MoreInfo>
+          <div className="device-danger">
+            <DeleteDevice id={d.id} name={d.name} />
+          </div>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -229,40 +272,13 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
               {d.enrollmentName ? ` · ${d.enrollmentName}` : ""}
             </dd>
           </dl>
-          <MoreInfo title="Rede, IMEI e configuração">
-            <dl className="kv device-kv">
-              <dt>IMEI</dt>
-              <dd className="mono">{(hw.imeis ?? []).join(", ") || "—"}</dd>
-              {net.wifi && (
-                <>
-                  <dt>Wi-Fi</dt>
-                  <dd>
-                    {net.wifi.ssid ?? "(SSID oculto)"} · {net.wifi.rssi} dBm · {net.wifi.frequencyMhz} MHz
-                  </dd>
-                </>
-              )}
-              <dt>IP do aparelho</dt>
-              <dd className="mono">{(net.ipAddresses ?? []).join(", ") || "—"}</dd>
-              <dt>MAC Wi-Fi</dt>
-              <dd className="mono">{net.wifiMac ?? "—"}</dd>
-              <dt>IP público</dt>
-              <dd className="mono">{d.lastIp ?? "—"}</dd>
-              <dt>Bateria</dt>
-              <dd>{bat.temperatureC ? `${String(bat.temperatureC).replace(".", ",")} °C` : "—"}</dd>
-              <dt>Configuração</dt>
-              <dd>
-                {d.configRevision !== null ? `rev ${d.configRevision}` : "—"}
-                {d.configSource ? ` · alterada por ${d.configSource}` : ""}
-              </dd>
-            </dl>
-          </MoreInfo>
-          <div className="device-danger">
-            <DeleteDevice id={d.id} name={d.name} />
-          </div>
         </section>
 
         <section className="card device-card device-config">
-          <h2>Configuração pelo painel</h2>
+          <h2 className="device-config-title">
+            Configuração pelo painel
+            <ConfigState status={d.configStatus} />
+          </h2>
           <DeviceConfig device={d} profiles={profiles.map((p) => ({ id: p.id, name: p.name, config: p.config }))} catalog={catalog}>
             {/* perfil sem apps gerenciados: a seção nem aparece */}
             {d.managedApps.length > 0 && (

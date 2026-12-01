@@ -1,21 +1,59 @@
 "use client";
 
-import { Toggle } from "@/components/Toggle";
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { AnimateIcon } from "@animate-ui/react/icons";
-import { ScanBarcode } from "@/components/animate-ui/icons/scan-barcode";
-import { CircleDot, CirclePause, MonitorOff, UserRound, WifiOff } from "lucide-react";
+import { Building2, CircleCheck, Smartphone, SmartphoneNfc, Truck } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { Num } from "@/components/Num";
+import { PageHeader } from "@/components/PageHeader";
 import type { OpsCard } from "@/lib/api";
 import { setClockOffset, useClockValue } from "@/lib/clock";
-import { endLabel, fmtAgo, fmtDuration, fmtTime, isOffline, SCREEN_LABEL, STALE_AFTER_MS } from "@/lib/opsFormat";
+import { endLabel, fmtDuration, fmtTime, isOffline, STALE_AFTER_MS } from "@/lib/opsFormat";
 import { useOpsStream } from "@/lib/useOpsStream";
 
-/** Cards ao vivo, um por coletor: em operação primeiro, depois logados, depois o resto. */
+/** Sem bipar há mais de 5 min com a carga aberta: "Parado". */
+const IDLE_AFTER_MS = 5 * 60_000;
+
+/** Situação do card (canvas "Acompanhamento"): Em operação, Parado, Logado (sem carga), Tela desligada; e sem sinal / livre. */
+type Cat = "op" | "idle" | "logged" | "off" | "free";
+
+function catOf(c: OpsCard, now: number): Cat {
+  const op = c.operation;
+  const screenOff = c.screen === "apagada" || c.screen === "desligado";
+  if (screenOff || isOffline(c.lastSeenAt, now)) return c.user || op ? "off" : "free";
+  if (op) return now - new Date(op.lastScanAt ?? op.startedAt).getTime() > IDLE_AFTER_MS ? "idle" : "op";
+  return c.user ? "logged" : "free";
+}
+
+const CAT_LABEL: Record<Cat, string> = { op: "Em operação", idle: "Parado", logged: "Logado", off: "Tela desligada", free: "Livre" };
+const CAT_TONE: Record<Cat, string> = { op: "ok", idle: "warn", logged: "blue", off: "off", free: "off" };
+
+const CHIPS: { key: "all" | Cat; label: string }[] = [
+  { key: "all", label: "Todos" },
+  { key: "op", label: "Em operação" },
+  { key: "idle", label: "Parados" },
+  { key: "logged", label: "Logados sem carga" },
+  { key: "off", label: "Tela desligada" },
+];
+
+type Order = "status" | "recent" | "name" | "progress";
+
+const initials = (s: string) =>
+  s
+    .replace(/[^\p{L}\p{N} ._-]/gu, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "?";
+
+/** Cards ao vivo, um por colaborador logado (Todos = logados), com filtros por situação e unidade. */
 export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; initialServerTime: number }) {
   const [cards, setCards] = useState<Record<string, OpsCard>>(() => Object.fromEntries(initial.map((c) => [c.deviceId, c])));
-  const [onlyLogged, setOnlyLogged] = useState(true);
+  const [chip, setChip] = useState<"all" | Cat>("all");
+  const [unit, setUnit] = useState("");
+  const [order, setOrder] = useState<Order>("status");
   const { status, offsetMs } = useOpsStream({
     snapshot: (list) => setCards(Object.fromEntries(list.map((c) => [c.deviceId, c]))),
     card: (c) => setCards((prev) => ({ ...prev, [c.deviceId]: c })),
@@ -31,72 +69,113 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
   }, [offsetMs]);
 
   const all = useMemo(() => Object.values(cards), [cards]);
-  // só redesenha a lista quando algum coletor entra ou sai do "sem sinal"
-  // redesenha só quando algum coletor entra ou sai do "sem sinal" (e do sem sinal há mais de 15 min)
-  const offlineKey = useClockValue(
+  // situação de cada coletor (muda com o relógio: parado, sem sinal); redesenha só quando alguma muda
+  const catKey = useClockValue(
     (now) =>
       all
-        .filter((c) => isOffline(c.lastSeenAt, now))
-        .map((c) => `${c.deviceId}${c.lastSeenAt && now - new Date(c.lastSeenAt).getTime() > STALE_AFTER_MS ? "!" : ""}`)
+        .map((c) => `${c.deviceId}=${catOf(c, now)}${c.lastSeenAt && now - new Date(c.lastSeenAt).getTime() > STALE_AFTER_MS ? "!" : ""}`)
         .sort()
         .join(","),
     initialServerTime,
   );
+  const cats = useMemo(() => {
+    const m = new Map<string, { cat: Cat; stale: boolean }>();
+    for (const part of catKey ? catKey.split(",") : []) {
+      const [id, v] = part.split("=");
+      m.set(id, { cat: v.replace("!", "") as Cat, stale: v.endsWith("!") });
+    }
+    return m;
+  }, [catKey]);
+
+  // Todos = colaboradores logados (sem os coletores livres e os sem sinal há muito tempo)
+  const logged = useMemo(() => all.filter((c) => (c.user || c.operation) && !cats.get(c.deviceId)?.stale), [all, cats]);
+  const counts = useMemo(() => {
+    const n: Record<string, number> = { all: logged.length };
+    for (const c of logged) {
+      const k = cats.get(c.deviceId)?.cat ?? "free";
+      n[k] = (n[k] ?? 0) + 1;
+    }
+    return n;
+  }, [logged, cats]);
+  const units = useMemo(() => [...new Set(logged.map((c) => c.branch).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, "pt-BR")), [logged]);
 
   const list = useMemo(() => {
-    const keys = offlineKey ? offlineKey.split(",") : [];
-    const offline = new Set(keys.map((k) => k.replace("!", "")));
-    const stale = new Set(keys.filter((k) => k.endsWith("!")).map((k) => k.slice(0, -1)));
-    const rank = (c: OpsCard) => (offline.has(c.deviceId) ? 3 : c.operation ? 0 : c.user ? 1 : 2);
-    return all
-      .filter((c) => !onlyLogged || ((c.user || c.operation) && !stale.has(c.deviceId)))
-      .sort((a, b) => rank(a) - rank(b) || (a.user ?? a.deviceName).localeCompare(b.user ?? b.deviceName, "pt-BR"));
-  }, [all, offlineKey, onlyLogged]);
+    const rank: Record<Cat, number> = { op: 0, idle: 1, logged: 2, off: 3, free: 4 };
+    const name = (c: OpsCard) => c.user ?? c.deviceName;
+    const pct = (c: OpsCard) => (c.operation && c.operation.total.qty > 0 ? c.operation.read.qty / c.operation.total.qty : -1);
+    const recent = (c: OpsCard) => new Date(c.operation?.lastScanAt ?? c.lastSeenAt ?? 0).getTime();
+    return logged
+      .filter((c) => (chip === "all" || cats.get(c.deviceId)?.cat === chip) && (!unit || c.branch === unit))
+      .sort((a, b) => {
+        if (order === "name") return name(a).localeCompare(name(b), "pt-BR");
+        if (order === "progress") return pct(b) - pct(a);
+        if (order === "recent") return recent(b) - recent(a);
+        const ra = rank[cats.get(a.deviceId)?.cat ?? "free"];
+        const rb = rank[cats.get(b.deviceId)?.cat ?? "free"];
+        return ra - rb || name(a).localeCompare(name(b), "pt-BR");
+      });
+  }, [logged, cats, chip, unit, order]);
 
   return (
     <div className="stack wide ops-page">
-      <header className="ops-head">
-        <div className="row" style={{ gap: 10 }}>
-          <h1 style={{ margin: 0 }}>Acompanhamento</h1>
-          {status === "live" ? (
-            <span className="badge ok">
-              <span className="dot live-dot" /> ao vivo
+      <PageHeader
+        title="Acompanhamento"
+        aside={
+          <>
+            {status === "live" ? (
+              <span className="badge ok">
+                <span className="dot live-dot" /> Ao vivo
+              </span>
+            ) : status === "ended" ? (
+              <span className="badge danger">
+                <span className="dot" /> Sessão encerrada: recarregue a página
+              </span>
+            ) : (
+              <span className="badge warn">
+                <span className="dot" /> {status === "connecting" ? "Conectando…" : "Reconectando…"}
+              </span>
+            )}
+            <span>
+              {logged.length} {logged.length === 1 ? "colaborador logado" : "colaboradores logados"}
             </span>
-          ) : status === "ended" ? (
-            <span className="badge danger">
-              <span className="dot" /> sessão encerrada: recarregue a página
-            </span>
-          ) : (
-            <span className="badge warn">
-              <span className="dot" /> {status === "connecting" ? "conectando…" : "reconectando…"}
-            </span>
-          )}
+          </>
+        }
+      />
+
+      <div className="ops-toolbar">
+        <div className="chips chips-desktop" role="group" aria-label="Situação">
+          {CHIPS.map((c) => (
+            <button key={c.key} type="button" className={`chip${chip === c.key ? " on" : ""}`} aria-pressed={chip === c.key} onClick={() => setChip(c.key)}>
+              {c.label} <span className="chip-n">{counts[c.key] ?? 0}</span>
+            </button>
+          ))}
         </div>
-        <div className="ops-tools">
-          <label className="check-label small">
-            <Toggle checked={onlyLogged} onCheckedChange={setOnlyLogged} />
-            só com colaborador
-          </label>
-          <AnimateIcon animateOnHover animateOnTap asChild>
-            <Link href="/operations/codigo" className="link-button small icon-link">
-              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden />
-              Consultar código de barras
-            </Link>
-          </AnimateIcon>
-          <Link href="/operations/erros" className="link-button small">
-            Erros de bipagem
-          </Link>
+        <div className="ops-selects">
+          <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unidade">
+            <option value="">Unidade: Todas</option>
+            {units.map((u) => (
+              <option key={u} value={u}>
+                Unidade: {u}
+              </option>
+            ))}
+          </select>
+          <select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Ordenar">
+            <option value="status">Ordenar: Situação</option>
+            <option value="recent">Ordenar: Mais recente</option>
+            <option value="name">Ordenar: Nome</option>
+            <option value="progress">Ordenar: Progresso</option>
+          </select>
         </div>
-      </header>
+      </div>
 
       {list.length === 0 ? (
         <div className="card muted">
-          {all.length === 0 ? "Nenhum coletor enviou dados ainda. Os cards aparecem quando o app estiver lendo o SSW." : "Nenhum colaborador logado agora."}
+          {all.length === 0 ? "Nenhum coletor enviou dados ainda. Os cards aparecem quando o app estiver lendo o SSW." : logged.length === 0 ? "Nenhum colaborador logado agora." : "Nenhum colaborador nessa situação."}
         </div>
       ) : (
         <div className="ops-grid">
           {list.map((c) => (
-            <OpsCardView key={c.deviceId} c={c} serverNow={initialServerTime} />
+            <OpsCardView key={c.deviceId} c={c} cat={cats.get(c.deviceId)?.cat ?? "free"} serverNow={initialServerTime} />
           ))}
         </div>
       )}
@@ -126,91 +205,50 @@ function useScanPulse(opId: string | null, read: number | null, errors: number |
   return el;
 }
 
-/** Sem bipar há mais de 5 min com a carga aberta: "Parado". */
-const IDLE_AFTER_MS = 5 * 60_000;
-function useIdle(since: string | null, serverNow: number) {
-  return useClockValue((now) => (since ? now - new Date(since).getTime() > IDLE_AFTER_MS : false), serverNow);
-}
-
-/** "sem sinal há X" e o estado do card: redesenha só quando o texto muda. */
-function useOffline(lastSeenAt: string | null, serverNow: number) {
-  return useClockValue((now) => (isOffline(lastSeenAt, now) ? fmtAgo(lastSeenAt, now) : null), serverNow);
-}
-
 function Since({ iso, serverNow }: { iso: string; serverNow: number }) {
   return <>{useClockValue((now) => fmtDuration((now - new Date(iso).getTime()) / 1000), serverNow)}</>;
 }
 
-function Eta({ etaAt, serverNow }: { etaAt: string; serverNow: number }) {
-  const left = useClockValue((now) => {
-    const s = (new Date(etaAt).getTime() - now) / 1000;
-    return s > 0 ? `faltam ${fmtDuration(s)}` : "atrasado";
-  }, serverNow);
-  return (
-    <>
-      ~{fmtTime(etaAt)} <span className={left === "atrasado" ? "bad" : "muted"}>({left})</span>
-    </>
-  );
-}
-
-const OpsCardView = memo(function OpsCardView({ c, serverNow }: { c: OpsCard; serverNow: number }) {
-  const offlineFor = useOffline(c.lastSeenAt, serverNow);
+const OpsCardView = memo(function OpsCardView({ c, cat, serverNow }: { c: OpsCard; cat: Cat; serverNow: number }) {
   const op = c.operation;
   const pct = op && op.total.qty > 0 ? Math.min(100, (op.read.qty / op.total.qty) * 100) : 0;
   const pulse = useScanPulse(op?.id ?? null, op?.read.qty ?? null, op?.scanErrors ?? null);
-  const idle = useIdle(op ? (op.lastScanAt ?? op.startedAt) : null, serverNow);
   const screenOff = c.screen === "apagada" || c.screen === "desligado";
-  // ritmo: volumes por hora a partir do tempo médio por volume
-  const perHour = op?.avgSecPerVolume ? Math.round(3600 / op.avgSecPerVolume) : null;
+  const offline = useClockValue((now) => isOffline(c.lastSeenAt, now), serverNow);
+  // ritmo: volumes por hora a partir do tempo médio por volume; parado = 0 vol/h
+  const perHour = cat === "idle" ? 0 : op?.avgSecPerVolume ? Math.round(3600 / op.avgSecPerVolume) : null;
+  const label = cat === "off" && offline && !screenOff ? "Sem sinal" : CAT_LABEL[cat];
 
   return (
-    <Link href={`/operations/${c.deviceId}`} className={`card ops-card${offlineFor ? " offline" : ""}`}>
+    <Link href={`/operations/${c.deviceId}`} className={`card ops-card cat-${cat}`}>
       <span ref={pulse} className="ops-pulse" aria-hidden />
       <div className="ops-card-head">
+        <span className="avatar" aria-hidden>
+          {initials(c.user ?? c.deviceName)}
+        </span>
         <span className="ops-who">
           <strong className="ops-user">{c.user ?? "Ninguém logado"}</strong>
-          <span className="ops-fn-sub">{op ? op.fnLabel : c.user ? "Sem função atribuída" : "Coletor livre"}</span>
+          <span className="ops-fn-sub">{op ? op.fnLabel : "Sem função atribuída"}</span>
         </span>
-        {offlineFor ? (
-          screenOff ? (
-            <span className="state off">
-              <MonitorOff size={16} strokeWidth={2} aria-hidden /> Tela desligada
-            </span>
-          ) : (
-            <span className="state off">
-              <WifiOff size={16} strokeWidth={2} aria-hidden /> Sem sinal {offlineFor}
-            </span>
-          )
-        ) : op ? (
-          idle ? (
-            <span className="state warn">
-              <CirclePause size={16} strokeWidth={2} aria-hidden /> Parado
-            </span>
-          ) : (
-            <span className="state good">
-              <CircleDot size={16} strokeWidth={2} aria-hidden /> Em operação
-            </span>
-          )
-        ) : c.user ? (
-          screenOff ? (
-            <span className="state off">
-              <MonitorOff size={16} strokeWidth={2} aria-hidden /> Tela desligada
-            </span>
-          ) : (
-            <span className="state info">
-              <UserRound size={16} strokeWidth={2} aria-hidden /> Logado
-            </span>
-          )
-        ) : (
-          <span className="state off">Livre</span>
-        )}
+        <span className={`badge ${CAT_TONE[cat]}`}>
+          <span className="dot" /> {label}
+        </span>
       </div>
 
       {op ? (
         <>
-          <div className="ops-fn">
-            <span className="ops-plate mono">{op.realPlate || op.plate}</span>
-            {op.units.length > 0 && <span>{op.units.join(" · ")}</span>}
+          <div className="ops-meta">
+            <span>
+              <Truck size={14} strokeWidth={1.75} aria-hidden /> <span className="mono">{op.realPlate || op.plate}</span>
+            </span>
+            {(c.branch || op.units.length > 0) && (
+              <span>
+                <Building2 size={14} strokeWidth={1.75} aria-hidden /> {c.branch ?? op.units.join(" · ")}
+              </span>
+            )}
+            <span>
+              <Smartphone size={14} strokeWidth={1.75} aria-hidden /> <span className="mono">{c.deviceName}</span>
+            </span>
           </div>
           <div className="ops-main">
             <div className="ops-read">
@@ -236,55 +274,56 @@ const OpsCardView = memo(function OpsCardView({ c, serverNow }: { c: OpsCard; se
               <dd>{perHour !== null ? <Num value={perHour} suffix=" vol/h" /> : <span className="muted">aguardando</span>}</dd>
             </div>
             <div>
-              <dt>Valor</dt>
+              <dt>Término est.</dt>
+              <dd>{op.etaAt && op.missing.qty > 0 && cat !== "idle" ? fmtTime(op.etaAt) : "—"}</dd>
+            </div>
+            <div>
+              <dt>Na carga</dt>
+              <dd>
+                <Since iso={op.startedAt} serverNow={serverNow} />
+              </dd>
+            </div>
+            <div>
+              <dt>Valor da carga</dt>
               <dd>
                 <Num value={op.total.value} decimals={2} prefix="R$ " />
               </dd>
             </div>
-            <div>
-              <dt>Término</dt>
-              <dd>{op.etaAt && op.missing.qty > 0 ? <Eta etaAt={op.etaAt} serverNow={serverNow} /> : <span className="muted">—</span>}</dd>
-            </div>
           </dl>
-          {op.scanErrors > 0 && (
-            <div className="ops-error small" title={op.lastError?.message ?? undefined}>
-              <span className="state bad">
-                {op.scanErrors} {op.scanErrors === 1 ? "erro" : "erros"}
-              </span>
-              {op.lastError && (
-                <span className="ops-error-text">
-                  {fmtTime(op.lastError.at)} · {op.lastError.message ?? "código recusado"}
-                </span>
-              )}
-            </div>
+          {op.scanErrors > 0 ? (
+            <p className="ops-last-error" title={op.lastError ? `${fmtTime(op.lastError.at)} · ${op.scanErrors} erros nesta carga` : undefined}>
+              <TriangleAlert size={18} strokeWidth={1.75} /> {op.lastError?.message ?? `${op.scanErrors} códigos recusados`}
+            </p>
+          ) : (
+            <p className="ops-no-error">
+              <CircleCheck size={18} strokeWidth={1.75} aria-hidden /> Sem erros nesta carga
+            </p>
           )}
         </>
-      ) : c.lastEnded ? (
-        <p className="ops-idle">
-          {c.lastEnded.fnLabel} <span className="mono">{c.lastEnded.plate}</span> encerrada às {fmtTime(c.lastEnded.endedAt)}:{" "}
-          <strong>{endLabel(c.lastEnded.endReason, c.lastEnded.endDetail)}</strong>
-        </p>
       ) : (
-        <p className="ops-idle">
-          {c.user ? (
-            <>
-              Logado, sem carga aberta ({SCREEN_LABEL[c.screen ?? ""] ?? "tela desconhecida"})
-            </>
-          ) : (
-            <>Coletor sem colaborador no SSW</>
-          )}
-        </p>
+        <>
+          <div className="ops-empty">
+            <span className="quick-ico" aria-hidden>
+              {screenOff ? <SmartphoneNfc size={22} strokeWidth={1.75} /> : <Smartphone size={22} strokeWidth={1.75} />}
+            </span>
+            <strong>Sem carga aberta</strong>
+            <span className="muted">
+              {screenOff ? "Tela apagada" : "Tela acesa"}
+              {c.lastEnded ? ` · ${c.lastEnded.fnLabel} encerrada às ${fmtTime(c.lastEnded.endedAt)} (${endLabel(c.lastEnded.endReason, c.lastEnded.endDetail)})` : ""}
+            </span>
+          </div>
+          <div className="ops-meta">
+            {c.branch && (
+              <span>
+                <Building2 size={14} strokeWidth={1.75} aria-hidden /> {c.branch}
+              </span>
+            )}
+            <span>
+              <Smartphone size={14} strokeWidth={1.75} aria-hidden /> <span className="mono">{c.deviceName}</span>
+            </span>
+          </div>
+        </>
       )}
-
-      <div className="ops-foot small muted">
-        <span className="mono">{c.deviceName}</span>
-        {c.branch && <span>· {c.branch}</span>}
-        {op && (
-          <span>
-            · carga há <Since iso={op.startedAt} serverNow={serverNow} />
-          </span>
-        )}
-      </div>
     </Link>
   );
 });

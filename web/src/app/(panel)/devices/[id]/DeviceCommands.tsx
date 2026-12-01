@@ -3,6 +3,7 @@
 import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useActionState } from "react";
+import { CircleCheck, CircleX, Download, RefreshCw } from "lucide-react";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { Camera } from "@/components/animate-ui/icons/camera";
 import { Lock } from "@/components/animate-ui/icons/lock";
@@ -319,50 +320,39 @@ export function CommandButtons({ device, screenshots }: { device: DeviceDetail; 
   );
 }
 
-/** Apps que o perfil mantém no aparelho e a situação de cada um. */
+/** Apps que o perfil mantém no aparelho e a situação de cada um (ícone + título): em dia, atualizando, instalando, erro. */
 export function ManagedAppsStatus({ device, repo }: { device: DeviceDetail; repo: RepoApp[] }) {
   if (device.managedApps.length === 0) {
     return <span className="muted small">O perfil deste aparelho não tem apps gerenciados (edite o perfil para incluir apps do repositório).</span>;
   }
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>App</th>
-            <th>No aparelho</th>
-            <th>Mais nova</th>
-          </tr>
-        </thead>
-        <tbody>
-          {device.managedApps.map((pkg) => {
-            const r = repo.find((a) => a.packageName === pkg);
-            const latest = r?.versions[0];
-            const installed = device.apps.find((a) => a.packageName === pkg);
-            const st = device.managedStatus[pkg];
-            const upToDate = installed?.versionCode !== undefined && latest && installed.versionCode >= latest.versionCode;
-            return (
-              <tr key={pkg}>
-                <td>
-                  {r?.label ?? pkg}
-                  <div className="muted small mono">{pkg}</div>
-                </td>
-                <td>
-                  {installed ? (
-                    <>
-                      {installed.versionName ?? "?"} ({installed.versionCode ?? "?"}) {upToDate ? <span className="badge ok">em dia</span> : <span className="badge warn">atualizando</span>}
-                    </>
-                  ) : (
-                    <span className="badge warn">instalando</span>
-                  )}
-                  {st?.error && <div className="alert error small">{st.error}</div>}
-                </td>
-                <td className="small">{latest ? `${latest.versionName ?? ""} (${latest.versionCode})` : "—"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="managed-apps">
+      {device.managedApps.map((pkg) => {
+        const r = repo.find((a) => a.packageName === pkg);
+        const latest = r?.versions[0];
+        const installed = device.apps.find((a) => a.packageName === pkg);
+        const st = device.managedStatus[pkg];
+        const upToDate = installed?.versionCode !== undefined && latest && installed.versionCode >= latest.versionCode;
+        const version = installed ? `${installed.versionName ?? "?"} (${installed.versionCode ?? "?"})` : latest ? `${latest.versionName ?? ""} (${latest.versionCode})` : "—";
+        const state = st?.error
+          ? { cls: "bad", label: `Erro: ${st.error}`, Icon: CircleX }
+          : !installed
+            ? { cls: "info", label: "Instalando", Icon: Download }
+            : upToDate
+              ? { cls: "good", label: "Em dia", Icon: CircleCheck }
+              : { cls: "warn", label: `Atualizando para ${latest?.versionName ?? "a mais nova"}`, Icon: RefreshCw };
+        return (
+          <li key={pkg}>
+            <span className="managed-app-name">
+              <span>{r?.label ?? pkg}</span>
+              <span className="mono small muted">{version}</span>
+            </span>
+            <span className={`state ${state.cls}`} title={state.label} role="img" aria-label={state.label}>
+              <state.Icon size={20} strokeWidth={1.75} aria-hidden />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
