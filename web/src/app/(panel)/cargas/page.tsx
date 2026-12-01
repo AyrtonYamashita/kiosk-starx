@@ -4,6 +4,9 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { dateTime, dayTime } from "@/lib/format";
 import { endLabel, fmtDuration, fmtMoney, fmtQty, localDay } from "@/lib/opsFormat";
 import { PageHeader } from "@/components/PageHeader";
+import { FilterPanel } from "@/components/FilterPanel";
+import { ArrowRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 
 export const dynamic = "force-dynamic";
 
@@ -24,20 +27,48 @@ function qs(s: Search) {
   return p.toString();
 }
 
+/** Situação com ícone e texto (a forma muda com o estado, não só a cor). */
 function Status({ o }: { o: OpsHistory["operations"][number] }) {
   if (!o.endedAt)
     return (
-      <span className="badge blue">
-        <span className="dot" /> em andamento
+      <span className="state info">
+        <CirclePlay size={18} strokeWidth={1.75} aria-hidden /> Em andamento
       </span>
     );
-  const tone = o.endReason === "concluded" ? "ok" : o.endReason === "signal_lost" || o.endReason === "left" ? "warn" : "off";
+  const label = endLabel(o.endReason, o.endDetail);
+  if (o.endReason === "concluded" && o.readQty >= o.totalQty)
+    return (
+      <span className="state good">
+        <CircleCheck size={18} strokeWidth={1.75} aria-hidden /> {label}
+      </span>
+    );
+  if (o.endReason === "concluded")
+    return (
+      <span className="state warn">
+        <TriangleAlert size={18} strokeWidth={1.75} /> Com divergência
+      </span>
+    );
+  if (o.endReason === "signal_lost" || o.endReason === "left")
+    return (
+      <span className="state warn">
+        <TriangleAlert size={18} strokeWidth={1.75} /> {label}
+      </span>
+    );
   return (
-    <span className={`badge ${tone}`}>
-      <span className="dot" /> {endLabel(o.endReason, o.endDetail)}
+    <span className="state bad">
+      <CircleX size={18} strokeWidth={1.75} aria-hidden /> {label}
     </span>
   );
 }
+
+/** Atalhos de situação acima da tabela (equivalem ao filtro do painel). */
+const CHIPS: { label: string; set: Partial<Search> }[] = [
+  { label: "Todas", set: {} },
+  { label: "Em andamento", set: { status: "open" } },
+  { label: "Concluídas", set: { status: "concluded" } },
+  { label: "Com erros de bipagem", set: { errors: "with" } },
+  { label: "Interrompidas", set: { status: "interrupted" } },
+];
 
 /** Histórico de todas as cargas: placa, função, colaborador, coletor, volumes, duração e situação. */
 export default async function CargasPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -103,7 +134,7 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             <input type="date" name="to" defaultValue={s.to ?? ""} />
           </label>
           <div className="cargas-actions">
-            <button className="primary">Filtrar</button>
+            <button className="primary">Ver cargas</button>
             {filtered && (
               <Link href="/cargas" className="link-button">
                 limpar
@@ -115,16 +146,31 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="stack wide fit-page">
-      <PageHeader title="Cargas" />
-
-      <div className="filters-desktop">{filterForm("card cargas-filters")}</div>
+      <PageHeader
+        title="Cargas"
+        actions={
+          <FilterPanel id="cargas-painel" count={Object.values(filters).filter(Boolean).length} clearHref="/cargas">
+            {filterForm("cargas-filters panel-form")}
+          </FilterPanel>
+        }
+      />
+      <nav className="chips chips-desktop" aria-label="Situação">
+        {CHIPS.map((c) => {
+          const on = (c.set.status ?? "") === (s.status ?? "") && (c.set.errors ?? "") === (s.errors ?? "");
+          return (
+            <Link key={c.label} href={`/cargas?${qs({ ...filters, status: c.set.status, errors: c.set.errors })}`} className={`chip${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+              {c.label}
+            </Link>
+          );
+        })}
+      </nav>
 
       {data.operations.length === 0 ? (
         <div className="card muted">{filtered ? "Nenhuma carga com esses filtros." : "Nenhuma carga registrada ainda."}</div>
       ) : (
         <div className="card list-card">
           <div className="list-scroll">
-            <table className="cargas-table">
+            <table className="cargas-table dev-table">
               <thead>
                 <tr>
                   <th>Início</th>
@@ -140,6 +186,9 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                     Duração
                   </th>
                   <th>Situação</th>
+                  <th className="hide-sm">
+                    <span className="sr-only">Acompanhar</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -192,6 +241,13 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                               {o.scanErrors} {o.scanErrors === 1 ? "erro" : "erros"} na bipagem
                             </Link>
                           </div>
+                        )}
+                      </td>
+                      <td className="hide-sm">
+                        {!o.endedAt && (
+                          <Link href={`/operations/${o.device.id}`} className="cargas-follow">
+                            Acompanhar <ArrowRight size={16} strokeWidth={2} aria-hidden />
+                          </Link>
                         )}
                       </td>
                     </tr>

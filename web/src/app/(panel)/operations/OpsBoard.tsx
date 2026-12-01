@@ -5,10 +5,11 @@ import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { ScanBarcode } from "@/components/animate-ui/icons/scan-barcode";
+import { CircleDot, CirclePause, MonitorOff, UserRound, WifiOff } from "lucide-react";
 import { Num } from "@/components/Num";
 import type { OpsCard } from "@/lib/api";
 import { setClockOffset, useClockValue } from "@/lib/clock";
-import { endLabel, fmtAgo, fmtDuration, fmtTime, isOffline, QUIET_BADGE, SCREEN_LABEL, STALE_AFTER_MS } from "@/lib/opsFormat";
+import { endLabel, fmtAgo, fmtDuration, fmtTime, isOffline, SCREEN_LABEL, STALE_AFTER_MS } from "@/lib/opsFormat";
 import { useOpsStream } from "@/lib/useOpsStream";
 
 /** Cards ao vivo, um por coletor: em operação primeiro, depois logados, depois o resto. */
@@ -104,21 +105,31 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
 }
 
 /**
- * Pulso na borda do card a cada bipagem ("lidos" subiu na mesma carga). Só opacidade, pela Web Animations API:
- * não anima na abertura da página nem quando a carga troca.
+ * Pulso na borda do card a cada bipagem: verde quando "lidos" sobe (700 ms), vermelho quando o SSW recusa um código
+ * (1 s). Só opacidade, pela Web Animations API; não anima na abertura da página, quando a carga troca nem com
+ * prefers-reduced-motion (aí só o texto muda).
  */
-function useScanPulse(key: string | null, read: number | null) {
+function useScanPulse(opId: string | null, read: number | null, errors: number | null) {
   const el = useRef<HTMLSpanElement>(null);
-  const prev = useRef<{ key: string | null; read: number | null }>({ key, read });
+  const prev = useRef({ opId, read, errors });
   useEffect(() => {
     const p = prev.current;
-    const sameOp = key !== null && p.key !== null && key.split(":")[0] === p.key.split(":")[0];
-    if (sameOp && read !== null && p.read !== null && read > p.read) {
-      el.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 1100, easing: "ease-out" });
-    }
-    prev.current = { key, read };
-  }, [key, read]);
+    prev.current = { opId, read, errors };
+    if (!opId || opId !== p.opId || !el.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bad = errors !== null && p.errors !== null && errors > p.errors;
+    const good = read !== null && p.read !== null && read > p.read;
+    if (!bad && !good) return;
+    el.current.classList.toggle("bad", bad);
+    el.current.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: bad ? 1000 : 700, easing: "ease-out" });
+  }, [opId, read, errors]);
   return el;
+}
+
+/** Sem bipar há mais de 5 min com a carga aberta: "Parado". */
+const IDLE_AFTER_MS = 5 * 60_000;
+function useIdle(since: string | null, serverNow: number) {
+  return useClockValue((now) => (since ? now - new Date(since).getTime() > IDLE_AFTER_MS : false), serverNow);
 }
 
 /** "sem sinal há X" e o estado do card: redesenha só quando o texto muda. */
@@ -146,37 +157,60 @@ const OpsCardView = memo(function OpsCardView({ c, serverNow }: { c: OpsCard; se
   const offlineFor = useOffline(c.lastSeenAt, serverNow);
   const op = c.operation;
   const pct = op && op.total.qty > 0 ? Math.min(100, (op.read.qty / op.total.qty) * 100) : 0;
-  const pulse = useScanPulse(op ? `${op.id}:${op.read.qty}` : null, op?.read.qty ?? null);
+  const pulse = useScanPulse(op?.id ?? null, op?.read.qty ?? null, op?.scanErrors ?? null);
+  const idle = useIdle(op ? (op.lastScanAt ?? op.startedAt) : null, serverNow);
+  const screenOff = c.screen === "apagada" || c.screen === "desligado";
+  // ritmo: volumes por hora a partir do tempo médio por volume
+  const perHour = op?.avgSecPerVolume ? Math.round(3600 / op.avgSecPerVolume) : null;
 
   return (
     <Link href={`/operations/${c.deviceId}`} className={`card ops-card${offlineFor ? " offline" : ""}`}>
       <span ref={pulse} className="ops-pulse" aria-hidden />
       <div className="ops-card-head">
-        <strong className="ops-user">{c.user ?? "Ninguém logado"}</strong>
+        <span className="ops-who">
+          <strong className="ops-user">{c.user ?? "Ninguém logado"}</strong>
+          <span className="ops-fn-sub">{op ? op.fnLabel : c.user ? "Sem função atribuída" : "Coletor livre"}</span>
+        </span>
         {offlineFor ? (
-          <span className="badge off">
-            <span className="dot" /> {QUIET_BADGE[c.screen ?? ""] ?? "sem sinal"} {offlineFor}
-          </span>
+          screenOff ? (
+            <span className="state off">
+              <MonitorOff size={16} strokeWidth={2} aria-hidden /> Tela desligada
+            </span>
+          ) : (
+            <span className="state off">
+              <WifiOff size={16} strokeWidth={2} aria-hidden /> Sem sinal {offlineFor}
+            </span>
+          )
         ) : op ? (
-          <span className="badge ok">
-            <span className="dot" /> em operação
-          </span>
+          idle ? (
+            <span className="state warn">
+              <CirclePause size={16} strokeWidth={2} aria-hidden /> Parado
+            </span>
+          ) : (
+            <span className="state good">
+              <CircleDot size={16} strokeWidth={2} aria-hidden /> Em operação
+            </span>
+          )
         ) : c.user ? (
-          <span className="badge blue">
-            <span className="dot" /> logado
-          </span>
+          screenOff ? (
+            <span className="state off">
+              <MonitorOff size={16} strokeWidth={2} aria-hidden /> Tela desligada
+            </span>
+          ) : (
+            <span className="state info">
+              <UserRound size={16} strokeWidth={2} aria-hidden /> Logado
+            </span>
+          )
         ) : (
-          <span className="badge off">
-            <span className="dot" /> livre
-          </span>
+          <span className="state off">Livre</span>
         )}
       </div>
 
       {op ? (
         <>
           <div className="ops-fn">
-            <span>{op.fnLabel}</span>
             <span className="ops-plate mono">{op.realPlate || op.plate}</span>
+            {op.units.length > 0 && <span>{op.units.join(" · ")}</span>}
           </div>
           <div className="ops-main">
             <div className="ops-read">
@@ -199,7 +233,7 @@ const OpsCardView = memo(function OpsCardView({ c, serverNow }: { c: OpsCard; se
             </div>
             <div>
               <dt>Ritmo</dt>
-              <dd>{op.avgSecPerVolume !== null ? <Num value={op.avgSecPerVolume} decimals={1} suffix=" s/vol" /> : <span className="muted">aguardando</span>}</dd>
+              <dd>{perHour !== null ? <Num value={perHour} suffix=" vol/h" /> : <span className="muted">aguardando</span>}</dd>
             </div>
             <div>
               <dt>Valor</dt>
@@ -214,8 +248,8 @@ const OpsCardView = memo(function OpsCardView({ c, serverNow }: { c: OpsCard; se
           </dl>
           {op.scanErrors > 0 && (
             <div className="ops-error small" title={op.lastError?.message ?? undefined}>
-              <span className="badge danger">
-                <span className="dot" /> {op.scanErrors} {op.scanErrors === 1 ? "erro" : "erros"}
+              <span className="state bad">
+                {op.scanErrors} {op.scanErrors === 1 ? "erro" : "erros"}
               </span>
               {op.lastError && (
                 <span className="ops-error-text">

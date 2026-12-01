@@ -4,7 +4,7 @@ import { Num } from "@/components/Num";
 import { ApiError, api, type OpsDetail } from "@/lib/api";
 import { CODE_KIND, END_LABEL, endLabel, fmtClock, fmtDuration, fmtQty, fmtTime, localDay, SCREEN_LABEL } from "@/lib/opsFormat";
 import { Elapsed, Eta, LiveDetail, SinceClock } from "./LiveDetail";
-import { ProgressChart } from "./ProgressChart";
+import { LoadBars } from "./LoadBars";
 import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
@@ -211,10 +211,15 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
             </section>
           </div>
 
-          {d.scans.length > 0 && (
-            <section className={`card stack${open ? "" : " mono-data"}`}>
-              <h2>Progresso da carga</h2>
-              <ProgressChart scans={d.scans} total={op.total.qty} startedAt={op.startedAt} endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime} />
+          {(d.scans.length > 0 || (d.codes ?? []).some((c) => c.kind === "erro")) && (
+            <section className="card stack">
+              <h2>Bipagens a cada 5 minutos</h2>
+              <LoadBars
+                scans={d.scans}
+                errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
+                startedAt={op.startedAt}
+                endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
+              />
             </section>
           )}
 

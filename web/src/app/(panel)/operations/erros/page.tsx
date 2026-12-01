@@ -3,6 +3,8 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { api, type OpsScanErrors } from "@/lib/api";
 import { dateTime, dayTime } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
+import { ChevronRight } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 
 export const dynamic = "force-dynamic";
 
@@ -109,33 +111,56 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="stack wide">
-      <div className="row">
-        <Link href="/operations" className="link-button" transitionTypes={["nav-back"]}>
-          ← Acompanhamento
-        </Link>
-      </div>
       <PageHeader
         title="Erros de bipagem"
         sub="Códigos que o SSW recusou, com a mensagem exata que apareceu no coletor. Eles não entram nos volumes lidos da carga: quem não contou foi o próprio SSW."
       />
 
-      <div className="filters-desktop">{filterForm("card cargas-filters")}</div>
+      <div className="dev-layout errors-layout">
+      <aside className="dev-filters" aria-label="Filtros">
+        <div className="dev-filters-head">
+          <h2>Filtros</h2>
+          {filtered && (
+            <Link href="/operations/erros" className="link-button strong">
+              Limpar
+            </Link>
+          )}
+        </div>
+        {filterForm("panel-form")}
+      </aside>
+      <div className="stack dev-main">
 
       {data.types.length > 0 && (
-        <section className="card stack">
-          <h2>
-            {total} {total === 1 ? "erro" : "erros"} {period}
-            {s.type ? " (todos os tipos)" : ""}
-          </h2>
+        <section className="stack" style={{ gap: 10 }}>
+          <div className="section-head">
+            <h2>Erros por tipo</h2>
+            <span className="muted">
+              {total} {total === 1 ? "erro" : "erros"} {period}
+              {s.type ? " (todos os tipos)" : ""}
+            </span>
+          </div>
+          <div className="card list-card">
           {(() => {
             const item = (t: OpsScanErrors["types"][number]) => {
               const active = s.type === t.type;
               return (
                 <li key={t.type ?? "?"}>
-                  <Link href={`/operations/erros?${qs({ ...filters, type: active ? undefined : (t.type ?? undefined) })}`} className={active ? "active" : undefined}>
-                    <span className="error-type-n mono">{t.count}</span>
+                  <Link
+                    href={`/operations/erros?${qs({ ...filters, type: active ? undefined : (t.type ?? undefined) })}`}
+                    className={active ? "active" : undefined}
+                    aria-current={active ? "true" : undefined}
+                  >
+                    <TriangleAlert size={18} strokeWidth={1.75} className="error-type-ico" />
                     <span className="error-type-msg">{t.message ?? "sem mensagem"}</span>
-                    <span className="muted small">último {dayTime(t.lastAt)}</span>
+                    <span className="error-type-n mono">{t.count}</span>
+                    <span className="error-type-share" aria-label={`${total ? Math.round((t.count / total) * 100) : 0}% dos erros`}>
+                      <span className="error-type-bar" aria-hidden>
+                        <span style={{ width: `${total ? Math.max(1, (t.count / total) * 100) : 0}%` }} />
+                      </span>
+                      <span className="mono small">{total ? Math.round((t.count / total) * 100) : 0}%</span>
+                    </span>
+                    <span className="muted small error-type-last">{dayTime(t.lastAt)}</span>
+                    <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="quick-chev" />
                   </Link>
                 </li>
               );
@@ -158,9 +183,11 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
                     <ul className="error-types">{rest.filter((t) => t !== chosen).map(item)}</ul>
                   </details>
                 )}
+                <div className="list-foot muted small">Clique em um tipo para filtrar o histórico</div>
               </>
             );
           })()}
+          </div>
         </section>
       )}
 
@@ -175,9 +202,16 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
             "Nenhum erro de bipagem nos últimos 7 dias."
           )}</div>
       ) : (
+        <section className="stack" style={{ gap: 10 }}>
+        <div className="section-head">
+          <h2>Histórico de erros</h2>
+          <span className="muted">
+            {count} {count === 1 ? "ocorrência" : "ocorrências"}
+          </span>
+        </div>
         <div className="card list-card">
           <div className="list-scroll">
-            <table className="cargas-table">
+            <table className="cargas-table dev-table">
               <thead>
                 <tr>
                   <th>Quando</th>
@@ -288,7 +322,10 @@ export default async function ScanErrorsPage({ searchParams }: { searchParams: P
             )}
           </div>
         </div>
+        </section>
       )}
+      </div>
+      </div>
 
       <FilterSheet id="erros-filtros" count={Object.values(filters).filter(Boolean).length} closeOnSubmit>
         {filterForm("cargas-filters")}
