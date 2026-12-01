@@ -2,6 +2,7 @@
 
 import { Toggle } from "@/components/Toggle";
 import { useMemo, useState } from "react";
+import { Braces, ChevronDown, ChevronUp, CircleCheck, CircleX, Globe, LayoutGrid, ScanLine, ShieldCheck, Smartphone, X } from "lucide-react";
 import type { CatalogApp } from "@/lib/api";
 import type { Json } from "@/lib/api";
 
@@ -230,21 +231,63 @@ export function ConfigEditor({
     }
   }
 
+  /** Interruptor em linha: título e dica à esquerda, chave à direita (canvas "Perfis"). */
   const check = (path: string, label: string, hint?: string) => {
     const value = path.split(".").reduce((o: Json, key) => o?.[key], cfg);
     return (
-      <label className="check-label">
-        <Toggle checked={!!value} onCheckedChange={(v) => set(path, v)} />
-        <span>
-          {label}
-          {hint && <span className="muted small"> — {hint}</span>}
+      <label className="switch-row">
+        <span className="switch-text">
+          <span>{label}</span>
+          {hint && <span className="muted small">{hint}</span>}
         </span>
+        <Toggle checked={!!value} onCheckedChange={(v) => set(path, v)} />
       </label>
     );
   };
+  /** Campo numérico com sufixo (segundos, colunas, toques) e a dica "0 = nunca". */
+  const num = (path: string, label: string, suffix: string, opts: { min?: number; max?: number; never?: boolean; value?: number } = {}) => {
+    const value = opts.value ?? (path.split(".").reduce((o: Json, key) => o?.[key], cfg) as number);
+    return (
+      <label className="cfg-field">
+        {label}
+        <span className="suffix-input">
+          <input type="number" min={opts.min ?? 0} max={opts.max} value={value ?? 0} onChange={(e) => set(path, Number(e.target.value))} />
+          <span aria-hidden>{suffix}</span>
+        </span>
+        {opts.never && <span className="muted small cfg-hint">0 = nunca</span>}
+      </label>
+    );
+  };
+  const MODES: { value: string; label: string; Icon: typeof Globe }[] = [
+    { value: "web", label: "Site", Icon: Globe },
+    { value: "app", label: "App único", Icon: Smartphone },
+    { value: "apps", label: "Grade de apps", Icon: LayoutGrid },
+  ];
+  const TAB_ICON: Record<Tab, typeof Globe> = { Kiosk: ScanLine, Tela: Smartphone, Segurança: ShieldCheck, JSON: Braces };
+  const CORNERS = [
+    ["top_left", "Superior esquerdo"],
+    ["top_right", "Superior direito"],
+    ["bottom_left", "Inferior esquerdo"],
+    ["bottom_right", "Inferior direito"],
+  ] as const;
+  const PIN_OPTIONS: { value: PinMode; label: string }[] = [
+    { value: "device", label: overrideMode ? "Seguir o PIN do perfil" : "Não mexer no PIN dos aparelhos" },
+    ...(hasExistingPin ? [{ value: "keep" as PinMode, label: "Manter o PIN definido" }] : []),
+    { value: "set", label: hasExistingPin ? "Trocar o PIN" : "Definir um PIN" },
+    { value: "none", label: "Sem PIN" },
+  ];
+  const liveJson = (() => {
+    if (tab !== "JSON") return null;
+    try {
+      const v = JSON.parse(jsonText);
+      return v && typeof v === "object" && !Array.isArray(v) ? null : "precisa ser um objeto JSON";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  })();
 
   return (
-    <div className="stack">
+    <div className="cfg-editor">
       <input type="hidden" name={name} value={JSON.stringify(out)} />
       {overrideMode && changedFields.length > 0 && (
         <div className="row small" style={{ gap: 8 }}>
@@ -271,185 +314,236 @@ export function ConfigEditor({
           </option>
         ))}
       </datalist>
-      <div className="segmented segmented-fill" role="tablist" aria-label="Seções da configuração">
-        {TABS.map((t) => (
-          <button type="button" key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : undefined} onClick={() => openTab(t)}>
-            {t}
-          </button>
-        ))}
+      <div className="device-tabs-list cfg-tabs" role="tablist" aria-label="Seções da configuração">
+        {TABS.map((t) => {
+          const Icon = TAB_ICON[t];
+          return (
+            <button type="button" key={t} role="tab" aria-selected={t === tab} data-state={t === tab ? "active" : "inactive"} className="device-tab" onClick={() => openTab(t)}>
+              <Icon size={16} strokeWidth={1.75} aria-hidden /> {t}
+            </button>
+          );
+        })}
       </div>
 
       {tab === "Kiosk" && (
-        <div className="stack">
-          {check("kiosk.enabled", "Kiosk ligado", "desligado, o aparelho funciona normalmente (as restrições continuam)")}
-          <label>
-            Modo
-            <select value={k.mode} onChange={(e) => set("kiosk.mode", e.target.value)}>
-              <option value="app">App único</option>
-              <option value="apps">Grade de apps</option>
-              <option value="web">Site</option>
-            </select>
-          </label>
-
-          {k.mode === "app" && (
-            <>
-              <label>
-                App (pacote)
-                <input list="catalog-apps" value={k.app ?? ""} placeholder="com.empresa.coletor" onChange={(e) => set("kiosk.app", e.target.value.trim() || null)} />
-                {k.app && <span className="muted small">{labelOf(k.app)}</span>}
-              </label>
-              <label>
-                Reabrir o app depois de fechar (segundos)
-                <input type="number" min={0} max={300} value={k.relaunchDelaySec} onChange={(e) => set("kiosk.relaunchDelaySec", Number(e.target.value))} />
-              </label>
-            </>
-          )}
-
-          {k.mode === "apps" && <AppsList apps={k.apps} labelOf={labelOf} onChange={(v) => set("kiosk.apps", v)} />}
-
-          {k.mode === "web" && (
-            <>
-              <label>
-                URL
-                <input value={k.web.url} placeholder="https://…" onChange={(e) => set("kiosk.web.url", e.target.value.trim())} />
-              </label>
-              <div className="grid">
-                <label>
-                  Recarregar após erro (s, 0 = não)
-                  <input type="number" min={0} max={3600} value={k.web.reloadOnErrorSec} onChange={(e) => set("kiosk.web.reloadOnErrorSec", Number(e.target.value))} />
-                </label>
-                <label>
-                  Voltar à página inicial após inatividade (s, 0 = nunca)
-                  <input type="number" min={0} max={86400} value={k.web.inactivityReturnSec} onChange={(e) => set("kiosk.web.inactivityReturnSec", Number(e.target.value))} />
-                </label>
+        <div className="cfg-grid">
+          <div className="cfg-col">
+            <section className="cfg-card">
+              <h3>Geral</h3>
+              {check("kiosk.enabled", "Modo kiosk", "Trava o aparelho no que o perfil define.")}
+              <div className="cfg-field">
+                <span>Modo</span>
+                <div className="mode-buttons" role="radiogroup" aria-label="Modo do kiosk">
+                  {MODES.map((m) => (
+                    <button key={m.value} type="button" role="radio" aria-checked={k.mode === m.value} className={k.mode === m.value ? "on" : undefined} onClick={() => set("kiosk.mode", m.value)}>
+                      <m.Icon size={18} strokeWidth={1.75} aria-hidden /> {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {check("kiosk.web.allowZoom", "Permitir zoom")}
-              {check("kiosk.web.reloadButton", "Botão de recarregar a página", "atalho na tela do kiosk para o operador sair de um erro")}
-            </>
-          )}
-
-          <h2 style={{ marginTop: 8 }}>Aparência</h2>
-          <div className="grid">
-            <label>
-              Título (topo da grade)
-              <input value={a.title} maxLength={80} onChange={(e) => set("appearance.title", e.target.value)} />
-            </label>
-            <label>
-              Colunas da grade
-              <input type="number" min={2} max={8} value={a.columns} onChange={(e) => set("appearance.columns", Number(e.target.value))} />
-            </label>
-            <ColorField label="Cor de fundo" value={a.backgroundColor} onChange={(v) => set("appearance.backgroundColor", v)} />
-            <ColorField label="Cor do texto" value={a.textColor} onChange={(v) => set("appearance.textColor", v)} />
+              {k.mode === "web" && num("kiosk.web.inactivityReturnSec", "Voltar à tela inicial após inatividade", "segundos", { max: 86400, never: true })}
+            </section>
+            {k.mode === "apps" && (
+              <section className="cfg-card">
+                <h3>Aparência</h3>
+                <label className="cfg-field">
+                  Título
+                  <input value={a.title} maxLength={80} onChange={(e) => set("appearance.title", e.target.value)} />
+                </label>
+                {num("appearance.columns", "Colunas da grade", "colunas", { min: 2, max: 8 })}
+                <div className="cfg-two">
+                  <ColorField label="Cor de fundo" value={a.backgroundColor} onChange={(v) => set("appearance.backgroundColor", v)} />
+                  <ColorField label="Cor do texto" value={a.textColor} onChange={(v) => set("appearance.textColor", v)} />
+                </div>
+              </section>
+            )}
+            {k.mode === "apps" && (
+              <section className="cfg-card">
+                <h3>Apps da grade</h3>
+                <span className="muted small cfg-sub">Apps visíveis no kiosk, na ordem da grade.</span>
+                <AppsList apps={k.apps} labelOf={labelOf} onChange={(v) => set("kiosk.apps", v)} />
+              </section>
+            )}
+          </div>
+          <div className="cfg-col">
+            {k.mode === "web" && (
+              <section className="cfg-card">
+                <h3>Site</h3>
+                <label className="cfg-field">
+                  Endereço do site
+                  <input className="mono" value={k.web.url} placeholder="https://…" onChange={(e) => set("kiosk.web.url", e.target.value.trim())} />
+                </label>
+                {num("kiosk.web.reloadOnErrorSec", "Recarregar após erro", "segundos", { max: 3600, never: true })}
+                {check("kiosk.web.allowZoom", "Permitir zoom", "Deixa dar zoom com gesto de pinça.")}
+                {check("kiosk.web.reloadButton", "Botão de recarregar a página", "Mostra um botão para recarregar no kiosk.")}
+              </section>
+            )}
+            {k.mode === "app" && (
+              <section className="cfg-card">
+                <h3>App único</h3>
+                <label className="cfg-field">
+                  App (pacote)
+                  <input list="catalog-apps" className="mono" value={k.app ?? ""} placeholder="com.empresa.coletor" onChange={(e) => set("kiosk.app", e.target.value.trim() || null)} />
+                  {k.app && <span className="muted small cfg-hint">{labelOf(k.app)}</span>}
+                </label>
+                {num("kiosk.relaunchDelaySec", "Reabrir o app depois de fechar", "segundos", { max: 300, never: true })}
+              </section>
+            )}
+            {k.mode === "apps" && (
+              <section className="cfg-card">
+                <h3>Apps</h3>
+                <span className="muted small cfg-sub">Selecione um ou mais aplicativos.</span>
+                <span className="section-label">Aplicativos vistos nos aparelhos · {userApps.length} apps · marque os que entram na grade</span>
+                <ul className="app-checklist">
+                  {userApps.map((c) => {
+                    const on = k.apps.includes(c.package);
+                    return (
+                      <li key={c.package}>
+                        <label className={on ? "on" : undefined}>
+                          <input type="checkbox" checked={on} onChange={() => set("kiosk.apps", on ? k.apps.filter((x: string) => x !== c.package) : [...k.apps, c.package])} />
+                          <span className="app-initial" aria-hidden>
+                            {(c.label ?? c.package).slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="app-name">
+                            <span>{c.label ?? c.package}</span>
+                            <span className="mono small muted">{c.package}</span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                  {userApps.length === 0 && <li className="muted small">Nenhum app visto nos aparelhos ainda.</li>}
+                </ul>
+                {num("kiosk.relaunchDelaySec", "Reabrir o app depois de fechar", "segundos", { max: 300, never: true })}
+              </section>
+            )}
           </div>
         </div>
       )}
 
       {tab === "Tela" && (
-        <div className="stack">
-          {check("display.keepScreenOn", "Manter a tela ligada", k.mode === "web" ? "no modo site a tela fica sempre ligada (app 0.5.5+), para não perder a conexão" : "durante o kiosk")}
-          <label>
-            Escurecer após inatividade (s, 0 = não escurece)
-            <input type="number" min={0} max={86400} value={d.dimAfterSec ?? 0} onChange={(e) => set("display.dimAfterSec", Number(e.target.value))} style={{ maxWidth: 200 }} />
-            <span className="muted small" style={{ fontWeight: 400 }}>
-              Sem toque por esse tempo, o brilho cai para 1% — a tela nunca apaga (a conexão com o painel continua ativa e os comandos chegam na hora). O primeiro toque devolve o
-              brilho. Ligado, a tela fica sempre ligada.
-            </span>
-          </label>
-          <h2 style={{ marginTop: 8 }}>Bateria</h2>
-          <div className="grid">
-            <label>
-              Avisar bateria fraca em (%, 0 = sem aviso)
-              <input type="number" min={0} max={50} value={d.lowBatteryPercent ?? 15} onChange={(e) => set("display.lowBatteryPercent", Number(e.target.value))} />
-            </label>
-            <label>
-              Mensagem do aviso
-              <input value={d.lowBatteryMessage ?? ""} maxLength={200} onChange={(e) => set("display.lowBatteryMessage", e.target.value)} />
-            </label>
+        <div className="cfg-grid">
+          <div className="cfg-col">
+            <section className="cfg-card">
+              <h3>Tela</h3>
+              {check("display.keepScreenOn", "Manter a tela ligada", k.mode === "web" ? "No modo site a tela fica sempre ligada (app 0.5.5+), para não perder a conexão." : "Durante o kiosk.")}
+              {num("display.dimAfterSec", "Escurecer após inatividade", "segundos", { max: 86400, never: true, value: d.dimAfterSec ?? 0 })}
+              <span className="muted small cfg-hint">Sem toque por esse tempo, o brilho cai para 1%; a tela nunca apaga e o primeiro toque devolve o brilho.</span>
+              <label className="switch-row">
+                <span className="switch-text">
+                  <span>Brilho fixo</span>
+                  {d.brightness !== null && <span className="muted small">{d.brightness}%</span>}
+                </span>
+                <Toggle checked={d.brightness !== null} onCheckedChange={(v) => set("display.brightness", v ? 80 : null)} />
+              </label>
+              {d.brightness !== null && (
+                <input type="range" min={0} max={100} value={d.brightness} aria-label="Brilho" onChange={(e) => set("display.brightness", Number(e.target.value))} />
+              )}
+              <label className="cfg-field">
+                Orientação (grade e site)
+                <select value={d.orientation} onChange={(e) => set("display.orientation", e.target.value)}>
+                  <option value="auto">Automática</option>
+                  <option value="portrait">Retrato</option>
+                  <option value="landscape">Paisagem</option>
+                </select>
+              </label>
+              {check("display.showStatusBar", "Barra de status", "Hora, bateria e rede visíveis no kiosk.")}
+            </section>
           </div>
-          <span className="muted small">
-            Sem carregar e com a bateria nesse nível, o aviso abre por cima de qualquer tela do coletor; repete a cada 5% a menos e fecha sozinho ao começar a carregar.
-          </span>
-          <label className="check-label">
-            <Toggle checked={d.brightness !== null} onCheckedChange={(v) => set("display.brightness", v ? 80 : null)} />
-            Brilho fixo
-          </label>
-          {d.brightness !== null && (
-            <label>
-              Brilho: {d.brightness}%
-              <input type="range" min={0} max={100} value={d.brightness} onChange={(e) => set("display.brightness", Number(e.target.value))} />
-            </label>
-          )}
-          <label>
-            Orientação (grade e site)
-            <select value={d.orientation} onChange={(e) => set("display.orientation", e.target.value)}>
-              <option value="auto">Automática</option>
-              <option value="portrait">Retrato</option>
-              <option value="landscape">Paisagem</option>
-            </select>
-          </label>
-          {check("display.showStatusBar", "Barra de status", "hora, bateria e rede visíveis no kiosk")}
+          <div className="cfg-col">
+            <section className="cfg-card">
+              <h3>Bateria</h3>
+              {num("display.lowBatteryPercent", "Avisar bateria fraca em", "%", { max: 50, never: true, value: d.lowBatteryPercent ?? 15 })}
+              <label className="cfg-field">
+                Mensagem do aviso
+                <input value={d.lowBatteryMessage ?? ""} maxLength={200} onChange={(e) => set("display.lowBatteryMessage", e.target.value)} />
+              </label>
+              <span className="muted small cfg-hint">
+                Sem carregar e com a bateria nesse nível, o aviso abre por cima de qualquer tela; repete a cada 5% a menos e fecha ao começar a carregar.
+              </span>
+            </section>
+          </div>
         </div>
       )}
 
       {tab === "Segurança" && (
-        <div className="stack">
-          <label>
-            PIN de administrador
-            <select value={pinMode} onChange={(e) => setPinMode(e.target.value as PinMode)}>
-              <option value="device">{overrideMode ? "Seguir o PIN do perfil" : "Não mexer no PIN dos aparelhos"}</option>
-              {hasExistingPin && <option value="keep">Manter o PIN definido neste perfil</option>}
-              <option value="set">{hasExistingPin ? "Trocar o PIN" : "Definir um PIN"}</option>
-              <option value="none">Sem PIN (qualquer um abre a administração)</option>
-            </select>
-          </label>
-          {pinMode === "set" && (
-            <label>
-              Novo PIN (4 a 32 caracteres; só números = teclado numérico)
-              <input type="password" autoComplete="new-password" value={pin} minLength={4} maxLength={32} required onChange={(e) => setPin(e.target.value)} />
-            </label>
-          )}
-          <div className="grid">
-            <label>
-              Canto do gesto
-              <select value={s.exitCorner} onChange={(e) => set("security.exitCorner", e.target.value)}>
-                <option value="top_left">Superior esquerdo</option>
-                <option value="top_right">Superior direito</option>
-                <option value="bottom_left">Inferior esquerdo</option>
-                <option value="bottom_right">Inferior direito</option>
-              </select>
-            </label>
-            <label>
-              Toques no canto
-              <input type="number" min={3} max={10} value={s.exitTaps} onChange={(e) => set("security.exitTaps", Number(e.target.value))} />
-            </label>
+        <div className="cfg-grid">
+          <div className="cfg-col">
+            <section className="cfg-card">
+              <h3>PIN de administrador</h3>
+              <div className="radio-list" role="radiogroup" aria-label="PIN de administrador">
+                {PIN_OPTIONS.map((o) => (
+                  <label key={o.value} className={pinMode === o.value ? "on" : undefined}>
+                    <input type="radio" name={`${name}-pin`} checked={pinMode === o.value} onChange={() => setPinMode(o.value)} />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              {pinMode === "set" && (
+                <label className="cfg-field">
+                  PIN
+                  <input type="password" autoComplete="new-password" value={pin} minLength={4} maxLength={32} required onChange={(e) => setPin(e.target.value)} />
+                  <span className="muted small cfg-hint">De 4 a 32 caracteres; só números abre o teclado numérico.</span>
+                </label>
+              )}
+            </section>
+            <section className="cfg-card">
+              <h3>Gesto de administrador</h3>
+              <span className="muted small cfg-sub">Toques seguidos no canto abrem a área do administrador.</span>
+              <div className="cfg-field">
+                <span>Canto do gesto</span>
+                <div className="corner-buttons" role="radiogroup" aria-label="Canto do gesto">
+                  {CORNERS.map(([v, label]) => (
+                    <button key={v} type="button" role="radio" aria-checked={s.exitCorner === v} className={s.exitCorner === v ? "on" : undefined} onClick={() => set("security.exitCorner", v)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {num("security.exitTaps", "Toques no canto", "toques", { min: 3, max: 10 })}
+            </section>
           </div>
-          <h2 style={{ marginTop: 8 }}>Durante o kiosk</h2>
-          {check("security.allowNotifications", "Notificações")}
-          {check("security.allowPowerMenu", "Menu do botão de energia", "desligar/reiniciar")}
-          {check("security.disableLockScreen", "Desativar tela de bloqueio", "só funciona sem senha/padrão no aparelho")}
-          {check("security.systemSettingsShortcuts", "Atalhos do Android na administração", "Wi-Fi, Bluetooth, Configurações")}
-          {check("security.reportLocation", "Enviar a localização ao painel", "GPS/rede do Android; aparece no mapa da página do aparelho")}
-          <h2 style={{ marginTop: 8 }}>Restrições do aparelho (sempre)</h2>
-          {check("security.blockFactoryReset", "Bloquear reset de fábrica")}
-          {check("security.blockSafeBoot", "Bloquear modo de segurança")}
-          {check("security.blockUsbFileTransfer", "Bloquear transferência de arquivos por USB")}
-          {check("security.blockDebugging", "Bloquear depuração USB", "corta o acesso por ADB")}
+          <div className="cfg-col">
+            <section className="cfg-card">
+              <h3>Durante o kiosk</h3>
+              {check("security.allowNotifications", "Notificações")}
+              {check("security.allowPowerMenu", "Menu do botão de energia")}
+              {check("security.disableLockScreen", "Desativar tela de bloqueio")}
+              {check("security.systemSettingsShortcuts", "Atalhos do Android na administração")}
+              {check("security.reportLocation", "Enviar localização ao painel")}
+            </section>
+            <section className="cfg-card">
+              <h3>Restrições do aparelho</h3>
+              {check("security.blockFactoryReset", "Bloquear reset de fábrica")}
+              {check("security.blockSafeBoot", "Bloquear modo de segurança")}
+              {check("security.blockUsbFileTransfer", "Bloquear transferência via USB")}
+              {check("security.blockDebugging", "Bloquear depuração USB")}
+            </section>
+          </div>
         </div>
       )}
 
       {tab === "JSON" && (
-        <div className="stack">
-          <span className="muted small">
-            Mesmo formato do arquivo exportado no aparelho (docs/configuracao.md). Edite e clique em &quot;Usar este JSON&quot;; depois salve.
-          </span>
-          <textarea className="mono" style={{ minHeight: 360 }} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} />
-          {jsonError && <div className="alert error">JSON inválido: {jsonError}</div>}
-          <div>
-            <button type="button" onClick={applyJson}>
-              Usar este JSON
+        <section className="cfg-card">
+          <h3>JSON</h3>
+          <span className="muted small cfg-sub">Reúne todas as abas, no formato do arquivo exportado no aparelho. Edite e use &quot;Aplicar ao formulário&quot;; depois salve.</span>
+          <textarea className="mono" style={{ minHeight: 360 }} value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false} aria-label="Configuração em JSON" />
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            {liveJson ? (
+              <span className="state bad">
+                <CircleX size={16} strokeWidth={2} aria-hidden /> JSON inválido: {liveJson}
+              </span>
+            ) : (
+              <span className="state good">
+                <CircleCheck size={16} strokeWidth={2} aria-hidden /> JSON válido
+              </span>
+            )}
+            <button type="button" onClick={applyJson} disabled={!!liveJson}>
+              Aplicar ao formulário
             </button>
           </div>
-        </div>
+          {jsonError && <div className="alert error">JSON inválido: {jsonError}</div>}
+        </section>
       )}
     </div>
   );
@@ -457,10 +551,10 @@ export function ConfigEditor({
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <label>
+    <label className="cfg-field">
       {label}
-      <span className="row" style={{ flexWrap: "nowrap" }}>
-        <input type="color" value={value.slice(0, 7)} onChange={(e) => onChange(e.target.value.toUpperCase())} style={{ width: 48, padding: 2 }} />
+      <span className="color-input">
+        <input type="color" value={value.slice(0, 7)} onChange={(e) => onChange(e.target.value.toUpperCase())} aria-label={`${label} (seletor)`} />
         <input value={value} onChange={(e) => onChange(e.target.value.trim())} className="mono" />
       </span>
     </label>
@@ -480,29 +574,38 @@ function AppsList({ apps, labelOf, onChange }: { apps: string[]; labelOf: (p: st
     onChange(next);
   };
   return (
-    <div className="stack">
-      <span>Apps da grade (na ordem)</span>
+    <div className="stack" style={{ gap: 8 }}>
       {apps.length === 0 && <span className="muted small">Nenhum app ainda.</span>}
-      {apps.map((p, i) => (
-        <div key={p} className="row" style={{ gap: 8 }}>
-          <span style={{ flex: 1 }}>
-            {labelOf(p)} <span className="muted small mono">{p}</span>
-          </span>
-          <button type="button" disabled={i === 0} onClick={() => move(i, -1)} title="Subir">
-            ↑
-          </button>
-          <button type="button" disabled={i === apps.length - 1} onClick={() => move(i, 1)} title="Descer">
-            ↓
-          </button>
-          <button type="button" className="danger" onClick={() => onChange(apps.filter((x) => x !== p))} title="Remover">
-            ✕
-          </button>
-        </div>
-      ))}
-      <div className="row">
+      <ol className="grid-apps">
+        {apps.map((p, i) => (
+          <li key={p}>
+            <span className="grid-apps-order">
+              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Subir ${labelOf(p)}`}>
+                <ChevronUp size={14} strokeWidth={2} aria-hidden />
+              </button>
+              <button type="button" disabled={i === apps.length - 1} onClick={() => move(i, 1)} aria-label={`Descer ${labelOf(p)}`}>
+                <ChevronDown size={14} strokeWidth={2} aria-hidden />
+              </button>
+            </span>
+            <span className="grid-apps-n mono small">{i + 1}</span>
+            <span className="app-initial" aria-hidden>
+              {labelOf(p).slice(0, 1).toUpperCase()}
+            </span>
+            <span className="app-name">
+              <span>{labelOf(p)}</span>
+              <span className="mono small muted">{p}</span>
+            </span>
+            <button type="button" className="icon-btn" onClick={() => onChange(apps.filter((x) => x !== p))} aria-label={`Remover ${labelOf(p)}`} title="Remover">
+              <X size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="row" style={{ flexWrap: "nowrap" }}>
         <input
           list="catalog-apps"
-          placeholder="pacote do app (a lista sugere os apps vistos nos aparelhos)"
+          className="mono"
+          placeholder="Pacote do app (a lista sugere os vistos nos aparelhos)"
           aria-label="Pacote do app a adicionar"
           value={adding}
           onChange={(e) => setAdding(e.target.value)}
@@ -512,7 +615,6 @@ function AppsList({ apps, labelOf, onChange }: { apps: string[]; labelOf: (p: st
               add();
             }
           }}
-          style={{ flex: 1, minWidth: "min(100%, 240px)" }}
         />
         <button type="button" onClick={add}>
           Adicionar

@@ -1,68 +1,101 @@
 import Link from "next/link";
+import { ChevronRight, Globe, LayoutGrid, Plus, Power, Smartphone } from "lucide-react";
 import { api, type Profile } from "@/lib/api";
-import { dateTime, kioskModeLabel } from "@/lib/format";
-import type { Json } from "@/lib/api";
+import { TZ } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
-function summary(c: Record<string, Json>): string {
-  const k = c.kiosk ?? {};
-  if (k.enabled === false) return "kiosk desligado";
-  const mode = kioskModeLabel[k.mode ?? "apps"] ?? k.mode;
-  if (k.mode === "app") return `${mode}: ${k.app ?? "—"}`;
-  if (k.mode === "web") return `${mode}: ${k.web?.url || "—"}`;
-  return `${mode}: ${(k.apps ?? []).length} app(s)`;
+const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** Modo do kiosk com ícone (canvas "Perfis-lista"). */
+function Mode({ p }: { p: Profile }) {
+  const k = p.config?.kiosk ?? {};
+  if (k.enabled === false)
+    return (
+      <span className="profile-mode off">
+        <Power size={16} strokeWidth={1.75} aria-hidden /> Kiosk desligado
+      </span>
+    );
+  if (k.mode === "web")
+    return (
+      <span className="profile-mode" title={k.web?.url || undefined}>
+        <Globe size={16} strokeWidth={1.75} aria-hidden /> Site
+      </span>
+    );
+  if (k.mode === "app")
+    return (
+      <span className="profile-mode" title={k.app ?? undefined}>
+        <Smartphone size={16} strokeWidth={1.75} aria-hidden /> App único
+      </span>
+    );
+  return (
+    <span className="profile-mode" title={`${(k.apps ?? []).length} app(s) na grade`}>
+      <LayoutGrid size={16} strokeWidth={1.75} aria-hidden /> Grade de apps
+    </span>
+  );
 }
 
+/** Perfis: a configuração do kiosk (modo, apps, site, PIN, restrições) aplicada a vários aparelhos. */
 export default async function ProfilesPage() {
   const { profiles } = await api<{ profiles: Profile[] }>("/v1/admin/profiles");
+  const devices = profiles.reduce((n, p) => n + (p.devices ?? 0), 0);
   return (
     <div className="stack">
       <PageHeader
         title="Perfis"
+        aside={<span>Configurações que os aparelhos recebem</span>}
         actions={
           <Link href="/profiles/new" className="button primary">
-            Novo perfil
+            <Plus size={18} strokeWidth={2} aria-hidden /> Novo perfil
           </Link>
         }
       />
-      <div className="card small">
-        Um <strong>perfil</strong> é a configuração do kiosk (modo, apps, site, PIN, restrições) aplicada a vários aparelhos. Ao salvar, os
-        aparelhos do perfil recebem a configuração no próximo contato. Cada aparelho pode ter ajustes próprios por cima do perfil.
-      </div>
       {profiles.length === 0 ? (
-        <div className="card">Nenhum perfil ainda.</div>
+        <div className="card muted">
+          Nenhum perfil ainda. Um perfil é a configuração do kiosk aplicada a vários aparelhos; ao salvar, os aparelhos dele recebem no próximo contato.
+        </div>
       ) : (
-        <div className="card table-wrap" style={{ padding: 0 }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Perfil</th>
-                <th>Configuração</th>
-                <th>Aparelhos</th>
-                <th className="hide-sm">Alterado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {profiles.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <Link href={`/profiles/${p.id}`}>
-                      <strong>{p.name}</strong>
-                    </Link>
-                    {p.description && <div className="muted small">{p.description}</div>}
-                  </td>
-                  <td className="small">
-                    {summary(p.config)}
-                    {p.config.security?.pinHash === "<definido>" && <span className="badge off" style={{ marginLeft: 6 }}>PIN</span>}
-                  </td>
-                  <td>{p.devices}</td>
-                  <td className="hide-sm small">{dateTime(p.updatedAt)}</td>
+        <div className="card list-card">
+          <div className="table-wrap">
+            <table className="dev-table">
+              <thead>
+                <tr>
+                  <th>Perfil</th>
+                  <th>Modo de configuração</th>
+                  <th className="r">Aparelhos</th>
+                  <th>Criado em</th>
+                  <th>Última atualização</th>
+                  <th>
+                    <span className="sr-only">Abrir</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {profiles.map((p) => (
+                  <tr key={p.id} className="row-link">
+                    <td>
+                      <Link href={`/profiles/${p.id}`} className="row-link-a">
+                        <strong>{p.name}</strong>
+                      </Link>
+                    </td>
+                    <td>
+                      <Mode p={p} />
+                    </td>
+                    <td className="r mono">{p.devices ?? 0}</td>
+                    <td>{day(p.createdAt)}</td>
+                    <td>{day(p.updatedAt)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <ChevronRight size={18} strokeWidth={1.75} aria-hidden className="quick-chev" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="list-foot muted small">
+            {profiles.length} {profiles.length === 1 ? "perfil" : "perfis"} · {devices} {devices === 1 ? "aparelho" : "aparelhos"}
+          </div>
         </div>
       )}
     </div>

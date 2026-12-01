@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { api, ApiError, type CatalogApp, type Profile, type RepoApp } from "@/lib/api";
 import { DeleteProfile } from "./DeleteProfile";
 import { ProfileForm } from "../ProfileForm";
-import { PageHeader } from "@/components/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +26,10 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   }
   return (
     <div className="stack">
-      <Link href="/profiles" className="muted" transitionTypes={["nav-back"]}>
-        ← Perfis
-      </Link>
-      <PageHeader title={profile.name} />
       <ProfileForm profile={profile} catalog={apps} repo={repo} justSaved={!!salvo} />
 
       <section className="card stack">
-        <h2>Aparelhos com este perfil ({profile.deviceList?.length ?? 0})</h2>
+        <h2 className="card-title">Aparelhos com este perfil ({profile.deviceList?.length ?? 0})</h2>
         {profile.deviceList?.length ? (
           <div className="row">
             {profile.deviceList.map((d) => (
