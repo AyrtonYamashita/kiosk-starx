@@ -15,6 +15,7 @@ export function PageHeader({
   sub,
   back,
   themeFirst,
+  mobileInline,
   mobileTitle,
 }: {
   title: ReactNode;
@@ -28,11 +29,13 @@ export function PageHeader({
   back?: ReactNode;
   /** alternador de tema antes da ação principal (Aparelhos), em vez de no fim */
   themeFirst?: boolean;
+  /** celular: só título e ações na mesma linha, sem símbolo nem tema (canvas "Mobile-perfis" e outras listas) */
+  mobileInline?: boolean;
   /** título mais curto no celular (ex.: "Ao vivo" no Acompanhamento, como na barra inferior) */
   mobileTitle?: ReactNode;
 }) {
   return (
-    <header className={`page-head${themeFirst ? " theme-first" : ""}`}>
+    <header className={`page-head${themeFirst ? " theme-first" : ""}${mobileInline ? " mobile-inline" : ""}`}>
       <div className="page-head-main">
         {back && <div className="page-head-back">{back}</div>}
         <div className="page-head-title">

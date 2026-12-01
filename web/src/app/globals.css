@@ -2150,3 +2150,56 @@ input[type='checkbox'] { width: 20px; height: 20px; border-radius: 6px; border: 
 }
 }
 @layer components { @media (max-width: 767.98px) { .page-head { row-gap: 14px; } .dev-card-line { line-height: 16px; } } }
+@layer components {
+/* cabeçalho: CTA 48/15/600 com 24 de padding e tema depois (Perfis-lista e demais); em Aparelhos o tema vem antes e o CTA tem 44/14 */
+@media (min-width: 768px) {
+  .page-head { column-gap: 8px; }
+  .page-head-actions :is(.button, button).primary, .page-head :is(a.button, button).primary { height: 48px; padding: 0 24px; font-size: 15px; font-weight: 600; gap: 8px; }
+  .page-head.theme-first { column-gap: 12px; }
+  .page-head.theme-first :is(a.button, button).primary { height: 44px; padding: 0 20px; font-size: 14px; }
+  .page > .stack, .page > form.stack { gap: 16px; }
+}
+
+/* tabela em grade das referências: colunas, espaço e altura de linha vêm do HTML (style --cols/--gap/--row na tabela) */
+.main table.gt { display: block; width: 100%; border-collapse: separate; font-size: 14px; }
+.main table.gt :is(thead, tbody) { display: block; }
+.main table.gt tr { display: grid; grid-template-columns: var(--cols); column-gap: var(--gap, 0px); align-items: center; padding: 0 24px; position: relative; }
+.main table.gt thead tr { height: 48px; background: var(--subtle); }
+.main table.gt th { display: block; padding: 0; height: auto; background: none; border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main table.gt tbody tr { height: var(--row, 57px); border-top: 1px solid var(--line); }
+.main table.gt td { display: block; padding: 0; height: auto; border: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 14px; }
+.main table.gt :is(th, td).r { text-align: right; }
+.main table.gt :is(th, td).c { text-align: center; }
+.main table.gt td.end { display: flex; justify-content: flex-end; }
+.main table.gt td.strong, .main table.gt td.strong a { font-weight: 600; color: var(--ink); }
+.main table.gt td.soft { color: var(--mid); }
+.main table.gt td.num { font-variant-numeric: tabular-nums; }
+.main table.gt tbody tr:hover { background: var(--subtle); }
+.gt-foot { display: flex; align-items: center; height: 56px; padding: 0 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+table.gt .profile-mode { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mid); }
+}
+@layer components { .main table.gt :is(th, td):is(:first-child, :last-child) { padding: 0; } .main table.gt thead tr { height: 48px; } .main table.gt tbody tr { height: var(--row, 57px); } }
+@layer components {
+/* cards do celular (Mobile-perfis-claro.html): card 28/16 gap 10; título 16/700 display; quadro de números em canvas 12 r, 10/12 */
+.m-cards { display: none; }
+@media (max-width: 767.98px) {
+  .list-card:has(> .m-cards) { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .list-card:has(> .m-cards) > :is(.table-wrap, .gt-foot) { display: none; }
+  ul.m-cards { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  a.m-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  .m-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .m-card-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-card .profile-mode { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mid); }
+  .m-card-stats { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius-field); background: var(--canvas); }
+  .m-card-stats > span { display: flex; flex-direction: column; gap: 2px; }
+  .m-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+  .m-stat-value { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .page-head.mobile-inline { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+  .page-head.mobile-inline :is(.page-head-symbol, .page-head-theme, .page-head-aside, .page-head-sub) { display: none; }
+  .page-head.mobile-inline .page-head-actions { width: auto; }
+  .page-head.mobile-inline .page-head-actions :is(a.button, button).primary { width: auto; height: 44px; padding: 0 24px; font-size: 15px; gap: 8px; }
+  .page > .stack:has(> .page-head.mobile-inline) { gap: 10px; }
+}
+}
+@layer components { @media (max-width: 767.98px) { a.m-card, a.m-card * { line-height: normal; } } }
+@layer components { a.m-card, a.m-card * { text-decoration: none !important; } }
