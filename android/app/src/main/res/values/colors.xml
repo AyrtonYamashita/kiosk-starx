@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Espelho dos tokens do brand Starx (starx-kiosk-brand/assets/android/values/colors_starx.xml) e de ui/Theme.kt,
-     para o tema XML (diálogos do sistema, cursor, seleção) e os ícones. -->
+     para o tema XML (diálogos do sistema, cursor, seleção) e os ícones. Modo claro; superfícies escuras do kiosk embaixo. -->
 <resources>
-    <color name="starx_blue">#1560D4</color>
-    <color name="starx_blue_deep">#0F4DB0</color>
-    <color name="starx_blue_soft">#5B9BF5</color>
-    <color name="starx_blue_tint">#EEF4FD</color>
-    <color name="starx_blue_edge">#DCE9FC</color>
-    <color name="starx_ink">#0A1A2F</color>
-    <color name="starx_mid">#334155</color>
-    <color name="starx_soft">#5B6B80</color>
-    <color name="starx_line">#E2E8F0</color>
-    <color name="starx_subtle">#F1F5F9</color>
-    <color name="starx_canvas">#F8FAFC</color>
-    <color name="starx_surface">#FFFFFF</color>
+    <color name="starx_blue">#0284C7</color>
+    <color name="starx_blue_deep">#0369A1</color>
+    <color name="starx_blue_soft">#16B4F8</color>
+    <color name="starx_blue_tint">#D6EAF5</color>
+    <color name="starx_blue_edge">#B9DBEE</color>
+    <color name="starx_ink">#0F2A3A</color>
+    <color name="starx_mid">#3B5567</color>
+    <color name="starx_soft">#566E80</color>
+    <color name="starx_line">#D3E2EB</color>
+    <color name="starx_subtle">#E1ECF3</color>
+    <color name="starx_canvas">#FCFCFC</color>
+    <color name="starx_surface">#EBF3F7</color>
     <!-- superfícies escuras (tela do kiosk, rodapé) -->
-    <color name="starx_night">#070E1A</color>
-    <color name="starx_night_surface">#0E1A2B</color>
-    <color name="starx_night_ink">#E8EEF7</color>
-    <color name="starx_night_soft">#93A4BA</color>
+    <color name="starx_night">#0A0F1A</color>
+    <color name="starx_night_surface">#131C2E</color>
+    <color name="starx_night_ink">#F1F5F9</color>
+    <color name="starx_night_accent">#16B4F8</color>
+    <color name="starx_night_soft">#8FA0B8</color>
 </resources>

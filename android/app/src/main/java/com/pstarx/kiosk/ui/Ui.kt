@@ -49,7 +49,7 @@ object Ui {
         setPadding(dp(ctx, 4), dp(ctx, 20), dp(ctx, 4), dp(ctx, 8))
     }
 
-    /** Cartão: superfície branca, borda 1dp #DDDDDD, raio 10, sem sombra. */
+    /** Cartão: superfície (Theme.SURFACE), borda 1dp (Theme.LINE), sem sombra. */
     fun card(ctx: Context): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         background = Theme.box(ctx, Theme.SURFACE, Theme.R_CARD, Theme.LINE)
@@ -133,7 +133,7 @@ object Ui {
             isClickable = false
             isFocusable = false
             val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = ColorStateList(states, intArrayOf(Theme.SURFACE, Theme.SURFACE))
+            thumbTintList = ColorStateList(states, intArrayOf(Theme.ON_BLUE, Theme.ON_BLUE))
             trackTintList = ColorStateList(states, intArrayOf(Theme.BLUE, Theme.MUTED))
             trackTintMode = android.graphics.PorterDuff.Mode.SRC
         }
@@ -160,8 +160,8 @@ object Ui {
     // ---------------------------------------------------------------- campos
 
     private fun fieldBackground(ctx: Context, error: Boolean = false): Drawable = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_focused), Theme.box(ctx, Theme.SURFACE, Theme.R_FIELD, if (error) Theme.BAD_EDGE else Theme.BLUE))
-        addState(intArrayOf(), Theme.box(ctx, Theme.SURFACE, Theme.R_FIELD, if (error) Theme.BAD_EDGE else Theme.LINE))
+        addState(intArrayOf(android.R.attr.state_focused), Theme.box(ctx, Theme.CANVAS, Theme.R_FIELD, if (error) Theme.BAD_EDGE else Theme.BLUE))
+        addState(intArrayOf(), Theme.box(ctx, Theme.CANVAS, Theme.R_FIELD, if (error) Theme.BAD_EDGE else Theme.FIELD_LINE))
     }
 
     /** Campo: altura de controle, raio 8, borda 1dp; 12.5 tinta; borda azul no foco. */
@@ -281,7 +281,7 @@ object Ui {
     fun button(ctx: Context, label: String, variant: Variant = Variant.SECONDARY, onClick: () -> Unit): Button = Button(ctx).apply {
         text = label
         stateListAnimator = null
-        Theme.style(this, Type.CONTROL, if (variant == Variant.PRIMARY) Theme.SURFACE else Theme.MID)
+        Theme.style(this, Type.CONTROL, if (variant == Variant.PRIMARY) Theme.ON_BLUE else Theme.MID)
         minHeight = dp(ctx, Theme.CONTROL)
         minimumHeight = dp(ctx, Theme.CONTROL)
         minWidth = 0
@@ -294,8 +294,8 @@ object Ui {
                 addState(intArrayOf(), Theme.box(ctx, Theme.BLUE, Theme.R_FIELD))
             }
             Variant.SECONDARY -> StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_pressed), Theme.box(ctx, Theme.SUBTLE, Theme.R_FIELD, Theme.LINE))
-                addState(intArrayOf(), Theme.box(ctx, Theme.SURFACE, Theme.R_FIELD, Theme.LINE))
+                addState(intArrayOf(android.R.attr.state_pressed), Theme.box(ctx, Theme.SUBTLE, Theme.R_FIELD, Theme.MUTED))
+                addState(intArrayOf(), Theme.box(ctx, Theme.CANVAS, Theme.R_FIELD, Theme.MUTED))
             }
         }
         setOnClickListener { onClick() }

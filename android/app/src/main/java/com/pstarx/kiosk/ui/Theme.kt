@@ -9,55 +9,62 @@ import android.widget.TextView
 
 /**
  * Tokens do design system: identidade visual Starx (starx-kiosk-brand/BRAND.md; mesmos valores do painel em
- * web/src/app/tokens.css, modo claro). Neutros em azul-ardósia, um só azul de ação, escuro azul-marinho (nunca preto).
+ * web/src/app/tokens.css, modo claro). Neutros em azul-ardósia, um só azul de ação (#0284C7; #16B4F8 no escuro), escuro azul-marinho (#0A0F1A, nunca preto).
  * Títulos e marca = Space Grotesk; texto = Inter; dado de máquina = IBM Plex Mono.
  * Nada de cor literal fora daqui (res/values/colors.xml espelha estes valores para o tema XML).
  */
 object Theme {
     // ---------------------------------------------------------------- neutros (claro)
-    val INK = Color.parseColor("#0A1A2F")
-    val MID = Color.parseColor("#334155")
-    val SOFT = Color.parseColor("#5B6B80")
+    val INK = Color.parseColor("#0F2A3A")
+    val MID = Color.parseColor("#3B5567")
+    val SOFT = Color.parseColor("#566E80")
     val FAINT = Color.parseColor("#94A3B8") // só decorativo, nunca texto
-    val MUTED = Color.parseColor("#CBD5E1") // só decorativo
-    val LINE = Color.parseColor("#E2E8F0")
-    val RULE = Color.parseColor("#EDF1F6")
-    val SUBTLE = Color.parseColor("#F1F5F9")
-    val CANVAS = Color.parseColor("#F8FAFC")
-    val SURFACE = Color.WHITE
+    val MUTED = Color.parseColor("#A9BFCC") // só decorativo
+    val LINE = Color.parseColor("#D3E2EB")
+    val RULE = Color.parseColor("#DCE8EF")
+    val SUBTLE = Color.parseColor("#E1ECF3")
+    val CANVAS = Color.parseColor("#FCFCFC")
+    /** cards e menus (30%); campos e botões secundários dentro deles usam CANVAS */
+    val SURFACE = Color.parseColor("#EBF3F7")
+    /** borda de campo: 3:1 contra canvas e card (a LINE é só divisória) */
+    val FIELD_LINE = Color.parseColor("#6F8797")
+    /** texto e polegar sobre o azul de ação */
+    val ON_BLUE = Color.WHITE
 
     // ---------------------------------------------------------------- semânticas: base · deep · tint · edge
     /** Interação e marca (o único acento). */
-    val BLUE = Color.parseColor("#1560D4")
-    val BLUE_DEEP = Color.parseColor("#0F4DB0")
+    val BLUE = Color.parseColor("#0284C7")
+    val BLUE_DEEP = Color.parseColor("#0369A1")
     val BLUE_PRESS = BLUE_DEEP
-    val BLUE_TINT = Color.parseColor("#EEF4FD")
-    val BLUE_EDGE = Color.parseColor("#DCE9FC")
+    val BLUE_TINT = Color.parseColor("#D6EAF5")
+    val BLUE_EDGE = Color.parseColor("#B9DBEE")
     /** O azul de ação sobre fundo escuro (clareia no escuro). */
-    val BLUE_SOFT = Color.parseColor("#5B9BF5")
+    val BLUE_SOFT = Color.parseColor("#16B4F8")
 
     // base = ponto de estado (sempre com texto ao lado); deep = texto
-    val GOOD = Color.parseColor("#22C55E")
-    val GOOD_DEEP = Color.parseColor("#15803D")
-    val GOOD_TINT = Color.parseColor("#ECFDF3")
+    val GOOD = Color.parseColor("#16A34A")
+    val GOOD_DEEP = Color.parseColor("#14532D")
+    val GOOD_TINT = Color.parseColor("#DCFCE7")
     val GOOD_EDGE = Color.parseColor("#BBF7D0")
 
-    val WARN = Color.parseColor("#F59E0B")
-    val WARN_DEEP = Color.parseColor("#B45309")
-    val WARN_TINT = Color.parseColor("#FFF7E6")
+    val WARN = Color.parseColor("#D97706")
+    val WARN_DEEP = Color.parseColor("#78350F")
+    val WARN_TINT = Color.parseColor("#FEF3C7")
     val WARN_EDGE = Color.parseColor("#FDE68A")
 
-    val BAD = Color.parseColor("#EF4444")
-    val BAD_DEEP = Color.parseColor("#B91C1C")
-    val BAD_TINT = Color.parseColor("#FEF1F1")
+    val BAD = Color.parseColor("#DC2626")
+    val BAD_DEEP = Color.parseColor("#7F1D1D")
+    val BAD_TINT = Color.parseColor("#FEE2E2")
     val BAD_EDGE = Color.parseColor("#FECACA")
 
     // ---------------------------------------------------------------- superfícies escuras (tela do kiosk, rodapé)
-    val NIGHT = Color.parseColor("#070E1A")
-    val NIGHT_SURFACE = Color.parseColor("#0E1A2B")
-    val NIGHT_LINE = Color.parseColor("#1E3350")
-    val NIGHT_INK = Color.parseColor("#E8EEF7")
-    val NIGHT_SOFT = Color.parseColor("#93A4BA")
+    val NIGHT = Color.parseColor("#0A0F1A")
+    val NIGHT_SURFACE = Color.parseColor("#131C2E")
+    val NIGHT_LINE = Color.parseColor("#22304A")
+    val NIGHT_INK = Color.parseColor("#F1F5F9")
+    val NIGHT_SOFT = Color.parseColor("#8FA0B8")
+    /** Acento sobre as superfícies escuras (tela do kiosk, rodapé). */
+    val NIGHT_ACCENT = Color.parseColor("#16B4F8")
 
     // ---------------------------------------------------------------- medidas (dp)
     const val R_BAR = 2
