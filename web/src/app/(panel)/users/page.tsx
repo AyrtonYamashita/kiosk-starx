@@ -53,16 +53,14 @@ export default async function UsersPage() {
     <section className="stack users-sec" id="usuarios" aria-label="Usuários">
       <div className="card list-card">
         <div className="table-wrap">
-          <table>
+          <table className="gt users-gt" style={{ "--cols": "minmax(0,1.2fr) minmax(0,1.3fr) 140px 130px 70px 44px", "--gap": "16px", "--row": "69px" } as React.CSSProperties}>
             <thead>
               <tr>
                 <th>Usuário</th>
                 <th>Cargo</th>
                 <th>Situação</th>
                 <th className="hide-sm">Último login</th>
-                <th className="hide-sm" style={{ textAlign: "right" }}>
-                  Sessões
-                </th>
+                <th className="hide-sm r">Sessões</th>
                 <th>
                   <span className="sr-only">Editar</span>
                 </th>
@@ -85,7 +83,7 @@ export default async function UsersPage() {
                       </span>
                     </span>
                   </td>
-                  <td>{u.role === "admin" ? "Administrador" : "Operador"}</td>
+                  <td className="soft">{u.role === "admin" ? "Administrador" : "Operador"}</td>
                   <td>
                     {u.disabled ? (
                       <span className="state off">
@@ -101,11 +99,9 @@ export default async function UsersPage() {
                       </span>
                     )}
                   </td>
-                  <td className="hide-sm">{u.lastLoginAt ? relDay(u.lastLoginAt) : "nunca"}</td>
-                  <td className="hide-sm mono" style={{ textAlign: "right" }}>
-                    {u.activeSessions}
-                  </td>
-                  <td style={{ textAlign: "right" }}>
+                  <td className="hide-sm soft num">{u.lastLoginAt ? relDay(u.lastLoginAt) : "nunca"}</td>
+                  <td className="hide-sm r num">{u.activeSessions}</td>
+                  <td className="end">
                     <EditUser user={u} self={u.id === me.id} />
                   </td>
                 </tr>
@@ -113,7 +109,7 @@ export default async function UsersPage() {
             </tbody>
           </table>
         </div>
-        <div className="list-foot muted small">
+        <div className="gt-foot">
           {users.length} {users.length === 1 ? "usuário" : "usuários"} · {active} {active === 1 ? "ativo" : "ativos"}
         </div>
       </div>
@@ -248,7 +244,7 @@ export default async function UsersPage() {
 
   return (
     <div className="stack wide users-page">
-      <PageHeader title="Usuários" aside={<span>Quem acessa a plataforma</span>} actions={<NewUserButton />} />
+      <PageHeader title="Usuários" aside={<span>Quem acessa a plataforma</span>} actions={<NewUserButton />} mobilePlain />
       <UsersTabs
         tabs={[
           { id: "usuarios", label: "Usuários", content: usersSection },

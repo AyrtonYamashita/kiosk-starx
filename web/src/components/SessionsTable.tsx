@@ -15,7 +15,7 @@ export function SessionsTable({ sessions, showUser = false }: { sessions: Sessio
   if (sessions.length === 0) return <p className="muted small empty-pad">Nenhuma sessão ativa.</p>;
   return (
     <div className="table-wrap">
-      <table>
+      <table className="gt sessions-gt" style={(showUser ? { "--cols": "minmax(0,1.3fr) minmax(0,1fr) 150px 140px 220px 130px", "--gap": "16px", "--row": "69px" } : { "--cols": "minmax(0,1fr) 150px 140px 220px 130px", "--gap": "16px", "--row": "69px" }) as React.CSSProperties}>
         <thead>
           <tr>
             {showUser && <th>Usuário</th>}
@@ -31,14 +31,14 @@ export function SessionsTable({ sessions, showUser = false }: { sessions: Sessio
         <tbody>
           {sessions.map((s) => (
             <tr key={s.id}>
-              {showUser && <td className="mono">{s.username}</td>}
-              <td>{device(s.userAgent)}</td>
-              <td className="mono">{s.ip ?? "—"}</td>
-              <td className="hide-sm">{dateTime(s.createdAt)}</td>
+              {showUser && <td className="strong5">{s.username}</td>}
+              <td className="soft">{device(s.userAgent)}</td>
+              <td className="mono13">{s.ip ?? "—"}</td>
+              <td className="hide-sm soft num">{dateTime(s.createdAt)}</td>
               <td>
                 {ago(s.lastUsedAt)} {s.current && <span className="badge blue">Esta sessão</span>}
               </td>
-              <td style={{ textAlign: "right" }}>
+              <td className="end">
                 {s.current ? (
                   <span className="muted" aria-label="Sessão atual">—</span>
                 ) : (

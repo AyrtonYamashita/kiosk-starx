@@ -81,7 +81,7 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
       </div>
       <div className="card list-card">
         <div className="table-wrap">
-          <table className="dev-table">
+          <table className="gt audit-gt" style={{ "--cols": "150px 170px 120px 140px minmax(0,1fr) 110px", "--gap": "16px", "--row": "61px" } as React.CSSProperties}>
             <thead>
               <tr>
                 <th>Data e hora</th>
@@ -102,13 +102,11 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
               )}
               {shown.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.when}</td>
-                  <td>
-                    <strong style={{ fontWeight: 500 }}>{r.event}</strong>
-                  </td>
-                  <td className="mono small">{r.account}</td>
-                  <td className="hide-sm mono small">{r.ip}</td>
-                  <td className="hide-sm small" style={{ whiteSpace: "normal" }}>
+                  <td className="soft num">{r.when}</td>
+                  <td className="strong5">{r.event}</td>
+                  <td className="mono13">{r.account}</td>
+                  <td className="hide-sm mono13 soft">{r.ip}</td>
+                  <td className="hide-sm soft clamp2">
                     {r.detail}
                   </td>
                   <td>
@@ -119,8 +117,8 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
             </tbody>
           </table>
         </div>
-        <div className="list-foot">
-          <span className="muted small">
+        <div className="gt-foot gt-pager">
+          <span>
             {list.length ? `${(p - 1) * PAGE + 1} a ${(p - 1) * PAGE + shown.length} de ${list.length} eventos` : "0 eventos"}
           </span>
           <span className="spacer" />
