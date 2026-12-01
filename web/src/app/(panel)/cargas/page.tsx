@@ -7,8 +7,9 @@ const dayOnly = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { tim
 import { endLabel, fmtDuration, fmtMoney, fmtQty, fmtTime } from "@/lib/opsFormat";
 import { PeriodSelect } from "@/components/PeriodSelect";
 import { PageHeader } from "@/components/PageHeader";
+import { SituacaoSelect } from "./SituacaoSelect";
 import { FilterPanel } from "@/components/FilterPanel";
-import { ArrowRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 
 export const dynamic = "force-dynamic";
@@ -164,20 +165,34 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             </Link>
           );
         })}
+      </nav>
+      {/* celular: "Situação: Todas" e Filtros na mesma linha (canvas "Mobile-cargas") */}
+      <div className="cargas-mobile-bar">
+        <SituacaoSelect
+          options={CHIPS.map((c) => ({
+            label: c.label,
+            href: `/cargas?${qs({ ...filters, status: c.set.status, errors: c.set.errors })}`,
+            on: (c.set.status ?? "") === (s.status ?? "") && (c.set.errors ?? "") === (s.errors ?? ""),
+          }))}
+        />
         <FilterSheet id="cargas-filtros" count={filterCount} closeOnSubmit inline>
           {filterForm("cargas-filters")}
         </FilterSheet>
-      </nav>
+      </div>
 
       {count === 0 ? (
         <div className="card muted">{filtered ? "Nenhuma carga com esses filtros." : "Nenhuma carga registrada ainda."}</div>
       ) : (
         <div className="card list-card">
           <div className="list-scroll">
-            <table className="cargas-table dev-table">
+            <table className="gt cargas-gt" style={{ "--cols": "100px 92px minmax(168px,1.3fr) minmax(116px,1fr) 92px 96px 120px 104px 76px 112px", "--gap": "10px", "--row": "61.7px" } as React.CSSProperties}>
               <thead>
                 <tr>
-                  <th aria-sort="descending">Início ↓</th>
+                  <th aria-sort="descending" className="sorted">
+                    <span>
+                      Início <ArrowDown size={14} strokeWidth={2} aria-hidden />
+                    </span>
+                  </th>
                   <th>Placa</th>
                   <th>Função</th>
                   <th>Colaborador</th>
@@ -202,28 +217,30 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                           <span className="muted small">{fmtTime(o.startedAt)}</span>
                         </Link>
                       </td>
-                      <td className="mono">{o.realPlate || o.plate}</td>
+                      <td className="plate">{o.realPlate || o.plate}</td>
                       <td>{o.fnLabel}</td>
-                      <td>{o.user ?? <span className="muted">—</span>}</td>
+                      <td className="soft">{o.user ?? "—"}</td>
                       <td>
-                        <Link href={`/devices/${o.device.id}`} className="mono">
+                        <Link href={`/devices/${o.device.id}`} className="dev-code" aria-label={`Abrir detalhes do coletor ${o.device.name}`}>
                           {o.device.name}
                         </Link>
                       </td>
-                      <td className={`r mono${short ? " warn-text" : ""}`}>
+                      <td className={`r num${short ? " warn-text" : ""}`}>
                         {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
                       </td>
-                      <td className="r mono">{fmtMoney(o.totalValue)}</td>
-                      <td className="r">
-                        {!o.endedAt && <span className="live-dot running-dot" aria-hidden />}
-                        {fmtDuration(o.durationSec)}
+                      <td className="r num">{fmtMoney(o.totalValue)}</td>
+                      <td className="r num soft">
+                        <span className="dur">
+                          {!o.endedAt && <span className="livedot" aria-hidden />}
+                          {fmtDuration(o.durationSec)}
+                        </span>
                       </td>
                       <td className="c">
                         <Status o={o} iconOnly />
                       </td>
-                      <td>
+                      <td className="r">
                         {!o.endedAt && (
-                          <Link href={`/operations/${o.device.id}`} className="cargas-follow">
+                          <Link href={`/operations/${o.device.id}`} className="cargas-follow" aria-label="Ver no acompanhamento ao vivo">
                             Acompanhar <ArrowRight size={16} strokeWidth={2} aria-hidden />
                           </Link>
                         )}
@@ -243,30 +260,32 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
                 <li key={o.id} className="carga-card2">
                   <div className="carga-card2-head">
                     <Link href={`/operations/${o.device.id}?op=${o.id}`} className="carga-card2-title">
-                      <strong>{o.fnLabel}</strong>
-                      <span className="muted small">{dayTime(o.startedAt)}</span>
+                      <span className="carga-card2-fn">{o.fnLabel}</span>
+                      <span className="carga-card2-when">{dayTime(o.startedAt).replace(" ", " · ")}</span>
                     </Link>
                     <span className={`badge ${st.tone === "good" ? "ok" : st.tone === "info" ? "blue" : st.tone === "warn" ? "warn" : "danger"}`}>
                       <span className="dot" /> {st.label}
                     </span>
                   </div>
                   <div className="carga-card2-meta">
-                    <span className="mono">{o.realPlate || o.plate}</span>
-                    <span>{o.user ?? "—"}</span>
-                    <Link href={`/devices/${o.device.id}`} className="mono">
+                    <span className="carga-card2-who">
+                      <span className="plate">{o.realPlate || o.plate}</span>
+                      <span className="user">{o.user ?? "—"}</span>
+                    </span>
+                    <Link href={`/devices/${o.device.id}`} className="dev-code" aria-label={`Abrir detalhes do coletor ${o.device.name}`}>
                       {o.device.name}
                     </Link>
                   </div>
                   <dl className="carga-card2-facts">
                     <div>
                       <dt>Volumes</dt>
-                      <dd className="mono">
+                      <dd>
                         {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
                       </dd>
                     </div>
                     <div>
                       <dt>Valor</dt>
-                      <dd className="mono">{fmtMoney(o.totalValue)}</dd>
+                      <dd>{fmtMoney(o.totalValue)}</dd>
                     </div>
                     <div>
                       <dt>Duração</dt>
@@ -287,8 +306,8 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
               );
             })}
           </ol>
-          <div className="list-foot">
-            <span className="muted small">
+          <div className="gt-foot gt-pager">
+            <span>
               {s.before ? "" : "1 a "}
               {count} {count === 1 ? "carga" : "cargas"}
               {data.next || s.before ? " nesta página" : ""}
@@ -297,20 +316,20 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             <nav className="pager" aria-label="Páginas">
               {s.before ? (
                 <Link href={`/cargas?${qs(filters)}`} className="button" aria-label="Voltar ao início">
-                  ‹
+                  <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
                 </Link>
               ) : (
                 <span className="button" aria-disabled="true">
-                  ‹
+                  <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
                 </span>
               )}
               {data.next ? (
                 <Link href={`/cargas?${qs({ ...filters, before: data.next })}`} className="button" aria-label="Mais antigas">
-                  ›
+                  <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
                 </Link>
               ) : (
                 <span className="button" aria-disabled="true">
-                  ›
+                  <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
                 </span>
               )}
             </nav>

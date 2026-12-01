@@ -17,7 +17,7 @@ export function fmtDuration(sec: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   if (h) return `${h} h ${String(m).padStart(2, "0")} min`;
-  if (m) return `${m} min ${String(s % 60).padStart(2, "0")} s`;
+  if (m) return `${m} min`;
   return `${s} s`;
 }
 

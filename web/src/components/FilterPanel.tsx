@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { SlidersHorizontal } from "@/components/animate-ui/icons/sliders-horizontal";
 import { closeSheet } from "@/lib/sheet";
@@ -67,15 +66,12 @@ export function FilterPanel({ id, count, clearHref, children }: { id: string; co
         <div className="filter-panel-box">
           <div className="filter-panel-head">
             <h2 id={`${id}-title`}>Filtros</h2>
-            <span className="spacer" />
-            {clearHref && count > 0 && (
+            {/* como no canvas "Cargas-filtros": sem botão de fechar (Esc, clique fora ou "Ver cargas" fecham) */}
+            {clearHref && (
               <a href={clearHref} className="link-button strong">
                 Limpar
               </a>
             )}
-            <button type="button" className="more-close" aria-label="Fechar filtros" onClick={hide}>
-              <X size={20} strokeWidth={1.75} aria-hidden />
-            </button>
           </div>
           {children}
         </div>
