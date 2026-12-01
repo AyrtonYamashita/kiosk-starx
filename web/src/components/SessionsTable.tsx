@@ -12,7 +12,7 @@ function device(ua: string | null): string {
 }
 
 export function SessionsTable({ sessions, showUser = false }: { sessions: SessionInfo[]; showUser?: boolean }) {
-  if (sessions.length === 0) return <span className="muted small">Nenhuma sessão ativa.</span>;
+  if (sessions.length === 0) return <p className="muted small empty-pad">Nenhuma sessão ativa.</p>;
   return (
     <div className="table-wrap">
       <table>

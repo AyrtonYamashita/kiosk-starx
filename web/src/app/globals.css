@@ -1724,3 +1724,17 @@ ol.grid-apps li { display: flex; align-items: center; gap: 10px; min-height: 56p
 .grid-apps-order button { width: 24px; height: 20px; padding: 0; border: none; background: none; color: var(--soft); }
 .grid-apps-n { width: 16px; text-align: center; color: var(--soft); }
 }
+@layer components { p.empty-pad { margin: 0; padding: 16px 24px; } }
+
+/* painel lateral de Usuários (canvas): sem fundo escurecido, campos em maiúsculas, ações na base */
+@layer components {
+dialog.drawer::backdrop { background: transparent; }
+.drawer-titles { display: flex; flex-direction: column; gap: 2px; }
+form.drawer-form { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.mfa-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--radius-field); background: var(--canvas); border: 1px solid var(--line); font-size: 13px; font-weight: 500; }
+label.seg-radio { flex-direction: row; justify-content: center; align-items: center; height: var(--control); border: 1px solid var(--muted); border-radius: var(--radius-field); background: var(--canvas); color: var(--mid); font-size: 13px; text-transform: none; letter-spacing: 0; cursor: pointer; }
+label.seg-radio.on { background: var(--blue-tint); border-color: var(--blue-deep); color: var(--blue-deep); font-weight: 600; }
+.drawer-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; }
+.drawer-actions button:only-child { grid-column: 1 / -1; }
+}
+@layer components { .drawer-box { text-align: left; white-space: normal; } }
