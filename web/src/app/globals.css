@@ -1068,7 +1068,7 @@ label.check-hit { display: contents; }
   Link dentro de frase: sublinhado. Só a cor não basta (WCAG 1.4.1): no escuro o azul fica a 2,4:1 do texto ao redor.
   Links soltos (tabelas, menus, botões) continuam sem sublinhado.
 */
-:is(p, li:not(.error-types > li, .collab-card, .dev-card), .muted, .alert, .policy-body) a:not(.button, .link-button, .carga-card-link, .dev-link, .quick-item, .account-menu-item, .side-link, .chip) { text-decoration: underline; text-underline-offset: 2px; }
+:is(p, li:not(.error-types > li, .collab-card, .dev-card, .carga-card2), .muted, .alert, .policy-body) a:not(.button, .link-button, .carga-card-link, .dev-link, .quick-item, .account-menu-item, .side-link, .chip) { text-decoration: underline; text-underline-offset: 2px; }
 /*
   Transição de página (View Transitions): só o conteúdo da página anima. Barra de abas, barra do topo (celular) e
   menu lateral (desktop) ganham captura própria, desenhada por cima e parada; sem isso a página deslizava por cima
@@ -1796,4 +1796,38 @@ button.chip.filter-chip { gap: 6px; }
   .dev-filters-sheet fieldset.filter-group:first-of-type .dev-check-label { flex: none; }
   .filter-sheet .more-head h2 { font-family: var(--font-display); font-size: 20px; line-height: 26px; }
 }
+}
+@layer components { @media (max-width: 767.98px) { .device-page > * { min-width: 0; max-width: 100%; } .device-page pre.json { max-width: 100%; } } }
+@layer components { @media (max-width: 479.98px) { .cmd-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } button.cmd-button { font-size: 11.5px !important; padding: 10px 2px; min-height: 60px; } } }
+/* Cargas no celular (canvas Mobile-cargas): card com função e data, selo, placa/colaborador/coletor, bloco de dados */
+@layer components {
+@media (max-width: 767.98px) {
+  .fit-page .list-card:has(.cargas-cards) { background: none; border: none; border-radius: 0; overflow: visible; }
+  .cargas-cards { display: flex !important; flex-direction: column; gap: 10px; }
+  li.carga-card2 { display: flex; flex-direction: column; gap: 8px; padding: 14px var(--card-pad); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+  .carga-card2-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  a.carga-card2-title { display: flex; flex-direction: column; color: var(--ink); font-size: 15px; }
+  a.carga-card2-title:hover { text-decoration: none; }
+  .carga-card2-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mid); }
+  .carga-card2-meta a { margin-left: auto; }
+  dl.carga-card2-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; margin: 0; padding: 10px 12px; border-radius: var(--radius-field); background: var(--canvas); }
+  dl.carga-card2-facts dt { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+  dl.carga-card2-facts dd { margin: 2px 0 0; font-size: 13.5px; }
+  .carga-card2-bar { grid-column: 1 / -1; height: 6px; }
+  .carga-card2-bar > span { background: var(--icon-good); }
+  a.carga-card2-follow { width: 100%; background: var(--blue-tint); border-color: var(--blue-tint); color: var(--blue-deep); font-weight: 600; }
+  .list-card:has(.cargas-cards) .list-foot { padding: 12px 4px; border: none; }
+}
+}
+
+/* celular: cabeçalho sem subtítulo e título curto quando houver (canvas Mobile-*) */
+@layer components {
+.t-mob { display: none; }
+@media (max-width: 767.98px) {
+  .t-desk { display: none; }
+  .t-mob { display: inline; }
+  .page-head-aside > span:not(.badge):not(.mono-count):not(.legend), .page-head-sub { display: none; }
+  .chips-desktop .filter-chip { flex: none; }
+}
+@media (min-width: 768px) { .chips-desktop .filter-chip { display: none; } }
 }

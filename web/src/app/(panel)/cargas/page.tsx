@@ -164,6 +164,9 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
             </Link>
           );
         })}
+        <FilterSheet id="cargas-filtros" count={filterCount} closeOnSubmit inline>
+          {filterForm("cargas-filters")}
+        </FilterSheet>
       </nav>
 
       {count === 0 ? (
@@ -235,27 +238,51 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
           <ol className="cargas-cards" aria-label="Cargas">
             {data.operations.map((o) => {
               const pct = o.totalQty > 0 ? Math.min(100, (o.readQty / o.totalQty) * 100) : 0;
+              const st = StatusParts(o);
               return (
-                <li key={o.id} className="carga-card">
-                  <Link href={`/operations/${o.device.id}?op=${o.id}`} className="carga-card-link">
+                <li key={o.id} className="carga-card2">
+                  <div className="carga-card2-head">
+                    <Link href={`/operations/${o.device.id}?op=${o.id}`} className="carga-card2-title">
+                      <strong>{o.fnLabel}</strong>
+                      <span className="muted small">{dayTime(o.startedAt)}</span>
+                    </Link>
+                    <span className={`badge ${st.tone === "good" ? "ok" : st.tone === "info" ? "blue" : st.tone === "warn" ? "warn" : "danger"}`}>
+                      <span className="dot" /> {st.label}
+                    </span>
+                  </div>
+                  <div className="carga-card2-meta">
                     <span className="mono">{o.realPlate || o.plate}</span>
-                    <span className="carga-fn">{o.fnLabel}</span>
-                  </Link>
-                  <div className="carga-meta muted small">
-                    {dayTime(o.startedAt)}
-                    {o.user && ` · ${o.user}`}
+                    <span>{o.user ?? "—"}</span>
+                    <Link href={`/devices/${o.device.id}`} className="mono">
+                      {o.device.name}
+                    </Link>
                   </div>
-                  <div className="carga-line carga-qty">
-                    <span className="mono">
-                      {fmtQty(o.readQty)}/{fmtQty(o.totalQty)}
-                    </span>
-                    <div className="ops-bar" aria-hidden>
-                      <span style={{ width: `${pct}%` }} />
+                  <dl className="carga-card2-facts">
+                    <div>
+                      <dt>Volumes</dt>
+                      <dd className="mono">
+                        {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
+                      </dd>
                     </div>
-                    <span className="carga-right">
-                      <Status o={o} />
-                    </span>
-                  </div>
+                    <div>
+                      <dt>Valor</dt>
+                      <dd className="mono">{fmtMoney(o.totalValue)}</dd>
+                    </div>
+                    <div>
+                      <dt>Duração</dt>
+                      <dd>{fmtDuration(o.durationSec)}</dd>
+                    </div>
+                    {!o.endedAt && (
+                      <div className="carga-card2-bar ops-bar" aria-hidden>
+                        <span style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </dl>
+                  {!o.endedAt && (
+                    <Link href={`/operations/${o.device.id}`} className="button carga-card2-follow">
+                      Acompanhar ao vivo <ArrowRight size={16} strokeWidth={2} aria-hidden />
+                    </Link>
+                  )}
                 </li>
               );
             })}
@@ -291,10 +318,6 @@ export default async function CargasPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {/* celular: barra "Filtros" no pé da tela (a lista fica em cima); o toque abre a folha com o formulário */}
-      <FilterSheet id="cargas-filtros" count={filterCount} closeOnSubmit>
-        {filterForm("cargas-filters")}
-      </FilterSheet>
     </div>
   );
 }

@@ -120,6 +120,7 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
     <div className="stack wide ops-page">
       <PageHeader
         title="Acompanhamento"
+        mobileTitle="Ao vivo"
         aside={
           <>
             {status === "live" ? (

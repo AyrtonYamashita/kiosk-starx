@@ -15,6 +15,7 @@ export function PageHeader({
   sub,
   back,
   themeFirst,
+  mobileTitle,
 }: {
   title: ReactNode;
   /** ao lado do título: contador, legenda, estado */
@@ -27,6 +28,8 @@ export function PageHeader({
   back?: ReactNode;
   /** alternador de tema antes da ação principal (Aparelhos), em vez de no fim */
   themeFirst?: boolean;
+  /** título mais curto no celular (ex.: "Ao vivo" no Acompanhamento, como na barra inferior) */
+  mobileTitle?: ReactNode;
 }) {
   return (
     <header className={`page-head${themeFirst ? " theme-first" : ""}`}>
@@ -34,7 +37,16 @@ export function PageHeader({
         {back && <div className="page-head-back">{back}</div>}
         <div className="page-head-title">
           <StarxSymbol size={24} className="page-head-symbol" />
-          <h1>{title}</h1>
+          <h1>
+            {mobileTitle ? (
+              <>
+                <span className="t-desk">{title}</span>
+                <span className="t-mob">{mobileTitle}</span>
+              </>
+            ) : (
+              title
+            )}
+          </h1>
           {aside && <div className="page-head-aside">{aside}</div>}
         </div>
         {sub && <p className="page-head-sub">{sub}</p>}
