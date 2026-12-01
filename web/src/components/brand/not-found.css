@@ -1,0 +1,27 @@
+/* Ilustração da página 404. As cores seguem o tema: valores do claro e do escuro abaixo.
+   Se o projeto já tem estes tons em tokens.css, troque por var(--blue-tint), var(--blue) etc. */
+:root {
+  --nf-tint:#D6EAF5; --nf-wat2:#BBD9EA; --nf-sweater:#5E8B7E; --nf-line:#3B5567; --nf-alga:#16A34A; --nf-alga2:#15803D; --nf-hair:#D5DAE1; --nf-accent:#0284C7;
+}
+.dark {
+  --nf-tint:#0F2F4A; --nf-wat2:#1E3A5F; --nf-sweater:#6FA392; --nf-line:#B4C0D2; --nf-alga:#4ADE80; --nf-alga2:#22C55E; --nf-hair:#F1F5F9; --nf-accent:#16B4F8;
+}
+.qm{animation:qm 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes qm{0%,100%{transform:translateY(0) scale(1);opacity:1}50%{transform:translateY(-6px) scale(1.12);opacity:.7}}
+.hd{transform-origin:254px 118px;animation:hd 3.2s ease-in-out infinite}
+@keyframes hd{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+.pp{animation:pp 3.2s ease-in-out infinite}
+@keyframes pp{0%,100%{transform:translate(-2px,0)}30%{transform:translate(-3px,-1px)}60%{transform:translate(1px,1px)}}
+.dr{animation:dr 1.8s ease-in infinite}
+@keyframes dr{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(24px);opacity:0}}
+.rp{transform-box:fill-box;transform-origin:center;animation:rp 1.8s ease-out infinite}
+@keyframes rp{0%{transform:scale(.3);opacity:.8}100%{transform:scale(1.4);opacity:0}}
+.rod{transform-origin:218px 164px;animation:rod 3s ease-in-out infinite}
+@keyframes rod{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+.sw{transform-origin:70px 28px;animation:sw 2.8s ease-in-out infinite}
+@keyframes sw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.al{transform-box:fill-box;transform-origin:50% 0;animation:al 1.8s ease-in-out infinite}
+@keyframes al{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.wv{animation:wv 4s linear infinite}
+@keyframes wv{to{transform:translateX(-100px)}}
+@media (prefers-reduced-motion:reduce){.qm,.hd,.pp,.dr,.rp,.rod,.sw,.al,.wv{animation:none}}

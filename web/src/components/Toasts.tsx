@@ -4,19 +4,24 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { blur, ReducedMotionConfig, scale, spring, transition as motionTransition, useTempoTransition } from "@animate-ui/react/utils/motion";
-import { CircleCheck, X } from "lucide-react";
+import { CircleCheck, CircleX, Info, X } from "lucide-react";
+import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { useMediaQuery } from "@/lib/client";
 
 /*
-  Avisos no canto da tela (toast com as animações da Animate UI), em todo o painel: os avisos ao vivo do
-  Acompanhamento (login no SSW, carga iniciada/encerrada) e o resultado das ações (comando enviado, salvo...).
-  Erros continuam junto do formulário, onde dá para corrigir.
+  Notificações (popups) do painel, com a regra do brand (starx-kiosk-brand/BRAND.md § Notificações):
+  - quatro tipos, sempre ícone + título + mensagem + hora + fechar: Sucesso, Informativo, Alerta e Crítico;
+  - duração: Sucesso e Informativo 5 s, Alerta 8 s, Crítico até fechar; barra de 4 px mostra o tempo;
+    pausa ao passar o mouse ou focar;
+  - no máximo 3 visíveis, o mais novo em cima; desktop no canto superior direito (24 px), celular no topo;
+  - Sucesso e Informativo com role="status"; Alerta e Crítico com role="alert".
+  A API (tone) é a de antes, para não mudar quem chama: ok → sucesso, blue/off → informativo, warn → alerta, danger → crítico.
 */
 
 export type ToastTone = "ok" | "blue" | "warn" | "danger" | "off";
 export interface ToastInput {
   tone: ToastTone;
-  /** etiqueta curta no topo (ex.: "login no SSW"); sem ela o título fica na linha do X */
+  /** contexto curto (ex.: "login no SSW"), mostrado junto da hora */
   label?: string;
   title: string;
   text?: string;
@@ -28,127 +33,171 @@ export interface ToastInput {
    */
   key?: string;
 }
-type Toast = ToastInput & { id: number };
+type Kind = "success" | "info" | "warning" | "critical";
+type Toast = ToastInput & { id: number; gen: number; at: number };
 
-const LIFE_MS = 9000;
-const MAX = 2;
+const KIND_OF: Record<ToastTone, Kind> = { ok: "success", blue: "info", off: "info", warn: "warning", danger: "critical" };
+const LIFE_MS: Record<Kind, number | null> = { success: 5000, info: 5000, warning: 8000, critical: null };
+const ROLE: Record<Kind, "status" | "alert"> = { success: "status", info: "status", warning: "alert", critical: "alert" };
+const KIND_LABEL: Record<Kind, string> = { success: "Sucesso", info: "Informativo", warning: "Alerta", critical: "Crítico" };
+const MAX = 3;
+
+function KindIcon({ kind }: { kind: Kind }) {
+  if (kind === "success") return <CircleCheck size={22} strokeWidth={1.75} aria-hidden />;
+  if (kind === "info") return <Info size={22} strokeWidth={1.75} aria-hidden />;
+  if (kind === "warning") return <TriangleAlert size={22} strokeWidth={1.75} animateOnView aria-hidden />;
+  return <CircleX size={22} strokeWidth={1.75} aria-hidden />;
+}
+
+const hhmm = (t: number) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 type Push = (items: ToastInput | ToastInput[]) => void;
 const Ctx = createContext<Push | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [held, setHeld] = useState<Set<number>>(new Set());
   const seq = useRef(0);
   // a lista atual fora do estado: decide na hora se um aviso com chave atualiza um que já está na tela
   const current = useRef<Toast[]>([]);
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  // tempo de vida de cada aviso: o que falta e quando o relógio voltou a correr (pausa no hover/foco)
+  const life = useRef(new Map<number, { left: number; since: number; timer: ReturnType<typeof setTimeout> | null }>());
 
   const dismiss = useCallback((id: number) => {
-    const t = timers.current.get(id);
-    if (t) clearTimeout(t);
-    timers.current.delete(id);
+    const l = life.current.get(id);
+    if (l?.timer) clearTimeout(l.timer);
+    life.current.delete(id);
     current.current = current.current.filter((x) => x.id !== id);
     setToasts(current.current);
   }, []);
-  const hold = (id: number) => {
-    const t = timers.current.get(id);
-    if (t) clearTimeout(t);
-  };
-  const arm = useCallback(
-    (id: number) => {
-      hold(id);
-      timers.current.set(id, setTimeout(() => dismiss(id), LIFE_MS));
+  const start = useCallback(
+    (id: number, ms: number | null) => {
+      const old = life.current.get(id);
+      if (old?.timer) clearTimeout(old.timer);
+      if (ms === null) return void life.current.set(id, { left: Infinity, since: Date.now(), timer: null });
+      life.current.set(id, { left: ms, since: Date.now(), timer: setTimeout(() => dismiss(id), ms) });
     },
     [dismiss],
   );
+  const hold = useCallback((id: number) => {
+    const l = life.current.get(id);
+    if (!l || !l.timer) return;
+    clearTimeout(l.timer);
+    life.current.set(id, { left: Math.max(0, l.left - (Date.now() - l.since)), since: Date.now(), timer: null });
+    setHeld((h) => new Set(h).add(id));
+  }, []);
+  const resume = useCallback(
+    (id: number) => {
+    const l = life.current.get(id);
+    setHeld((h) => {
+      const n = new Set(h);
+      n.delete(id);
+      return n;
+    });
+    if (!l || l.timer || l.left === Infinity) return;
+    life.current.set(id, { left: l.left, since: Date.now(), timer: setTimeout(() => dismiss(id), l.left) });
+    },
+    [dismiss],
+  );
+
   const push = useCallback<Push>(
     (items) => {
       const input = Array.isArray(items) ? items : [items];
       if (!input.length) return;
+      // a lista vai do mais novo (início) ao mais velho
       let next = [...current.current];
       for (const t of input) {
+        const ms = LIFE_MS[KIND_OF[t.tone]];
         const same = t.key ? next.findIndex((x) => x.key === t.key) : -1;
         if (same >= 0) {
-          // mesmo aviso (mesmo id: atualiza no lugar, sem abrir outro), agora o mais novo da pilha
-          const id = next[same].id;
+          // mesmo aviso: atualiza no lugar (mesmo id, barra reinicia), agora o mais novo da pilha
+          const old = next[same];
           next.splice(same, 1);
-          next.push({ ...t, id });
-          arm(id);
+          next.unshift({ ...t, id: old.id, gen: old.gen + 1, at: Date.now() });
+          start(old.id, ms);
         } else {
           const id = ++seq.current;
-          next.push({ ...t, id });
-          arm(id);
+          next.unshift({ ...t, id, gen: 0, at: Date.now() });
+          start(id, ms);
         }
       }
-      // só os mais novos ficam (os de fora saem já, sem esperar o tempo de vida)
-      for (const t of next.slice(0, Math.max(0, next.length - MAX))) {
-        hold(t.id);
-        timers.current.delete(t.id);
+      // só os 3 mais novos ficam (os de fora saem já)
+      for (const t of next.slice(MAX)) {
+        const l = life.current.get(t.id);
+        if (l?.timer) clearTimeout(l.timer);
+        life.current.delete(t.id);
       }
-      next = next.slice(-MAX);
+      next = next.slice(0, MAX);
       current.current = next;
       setToasts(next);
     },
-    [arm],
+    [start],
   );
 
   useEffect(() => {
-    const all = timers.current;
-    return () => all.forEach((t) => clearTimeout(t));
+    const all = life.current;
+    return () => all.forEach((l) => l.timer && clearTimeout(l.timer));
   }, []);
 
   const enter = useTempoTransition(spring.toast);
   const leave = useTempoTransition(motionTransition.dismiss);
-
-  // celular (abaixo de 1024 px): avisos no topo da tela, descendo de cima; desktop: canto inferior direito
-  const top = useMediaQuery("(max-width: 1023.98px)");
+  const mobile = useMediaQuery("(max-width: 767.98px)");
 
   return (
     <Ctx.Provider value={push}>
       {children}
       <ReducedMotionConfig>
-        <ol className="toasts" aria-label="Avisos">
+        <ol className="toasts" aria-label="Notificações">
           <AnimatePresence initial={false}>
-            {toasts.map((t) => (
-              <motion.li
-                key={t.id}
-                role="status"
-                className="toast"
-                layout="position"
-                initial={{ opacity: 0, y: top ? "-100%" : "100%", scale: scale.toast, filter: blur.surface }}
-                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: enter }}
-                exit={{ opacity: 0, scale: scale.toast, filter: blur.surface, transition: leave }}
-                transition={enter}
-                style={{ originY: top ? 0 : 1 }}
-                onPointerEnter={() => hold(t.id)}
-                onPointerLeave={() => arm(t.id)}
-                onFocus={() => hold(t.id)}
-                onBlur={() => arm(t.id)}
-              >
-                <div className="toast-head">
-                  {t.label ? (
-                    <span className={`badge ${t.tone}`}>
-                      <span className="dot" /> {t.label}
-                    </span>
-                  ) : (
-                    <strong className="toast-title toast-title-head">
-                      {t.tone === "ok" ? <CircleCheck size={16} strokeWidth={2} className="toast-ico ok" aria-hidden /> : null}
-                      {t.title}
-                    </strong>
-                  )}
-                  <button type="button" className="toast-close" aria-label="Fechar aviso" onClick={() => dismiss(t.id)}>
-                    <X size={16} strokeWidth={1.75} aria-hidden />
+            {toasts.map((t) => {
+              const kind = KIND_OF[t.tone];
+              const ms = LIFE_MS[kind];
+              return (
+                <motion.li
+                  key={t.id}
+                  role={ROLE[kind]}
+                  aria-label={`${KIND_LABEL[kind]}: ${t.title}`}
+                  className={`toast ${kind}${held.has(t.id) ? " held" : ""}`}
+                  layout="position"
+                  initial={{ opacity: 0, y: mobile ? "-100%" : -16, scale: scale.toast, filter: blur.surface }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: enter }}
+                  exit={{ opacity: 0, scale: scale.toast, filter: blur.surface, transition: leave }}
+                  transition={enter}
+                  style={{ originY: 0 }}
+                  onPointerEnter={() => hold(t.id)}
+                  onPointerLeave={() => resume(t.id)}
+                  onFocus={() => hold(t.id)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) resume(t.id);
+                  }}
+                >
+                  <span className="toast-tile" aria-hidden>
+                    <KindIcon kind={kind} />
+                  </span>
+                  <div className="toast-body">
+                    <div className="toast-head">
+                      <strong className="toast-title">{t.title}</strong>
+                      <span className="toast-time" suppressHydrationWarning>
+                        {t.label ? `${t.label} · ` : ""}
+                        {hhmm(t.at)}
+                      </span>
+                    </div>
+                    {t.text && <p className="toast-text">{t.text}</p>}
+                    {t.href && (
+                      <div className="toast-actions">
+                        <Link href={t.href} className={`button${kind === "critical" ? " danger-fill" : ""}`} onClick={() => dismiss(t.id)}>
+                          {t.actionLabel ?? "Abrir"}
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                  <button type="button" className="toast-close" aria-label="Fechar notificação" onClick={() => dismiss(t.id)}>
+                    <X size={18} strokeWidth={1.75} aria-hidden />
                   </button>
-                </div>
-                {t.label && <strong className="toast-title">{t.title}</strong>}
-                {t.text && <span className="toast-text">{t.text}</span>}
-                {t.href && (
-                  <Link href={t.href} className="button toast-action" onClick={() => dismiss(t.id)}>
-                    {t.actionLabel ?? "Abrir"}
-                  </Link>
-                )}
-              </motion.li>
-            ))}
+                  {ms !== null && <span key={t.gen} className="toast-bar" style={{ animationDuration: `${ms}ms` }} aria-hidden />}
+                </motion.li>
+              );
+            })}
           </AnimatePresence>
         </ol>
       </ReducedMotionConfig>
