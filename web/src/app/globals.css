@@ -1860,3 +1860,23 @@ a.mobile-back { display: inline-grid; place-items: center; width: 32px; height: 
   .user-cards-new button { width: 100%; height: 48px; }
 }
 }
+
+/* Privacidade: confirmação de anonimizar (canvas Privacidade-anonimizar): caixa no desktop, folha de baixo no celular */
+@layer components {
+tr.sr-only-row td { padding: 0 !important; border: 0 !important; height: 0; }
+dialog.anon-dialog { width: 520px; }
+.anon-box { gap: 14px; text-align: left; }
+.anon-warn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--line); background: var(--canvas); font-size: 13px; color: var(--ink); }
+.anon-warn svg { color: var(--icon-bad); flex: none; margin-top: 1px; }
+.anon-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.anon-actions button, .anon-actions .button { height: 44px; }
+button.danger-solid { gap: 8px; font-weight: 600; }
+button.danger-solid:disabled, button.danger-solid:disabled:hover { background: var(--bad-tint); border-color: var(--bad-edge); color: var(--bad-deep); filter: none; }
+@media (max-width: 767.98px) {
+  dialog.anon-dialog { width: 100%; max-width: none; margin: auto 0 0; }
+  dialog.anon-dialog .confirm-box { border-radius: var(--radius-card) var(--radius-card) 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .anon-actions { flex-direction: column-reverse; align-items: stretch; }
+  .anon-actions .spacer { display: none; }
+  .anon-actions button, .anon-actions .button { width: 100%; height: 48px; }
+}
+}

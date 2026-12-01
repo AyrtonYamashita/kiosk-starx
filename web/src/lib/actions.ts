@@ -757,6 +757,8 @@ export async function opsOperationEnd(deviceId: string, opId: string): Promise<{
 export async function anonymizeSubject(_: FormState, form: FormData): Promise<FormState> {
   const user = String(form.get("user") ?? "").trim();
   if (!user) return { error: "Informe o usuário do SSW." };
+  // confirmação digitada: o usuário do SSW tem de ser repetido exatamente (não dá para desfazer)
+  if (String(form.get("confirm") ?? "").trim() !== user) return { error: "Digite o usuário do SSW exatamente como aparece para confirmar." };
   try {
     const r = await api<{ operations: number }>(`/v1/admin/privacy/subjects/${encodeURIComponent(user)}/anonymize`, { method: "POST" });
     revalidatePath("/titulares");
