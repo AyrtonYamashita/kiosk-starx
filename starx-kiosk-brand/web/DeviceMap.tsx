@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
   Mapa de fundo da página do dispositivo (fundo da página inteira: o elemento pai deve ocupar a tela toda (relative, 100vw × 100vh) e o menu lateral e os cards ficam por cima).
   Estilo vetorial no esquema OpenMapTiles: escuro = "Dark Matter"; no modo claro, um estilo claro do mesmo esquema.
   As URLs vêm de NEXT_PUBLIC_MAP_STYLE_DARK e NEXT_PUBLIC_MAP_STYLE_LIGHT (ver .env.example). Sem elas, a página
-  mantém o iframe do OpenStreetMap que já existe e o Bubble fica de fundo.
+  mantém o iframe do OpenStreetMap que já existe e o fundo sólido (--canvas) fica visível.
   Rascunho: ajuste ao estilo escolhido (fontes e sprites do estilo precisam ser servidos).
 */
 export function DeviceMap({ lat, lon, accuracyM }: { lat: number; lon: number; accuracyM: number | null }) {

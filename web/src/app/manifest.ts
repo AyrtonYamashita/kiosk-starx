@@ -12,11 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#F8FAFC",
-    theme_color: "#0A1A2F",
+    background_color: "#FCFCFC",
+    theme_color: "#0284C7",
     icons: [
       { src: "/icon1.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon2.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

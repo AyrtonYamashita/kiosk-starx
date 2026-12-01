@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { LiquidGlassDefs } from "@/components/brand/LiquidGlass";
 import { api, ApiError, type CatalogApp, type Command, type DeviceDetail, type Profile, type RepoApp, type Screenshot } from "@/lib/api";
 import { ago, bytes, dateTime, defaultDeviceName, kioskModeLabel, networkLabel, uptime } from "@/lib/format";
 import { DeleteDevice, EditableName, PilotToggle } from "./DeviceForms";
@@ -126,11 +125,10 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   return (
     <div className={`device-page wide${hasMap ? " has-map" : ""}`}>
       <AutoRefresh seconds={commands.some((c) => c.status === "pending" || c.status === "sent") ? 2 : 15} />
-      <LiquidGlassDefs />
       {hasMap && <DeviceMapLazy lat={loc.lat} lon={loc.lon} accuracyM={loc.accuracyM} />}
 
       <div className="device-col device-info">
-        <section className="liquid-glass device-card">
+        <section className="card device-card">
           <h2>Aparelho</h2>
           <dl className="kv">
             <dt>Modelo</dt>
@@ -208,7 +206,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
           </div>
         </section>
 
-        <section className="liquid-glass device-card device-config">
+        <section className="card device-card device-config">
           <h2>Configuração pelo painel</h2>
           <DeviceConfig device={d} profiles={profiles.map((p) => ({ id: p.id, name: p.name, config: p.config }))} catalog={catalog}>
             {d.managedApps.length > 0 && (
@@ -221,7 +219,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
         </section>
       </div>
       <div className="device-col device-main">
-        <section className="liquid-glass device-card device-head">
+        <section className="card device-card device-head">
           <div className="row" style={{ gap: 8 }}>
             <Link href="/" className="device-back small" transitionTypes={["nav-back"]}>
               ← Aparelhos
@@ -264,11 +262,11 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
           </dl>
         </section>
 
-        <section className="liquid-glass device-card">
+        <section className="card device-card">
           <UnderlineTabs tabs={tabs} label="Seções do aparelho" />
         </section>
 
-        <section className="liquid-glass device-card device-loc-card" aria-label="Última posição">
+        <section className="card device-card device-loc-card" aria-label="Última posição">
           <h2>Coordenadas</h2>
           <LocationCard location={loc} enabled={locEnabled} />
         </section>

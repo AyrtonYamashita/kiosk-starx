@@ -10,106 +10,95 @@
   color-scheme: light;
 
   /* neutros (azul-ardósia) */
-  --canvas: #F8FAFC;
-  --surface: #FFFFFF;
-  --subtle: #F1F5F9;
-  --line: #E2E8F0;
-  --rule: #EDF1F6;
-  --muted: #CBD5E1;   /* só decorativo */
-  --field-line: #718197; /* borda de campo e de toggle: ≥ 3:1 contra o campo, o card, o subtle e o vidro da página do aparelho (a --line, 1,2:1, é só divisória) */
+  --canvas: #FCFCFC;
+  --surface: #EBF3F7;
+  --subtle: #E1ECF3;
+  --line: #D3E2EB;
+  --rule: #DCE8EF;
+  --muted: #A9BFCC;   /* só decorativo */
   --faint: #94A3B8;   /* só decorativo, nunca texto */
-  --soft: #516074;    /* rótulos: 6,4:1 sobre branco; ≥ 4,5:1 também no vidro da página do aparelho (era #5B6B80: 4,36:1 ali) */
-  --mid: #334155;
-  --ink: #0A1A2F;
+  --field-line: #6F8797; /* borda de campo e de toggle: 3,1 a 3,7:1 contra canvas, card e subtle (a --muted dá 1,9:1) */
+  --soft: #566E80;    /* 5,2:1 sobre o canvas, 4,75:1 sobre o card */
+  --mid: #3B5567;
+  --ink: #0F2A3A;
   --on-ink: #FFFFFF;
 
   /* marca (azul de ação) */
-  --blue: #1560D4;
+  --blue: #0284C7;
   --on-blue: #FFFFFF;
-  --blue-deep: #0C4399;   /* texto e links em azul; mesmo matiz da marca, ≥ 4,5:1 até sobre as bolhas do fundo (era #0F4DB0: 4,17:1) */
-  --blue-press: #0F4DB0;
-  --blue-soft: #5B9BF5;
-  --blue-tint: #EEF4FD;
-  --blue-edge: #DCE9FC;
+  --blue-deep: #0369A1;   /* texto e links em azul: 5,3:1 sobre o card (o #0284C7 puro dá 3,65:1) */
+  --blue-press: #0369A1;
+  --blue-soft: #16B4F8;
+  --blue-tint: #D6EAF5;
+  --blue-edge: #B9DBEE;
 
   /* estado: sempre ponto + texto, nunca só cor */
-  --good: #15803D; --good-deep: #15803D; --good-tint: #ECFDF3; --good-edge: #BBF7D0;
-  --warn: #B45309; --warn-deep: #B45309; --warn-tint: #FFF7E6; --warn-edge: #FDE68A;
-  --bad:  #B91C1C; --bad-deep:  #B91C1C; --bad-tint:  #FEF1F1; --bad-edge:  #FECACA;
+  --good: #16A34A; --good-deep: #14532D; --good-tint: #DCFCE7; --good-edge: #BBF7D0;
+  --warn: #D97706; --warn-deep: #78350F; --warn-tint: #FEF3C7; --warn-edge: #FDE68A;
+  --bad:  #DC2626; --bad-deep:  #7F1D1D; --bad-tint:  #FEE2E2; --bad-edge:  #FECACA;
+  --info: #0284C7; --info-deep: #0C4A6E; --info-tint: #E0F2FE; --info-edge: #BAE6FD;
+  /* ícones de estado sem fundo: variantes escuras para dar 4,3:1 a 5,3:1 sobre o card */
+  --icon-good: #15803D; --icon-warn: #A94B08; --icon-bad: #DC2626; --icon-info: #0369A1;
 
-  /* vidro sobre o Bubble */
-  --glass: rgb(255 255 255 / 0.74);
-  --glass-card: rgb(255 255 255 / 0.9);
-  --glass-border: rgb(10 26 47 / 0.08);
-  --glass-head: rgb(241 245 249 / 0.85);
-  --glass-blur: 18px;
-
-  /* base do Bubble (gradiente) */
-  --bubble-from: #F3F7FD;
-  --bubble-to: #DCE9FC;
-  --bubble-opacity: 0.3; /* bolhas atrás das tabelas: o azul só sugere */
-
-  /* raios: 4px em tudo (cantos quase retos) */
+  /* Regra de borda: raio externo = raio interno + padding.
+     controle 12 + padding 16 = card 28. Tabela: cabeçalho 20 + padding 8 = card 28. Sem raios soltos. */
   --radius-bar: 2px;
-  --radius-chip: 4px;
-  --radius-nav: 4px;
-  --radius-field: 4px;
-  --radius-card: 4px;
-  --radius-pill: 4px;
-  --radius-glass: 4px; /* cards de vidro e menu lateral na página do dispositivo */
-  --glass-pad: 16px;
+  --radius-chip: 6px;
+  --radius-field: 12px;           /* botões, campos, itens de menu, abas */
+  --radius-nav: 12px;
+  --radius-inner: 20px;           /* 12 + 8 */
+  --radius-card: 28px;            /* 12 + 16 */
+  --radius-pill: 20px;
+  --card-pad: 16px;
 
   --control: 44px;       /* alvo de toque mínimo */
-  --sidebar: 232px;
+  --sidebar: 248px;
+  --sidebar-collapsed: 78px;  /* 44 de ícone + 16 + 16 de padding + 2 de borda */
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace; /* serial, IP, pacote, versão, hora */
 
-  --shadow-float: 0 6px 20px rgb(10 26 47 / 0.16); /* só Toast, Modal e Drawer */
+  --shadow-float: 0 6px 20px rgb(15 42 58 / 0.14); /* só Toast, Modal e Drawer */
+  --scrim: rgb(10 15 26 / 0.45); /* fundo de modal (<dialog>::backdrop); sem desfoque */
 
   /* QR e código de verificação: fundo claro fixo nos dois modos (leitura pela câmera) */
   --qr-bg: #FFFFFF;
+  --qr-ink: #0F2A3A;
 }
 
 .dark {
   color-scheme: dark;
 
-  --canvas: #050B14;
-  --surface: #0E1A2B;
-  --subtle: #14243A;
-  --line: #1E3350;
-  --rule: #182B45;
-  --muted: #2A4466;
-  --field-line: #5F7592;
+  --canvas: #0A0F1A;
+  --surface: #131C2E;
+  --subtle: #0F1626;
+  --line: #22304A;
+  --rule: #1A2640;
+  --muted: #33445F;
   --faint: #5F7592;
-  --soft: #93A4BA;
-  --mid: #B3C2D6;
-  --ink: #E8EEF7;
-  --on-ink: #070E1A;
+  --field-line: #5F7592; /* 3,6 a 4,1:1 contra card e canvas */
+  --soft: #8FA0B8;
+  --mid: #B4C0D2;
+  --ink: #F1F5F9;
+  --on-ink: #0A0F1A;
 
-  --blue: #5B9BF5;
-  --on-blue: #071326;
-  --blue-deep: #8DBBFA;
-  --blue-press: #7FB1F8;
-  --blue-soft: #5B9BF5;
-  --blue-tint: #12294A;
-  --blue-edge: #1E3F6E;
+  --blue: #16B4F8;
+  --on-blue: #0A0F1A;   /* 8,1:1 sobre o azul */
+  --blue-deep: #38BDF8;
+  --blue-press: #38BDF8;
+  --blue-soft: #16B4F8;
+  --blue-tint: #0F2F4A;
+  --blue-edge: #1B4A6E;
 
-  --good: #4ADE80; --good-deep: #4ADE80; --good-tint: #0D2A1A; --good-edge: #1A5232;
-  --warn: #FBBF24; --warn-deep: #FBBF24; --warn-tint: #2B1F0A; --warn-edge: #5C420F;
-  --bad:  #F87171; --bad-deep:  #F87171; --bad-tint:  #2D1313; --bad-edge:  #6B2424;
-
-  --glass: rgb(14 26 43 / 0.72);
-  --glass-card: rgb(14 26 43 / 0.9);
-  --glass-border: rgb(147 164 186 / 0.16);
-  --glass-head: rgb(20 36 58 / 0.85);
-
-  --bubble-from: #04080F;
-  --bubble-to: #070F1D;
-  --bubble-opacity: 0.45;
+  --good: #4ADE80; --good-deep: #BBF7D0; --good-tint: #052E16; --good-edge: #166534;
+  --warn: #FBBF24; --warn-deep: #FDE68A; --warn-tint: #451A03; --warn-edge: #92400E;
+  --bad:  #F87171; --bad-deep:  #FECACA; --bad-tint:  #450A0A; --bad-edge:  #991B1B;
+  --info: #38BDF8; --info-deep: #BAE6FD; --info-tint: #082F49; --info-edge: #075985;
+  --icon-good: #4ADE80; --icon-warn: #FBBF24; --icon-bad: #F87171; --icon-info: #38BDF8;
 
   --shadow-float: 0 6px 20px rgb(0 0 0 / 0.55);
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 /* Tailwind v4: expõe os tokens como utilitários (bg-surface, text-soft, border-line, bg-blue, rounded-card...) */
@@ -130,8 +119,8 @@
   --color-good: var(--good);   --color-good-tint: var(--good-tint);
   --color-warn: var(--warn);   --color-warn-tint: var(--warn-tint);
   --color-bad: var(--bad);     --color-bad-tint: var(--bad-tint);
-  --color-glass: var(--glass);
-  --color-glass-border: var(--glass-border);
+  --color-info: var(--info);   --color-info-tint: var(--info-tint);
+  --color-icon-good: var(--icon-good); --color-icon-warn: var(--icon-warn); --color-icon-bad: var(--icon-bad); --color-icon-info: var(--icon-info);
   --radius-chip: var(--radius-chip);
   --radius-nav: var(--radius-nav);
   --radius-field: var(--radius-field);
@@ -142,37 +131,15 @@
   --font-mono: var(--font-mono);
 }
 
-/* Vidro: cartões e menu sobre o Bubble */
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+/* Na camada "components" (a mesma do CSS do painel), para que .list-card, .login .card etc. possam ajustar o padding. */
+@layer components {
+/* Card sólido: sem transparência, sem desfoque. Menu lateral e cards usam a mesma classe. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
 }
-
-/* Vidro líquido (refração) — página do dispositivo, cards sobre o mapa.
-   Precisa do <LiquidGlassDefs /> uma vez na página. Chromium aplica a refração (filtro SVG no backdrop-filter);
-   Safari e Firefox ignoram essa linha e ficam com o vidro fosco (blur + saturação). */
-:root {
-  --lg-bg: rgb(255 255 255 / 0.62);
-  --lg-border: rgb(10 26 47 / 0.10);
-  --lg-hi: rgb(255 255 255 / 0.95);
-  --lg-hi2: rgb(255 255 255 / 0.70);
-}
-.dark {
-  --lg-bg: rgb(8 16 30 / 0.60);
-  --lg-border: rgb(190 210 240 / 0.14);
-  --lg-hi: rgb(255 255 255 / 0.20);
-  --lg-hi2: rgb(255 255 255 / 0.07);
-}
-.liquid-glass {
-  background: var(--lg-bg);
-  border: 1px solid var(--lg-border);
-  /* Cantos retos de 4px em todo o painel (cards, campos, chips e vidro). */
-  border-radius: var(--radius-glass);
-  padding: var(--glass-pad);
-  box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 -18px 30px -20px var(--lg-hi2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: url(#liquid-glass) blur(16px) saturate(1.5);
+/* Dentro do card, campos usam o fundo do canvas para destacar */
+.field { background: var(--canvas); border: 1px solid var(--field-line); border-radius: var(--radius-field); }
 }

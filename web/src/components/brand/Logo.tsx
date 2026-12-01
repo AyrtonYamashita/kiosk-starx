@@ -1,6 +1,6 @@
 /*
   Símbolo e logotipo Starx Kiosk (starx-kiosk-brand/assets/simbolo.svg): quatro cantos de mira e a estrela de quatro
-  pontas girada 45°. Cores pelos tokens: cantos = --ink, estrela = --blue (claro #0A1A2F/#1560D4, escuro #E8EEF7/#5B9BF5).
+  pontas girada 45°. Cores pelos tokens: cantos = --ink, estrela = --blue (claro #0F2A3A/#0284C7, escuro #F1F5F9/#16B4F8).
 */
 export function StarxSymbol({ size = 24, className }: { size?: number; className?: string }) {
   return (

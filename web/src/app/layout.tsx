@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google";
-import { StarxBackground } from "@/components/brand/StarxBackground";
 import { ThemeProvider } from "@/components/brand/ThemeProvider";
 import "./globals.css";
 
@@ -21,7 +20,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${spaceGrotesk.variable} ${inter.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <StarxBackground />
           {children}
         </ThemeProvider>
       </body>
