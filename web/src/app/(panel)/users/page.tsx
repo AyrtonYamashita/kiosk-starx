@@ -117,6 +117,57 @@ export default async function UsersPage() {
           {users.length} {users.length === 1 ? "usuário" : "usuários"} · {active} {active === 1 ? "ativo" : "ativos"}
         </div>
       </div>
+      {/* celular: um card por usuário (canvas Mobile-usuarios) */}
+      <span className="muted small user-cards-count">
+        {users.length} {users.length === 1 ? "usuário" : "usuários"} · {active} {active === 1 ? "ativo" : "ativos"}
+      </span>
+      <ul className="user-cards">
+        {users.map((u) => (
+          <li key={u.id} className="card">
+            <div className="user-card-head">
+              <span className="avatar" aria-hidden>
+                {initials(u)}
+              </span>
+              <span className="user-card-name">
+                <strong>{u.displayName ?? u.username}</strong>
+                <span className="muted small">{u.role === "admin" ? "Administrador" : "Operador"}</span>
+              </span>
+              <EditUser user={u} self={u.id === me.id} />
+            </div>
+            <dl className="user-card-facts">
+              <div>
+                <dt>Situação</dt>
+                <dd>
+                  {u.disabled ? (
+                    <span className="state off">
+                      <CircleX size={14} strokeWidth={2} aria-hidden /> Desativado
+                    </span>
+                  ) : u.lockedUntil ? (
+                    <span className="state bad">
+                      <Lock size={14} strokeWidth={2} aria-hidden /> Bloqueado
+                    </span>
+                  ) : (
+                    <span className="state good">
+                      <CircleCheck size={14} strokeWidth={2} aria-hidden /> Ativo
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Último login</dt>
+                <dd>{u.lastLoginAt ? relDay(u.lastLoginAt) : "nunca"}</dd>
+              </div>
+              <div>
+                <dt>Sessões</dt>
+                <dd className="mono">{u.activeSessions}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="user-cards-new">
+        <NewUserButton />
+      </div>
     </section>
   );
 
@@ -196,7 +247,7 @@ export default async function UsersPage() {
   );
 
   return (
-    <div className="stack wide">
+    <div className="stack wide users-page">
       <PageHeader title="Usuários" aside={<span>Quem acessa a plataforma</span>} actions={<NewUserButton />} />
       <UsersTabs
         tabs={[

@@ -10,7 +10,7 @@ export function UsersTabs({ tabs }: { tabs: { id: string; label: string; content
   const [current, setCurrent] = useState(tabs[0]?.id);
   return (
     <>
-      <div className="device-tabs-list mobile-tabs" role="tablist" aria-label="Seções">
+      <div className="seg-tabs" role="tablist" aria-label="Seções">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -19,8 +19,7 @@ export function UsersTabs({ tabs }: { tabs: { id: string; label: string; content
             id={`tab-${t.id}`}
             aria-selected={current === t.id}
             aria-controls={`panel-${t.id}`}
-            data-state={current === t.id ? "active" : "inactive"}
-            className="device-tab"
+            className={current === t.id ? "on" : undefined}
             onClick={() => setCurrent(t.id)}
           >
             {t.label}

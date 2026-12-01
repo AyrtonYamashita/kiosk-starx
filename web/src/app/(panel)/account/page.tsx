@@ -4,6 +4,8 @@ import { api, type Me, type MfaInfo, type PushInfo, type SessionInfo } from "@/l
 import { SessionsTable } from "@/components/SessionsTable";
 import { ThemePicker } from "@/components/brand/ThemePicker";
 import { PageHeader } from "@/components/PageHeader";
+import { MobileSectionTabs } from "@/components/MobileSectionTabs";
+import { ChevronLeft } from "lucide-react";
 import { NameForm } from "./NameForm";
 import { PasswordForm } from "./PasswordForm";
 import { PasskeysSection } from "./PasskeysSection";
@@ -41,10 +43,28 @@ export default async function AccountPage() {
 
   return (
     <div className="stack wide">
-      <PageHeader title="Conta" aside={<span>Seus dados, segurança e preferências</span>} />
-      <div className="account-layout">
+      <PageHeader
+        title="Conta"
+        mobileTitle={
+          <span className="mobile-back-title">
+            <Link href="/conta" aria-label="Voltar para Conta" className="mobile-back">
+              <ChevronLeft size={22} strokeWidth={2} aria-hidden />
+            </Link>
+            Minha conta
+          </span>
+        }
+        aside={<span>Seus dados, segurança e preferências</span>}
+      />
+      <MobileSectionTabs
+        className="account-layout"
+        tabs={[
+          { id: "perfil", label: "Perfil" },
+          { id: "seguranca", label: "Segurança" },
+          { id: "acessos", label: "Acessos" },
+        ]}
+      >
         <div className="account-col">
-          <section className="card stack account-card">
+          <section className="card stack account-card" data-tab="perfil">
             <h2 className="card-title">Perfil</h2>
             <div className="account-who">
               <span className="avatar account-avatar" aria-hidden>
@@ -76,22 +96,26 @@ export default async function AccountPage() {
             </div>
           </section>
 
-          <section className="card stack account-card">
+          <section className="card stack account-card" data-tab="perfil">
             <h2 className="card-title">Senha</h2>
             <PasswordForm />
           </section>
 
-          {push && <PushCard info={push} />}
+          {push && (
+            <div data-tab="perfil">
+              <PushCard info={push} />
+            </div>
+          )}
         </div>
 
         <div className="account-col">
-          <section className="card stack account-card">
+          <section className="card stack account-card" data-tab="perfil">
             <h2 className="card-title">Aparência</h2>
             <ThemePicker />
             <span className="muted small">Sistema segue o tema do seu aparelho. Vale para este navegador.</span>
           </section>
 
-          <section className="card stack account-card">
+          <section className="card stack account-card" data-tab="seguranca">
             <div className="section-head">
               <div className="section-head-col">
                 <h2 className="card-title">Verificação em duas etapas</h2>
@@ -126,7 +150,7 @@ export default async function AccountPage() {
             </div>
           </section>
 
-          <section className="stack" style={{ gap: 10 }}>
+          <section className="stack" style={{ gap: 10 }} data-tab="acessos">
             <div className="section-head-col">
               <h2 className="section-title">Navegadores confiáveis</h2>
               <span className="muted small">Não pedem a verificação em duas etapas de novo ({mfa.trustedDevices.length}).</span>
@@ -136,7 +160,7 @@ export default async function AccountPage() {
             </div>
           </section>
 
-          <section className="stack" style={{ gap: 10 }}>
+          <section className="stack" style={{ gap: 10 }} data-tab="acessos">
             <div className="section-head-col">
               <h2 className="section-title">Minhas sessões ativas</h2>
               <span className="muted small">
@@ -148,7 +172,7 @@ export default async function AccountPage() {
             </div>
           </section>
         </div>
-      </div>
+      </MobileSectionTabs>
     </div>
   );
 }

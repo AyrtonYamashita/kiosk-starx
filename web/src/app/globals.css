@@ -1831,3 +1831,32 @@ button.chip.filter-chip { gap: 6px; }
 }
 @media (min-width: 768px) { .chips-desktop .filter-chip { display: none; } }
 }
+
+/* celular: abas em segmento (canvas Mobile-*), cards de usuário, "Minha conta" com voltar */
+@layer components {
+.seg-tabs { display: none; }
+.user-cards, .user-cards-count, .user-cards-new { display: none; }
+.mobile-back-title { display: inline-flex; align-items: center; gap: 4px; }
+a.mobile-back { display: inline-grid; place-items: center; width: 32px; height: 44px; margin-left: -8px; color: var(--ink); }
+@media (max-width: 767.98px) {
+  .seg-tabs { display: flex; padding: 4px; gap: 2px; border-radius: var(--radius-field); background: var(--subtle); border: 1px solid var(--line); flex: none; }
+  .seg-tabs button { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 6px; border: none; border-radius: calc(var(--radius-field) - 5px); background: none; color: var(--mid); font-size: 13px; }
+  .seg-tabs button.on { background: var(--surface); color: var(--blue-deep); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+  .mobile-tabbed[data-current="perfil"] [data-tab]:not([data-tab="perfil"]),
+  .mobile-tabbed[data-current="seguranca"] [data-tab]:not([data-tab="seguranca"]),
+  .mobile-tabbed[data-current="acessos"] [data-tab]:not([data-tab="acessos"]) { display: none; }
+  .page-head:has(.mobile-back) .page-head-symbol { display: none; }
+  .users-page .page-head-actions { display: none; }
+  .users-sec > .list-card:has(table) { display: none; }
+  .user-cards-count { display: block; }
+  ul.user-cards { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .user-cards > li { display: flex; flex-direction: column; gap: 10px; }
+  .user-card-head { display: flex; align-items: center; gap: 10px; }
+  .user-card-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  dl.user-card-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-field); background: var(--canvas); }
+  dl.user-card-facts dt { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+  dl.user-card-facts dd { margin: 2px 0 0; font-size: 13px; }
+  .user-cards-new { display: block; }
+  .user-cards-new button { width: 100%; height: 48px; }
+}
+}
