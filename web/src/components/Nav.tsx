@@ -277,7 +277,7 @@ export function Sidebar({
     <aside className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Menu principal">
       <div className="side-top">
         <Link href="/" className="side-brand" aria-label="Starx Kiosk, início">
-          {collapsed ? <StarxSymbol size={28} /> : <StarxLogo size={28} />}
+          {collapsed ? <StarxSymbol size={30} /> : <StarxLogo size={30} />}
         </Link>
         <button
           type="button"

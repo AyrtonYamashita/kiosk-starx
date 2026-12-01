@@ -14,7 +14,7 @@ export function dayTime(iso: string | null | undefined): string {
     .replace(",", "");
 }
 
-/** "há 2 min", "há 3 h", "há 5 d" */
+/** "há 2 min", "há 3 h", "há 1 dia", "há 5 dias" */
 export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "nunca";
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
@@ -22,8 +22,9 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   const m = Math.round(s / 60);
   if (m < 60) return `há ${m} min`;
   const h = Math.round(m / 60);
-  if (h < 48) return `há ${h} h`;
-  return `há ${Math.round(h / 24)} d`;
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return `há ${d} ${d === 1 ? "dia" : "dias"}`;
 }
 
 export function bytes(n: number | null | undefined): string {

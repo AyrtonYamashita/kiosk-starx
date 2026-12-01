@@ -17,7 +17,7 @@
   --rule: #DCE8EF;
   --muted: #A9BFCC;   /* só decorativo */
   --faint: #94A3B8;   /* só decorativo, nunca texto */
-  --field-line: #6F8797; /* borda de campo e de toggle: 3,1 a 3,7:1 contra canvas, card e subtle (a --muted dá 1,9:1) */
+  --field-line: #A9BFCC; /* borda de campo (= --muted), como em referencias/html */
   --soft: #566E80;    /* 5,2:1 sobre o canvas, 4,75:1 sobre o card */
   --mid: #3B5567;
   --ink: #0F2A3A;
@@ -80,7 +80,7 @@
   --rule: #1A2640;
   --muted: #33445F;
   --faint: #5F7592;
-  --field-line: #5F7592; /* 3,6 a 4,1:1 contra card e canvas */
+  --field-line: #33445F; /* = --muted no escuro */
   --soft: #8FA0B8;
   --mid: #B4C0D2;
   --ink: #F1F5F9;

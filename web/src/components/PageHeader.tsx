@@ -36,7 +36,7 @@ export function PageHeader({
       <div className="page-head-main">
         {back && <div className="page-head-back">{back}</div>}
         <div className="page-head-title">
-          <StarxSymbol size={24} className="page-head-symbol" />
+          <StarxSymbol size={30} className="page-head-symbol" />
           <h1>
             {mobileTitle ? (
               <>

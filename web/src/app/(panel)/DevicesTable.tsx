@@ -6,9 +6,7 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { PageHeader } from "@/components/PageHeader";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { NAV_EVENT } from "@/components/Nav";
 import { AnimateIcon } from "@animate-ui/react/icons";
-import { SlidersHorizontal } from "@/components/animate-ui/icons/sliders-horizontal";
 import { CircleCheck, Info, Search, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/client";
 import { bulkAssignProfile, sendCommand } from "@/lib/actions";
@@ -213,12 +211,8 @@ export function DevicesTable({
   current: { versionName: string; versionCode: number; codes: Record<string, number> } | null;
 }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
-  // painel de filtros (desktop): fechado por padrão; aberto, o menu lateral recolhe para dar espaço
-  const [showFilters, setShowFilters] = useState(false);
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: showFilters ? true : null }));
-  }, [showFilters]);
-  useEffect(() => () => void window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: null })), []);
+  // painel de filtros (desktop): aparece com o menu lateral recolhido (canvas "Painel · com filtros"); com o menu
+  // expandido a tabela ocupa a largura toda (canvas "Painel"). Quem decide é o CSS, pelo data-nav da .shell.
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch }));
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -336,7 +330,7 @@ export function DevicesTable({
           <label key={o.key} className="check-label dev-check">
             <input type="checkbox" checked={f.status.includes(o.key)} onChange={() => set({ status: toggleIn(f.status, o.key) })} />
             <span className="dev-check-label">{o.label}</span>
-            <span className="muted small mono">{o.count}</span>
+            <span className="dev-check-count">{o.count}</span>
           </label>
         ))}
       </fieldset>
@@ -389,8 +383,8 @@ export function DevicesTable({
 
   return (
     <>
-      <div className={`dev-layout${showFilters ? "" : " no-filters"}`}>
-        <aside className="dev-filters" id="dev-filtros-painel" aria-label="Filtros" hidden={!showFilters}>
+      <div className="dev-layout">
+        <aside className="dev-filters" id="dev-filtros-painel" aria-label="Filtros">
           <div className="dev-filters-head">
             <h2>Filtros</h2>
             <button type="button" className="link-button strong" onClick={() => setF(DEFAULTS)} disabled={!changed}>
@@ -414,26 +408,13 @@ export function DevicesTable({
             }
             actions={
               <>
-                <AnimateIcon animateOnHover animateOnTap asChild>
-                  <button
-                    type="button"
-                    className="filter-panel-btn hide-mobile"
-                    aria-expanded={showFilters}
-                    aria-controls="dev-filtros-painel"
-                    onClick={() => setShowFilters((v) => !v)}
-                  >
-                    <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden />
-                    Filtros
-                    {activeFilters > 0 && <span className="count-pill">{activeFilters}</span>}
-                  </button>
-                </AnimateIcon>
                 <Link href="/enroll" className="button primary">
                   Cadastrar aparelho
                 </Link>
               </>
             }
           />
-          <div className="chips" role="group" aria-label="Status">
+          <div className="chips dev-chips" role="group" aria-label="Status">
             {chip("all", "Todos")}
             {chip("online", "Online")}
             {chip("offline", "Offline")}
@@ -505,7 +486,7 @@ export function DevicesTable({
             <div className="card list-card">
               {/* desktop: tabela com o cabeçalho de borda a borda */}
               <div className="list-scroll dev-table-wrap">
-                <table className={`dev-table${selected.size > 0 ? " has-sel" : ""}`}>
+                <table className={`dev-table devices-grid${selected.size > 0 ? " has-sel" : ""}`}>
                   <thead>
                     <tr>
                       <th className="sel-cell">
@@ -549,7 +530,7 @@ export function DevicesTable({
                           <td className="c">
                             {d.battery?.level != null ? (
                               <span className="conn">
-                                <BatteryLevel pct={d.battery.level} charging={d.battery.charging} /> <span className="mono small">{d.battery.level}%</span>
+                                <BatteryLevel pct={d.battery.level} charging={d.battery.charging} /> <span className={`batt-pct${d.battery.level < 15 ? " crit" : ""}`}>{d.battery.level}%</span>
                               </span>
                             ) : (
                               <span className="conn"><BatteryLevel pct={null} /> <span className="muted">—</span></span>
@@ -590,9 +571,9 @@ export function DevicesTable({
                         })()}
                       </div>
                       <div className="dev-card-line">
-                        <span className="muted">{d.profileName ?? "sem perfil"}</span>
-                        <span className="dev-card-batt muted" suppressHydrationWarning>
-                          Bateria {d.battery?.level != null ? `${d.battery.level}%` : "—"} · {ago(d.lastSeenAt)}
+                        <span>{d.profileName ?? "sem perfil"}</span>
+                        <span className="dev-card-batt" suppressHydrationWarning>
+                          Bateria {d.battery?.level != null ? `${d.battery.level}%` : "—"} · <span className="dev-card-ago">{ago(d.lastSeenAt)}</span>
                         </span>
                       </div>
 
