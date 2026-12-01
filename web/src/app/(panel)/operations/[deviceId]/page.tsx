@@ -6,7 +6,7 @@ import { CODE_KIND, END_LABEL, endLabel, fmtClock, fmtDuration, fmtQty, fmtTime,
 import { Elapsed, Eta, LiveDetail, SinceClock } from "./LiveDetail";
 import { LoadBars } from "./LoadBars";
 import { PageHeader } from "@/components/PageHeader";
-import { ArrowLeft, ArrowRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { dateTime } from "@/lib/format";
 
@@ -38,9 +38,9 @@ function scanRows(d: OpsDetail): Row[] {
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-export default async function OpsDetailPage({ params, searchParams }: { params: Promise<{ deviceId: string }>; searchParams: Promise<{ op?: string }> }) {
+export default async function OpsDetailPage({ params, searchParams }: { params: Promise<{ deviceId: string }>; searchParams: Promise<{ op?: string; h?: string; p?: string }> }) {
   const { deviceId } = await params;
-  const { op: opId } = await searchParams;
+  const { op: opId, h: histFilter, p: histPage } = await searchParams;
   let d: OpsDetail;
   try {
     d = await api<OpsDetail>(`/v1/admin/ops/devices/${encodeURIComponent(deviceId)}${opId ? `?op=${encodeURIComponent(opId)}` : ""}`);
@@ -91,7 +91,10 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                   <span className="dot" /> {endLabel(op.endReason, op.endDetail)} às {fmtTime(op.endedAt)}
                 </span>
               )}
-              <LiveDetail deviceId={d.device.id} />
+              {/* a referência não mostra o estado da conexão; fica só para leitores de tela */}
+              <span className="sr-only">
+                <LiveDetail deviceId={d.device.id} />
+              </span>
             </>
           )
         }
@@ -103,6 +106,21 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
           )
         }
       />
+
+      {/* celular: voltar + título e "placa · situação" (canvas "Mobile-carga-topo") */}
+      <div className="detail-mhead">
+        <Link href="/cargas" className="back-btn" aria-label="Voltar para Cargas" transitionTypes={["nav-back"]}>
+          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
+        </Link>
+        <span className="detail-mhead-text">
+          <h1>{op ? op.fnLabel : (user ?? "Sem colaborador")}</h1>
+          {op && (
+            <span className="detail-mhead-sub">
+              {op.realPlate || op.plate} · {open ? "Em andamento" : endLabel(op.endReason, op.endDetail)}
+            </span>
+          )}
+        </span>
+      </div>
 
       {!op ? (
         <div className="card muted">
@@ -119,18 +137,24 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                 </span>
                 <span className="carga-who-name">
                   <strong>{user ?? "Sem colaborador"}</strong>
-                  <span className="muted small">Operou esta carga{op.branch ? ` · ${op.branch}` : ""}</span>
+                  <span className="muted small who-desk">Operou esta carga{op.branch ? ` · ${op.branch}` : ""}</span>
+                  <span className="muted small who-mob">
+                    {d.today.length} {d.today.length === 1 ? "carga" : "cargas"} hoje · início {fmtTime(op.startedAt)}
+                  </span>
                 </span>
+                <Link href={`/devices/${d.device.id}`} className="dev-code who-mob" aria-label={`Abrir detalhes do coletor ${d.device.name}`}>
+                  {d.device.name}
+                </Link>
               </div>
               <dl className="kv device-kv">
                 <dt>Coletor</dt>
                 <dd>
-                  <Link href={`/devices/${d.device.id}`} className="mono">
+                  <Link href={`/devices/${d.device.id}`} className="dev-code" aria-label={`Abrir detalhes do coletor ${d.device.name}`}>
                     {d.device.name}
                   </Link>
                 </dd>
                 <dt>Início</dt>
-                <dd>{dateTime(op.startedAt)}</dd>
+                <dd>{dateTime(op.startedAt).replace(", ", " · ")}</dd>
                 <dt>Tela</dt>
                 <dd>{SCREEN_LABEL[d.card?.screen ?? ""] ?? "—"}</dd>
               </dl>
@@ -156,9 +180,9 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                         {statusIcon(o)}
                         <span className="carga-today-name">
                           <span>{o.fnLabel}</span>
-                          <span className="mono small muted">{o.plate}</span>
+                          <span className="plate">{o.plate}</span>
                         </span>
-                        <span className="mono small">
+                        <span className="qty">
                           {fmtQty(o.readQty)} / {fmtQty(o.totalQty)}
                         </span>
                       </Link>
@@ -183,7 +207,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                       <th style={{ textAlign: "right" }}>Faltam</th>
                     </tr>
                   </thead>
-                  <tbody className="mono">
+                  <tbody>
                     <tr>
                       <td className="sans">Volumes</td>
                       <td style={{ textAlign: "right" }}><Num value={op.total.qty} /></td>
@@ -192,9 +216,9 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                     </tr>
                     <tr>
                       <td className="sans">Peso</td>
-                      <td style={{ textAlign: "right" }}><Num value={op.total.kg} decimals={1} suffix=" kg" /></td>
-                      <td style={{ textAlign: "right" }} className="good"><Num value={op.read.kg} decimals={1} suffix=" kg" /></td>
-                      <td style={{ textAlign: "right" }} className={op.missing.kg ? "bad" : ""}><Num value={op.missing.kg} decimals={1} suffix=" kg" /></td>
+                      <td style={{ textAlign: "right" }}><Num value={op.total.kg} decimals={0} suffix=" kg" /></td>
+                      <td style={{ textAlign: "right" }} className="good"><Num value={op.read.kg} decimals={0} suffix=" kg" /></td>
+                      <td style={{ textAlign: "right" }} className={op.missing.kg ? "bad" : ""}><Num value={op.missing.kg} decimals={0} suffix=" kg" /></td>
                     </tr>
                     <tr>
                       <td className="sans">Valor</td>
@@ -266,103 +290,187 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                   </span>
                 </span>
               </div>
-              <LoadBars
-                user={user}
-                scans={d.scans}
-                errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
-                startedAt={op.startedAt}
-                endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
-              />
+              <div className="lb-desk">
+                <LoadBars
+                  user={user}
+                  scans={d.scans}
+                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
+                  startedAt={op.startedAt}
+                  endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
+                />
+              </div>
+              <div className="lb-mob">
+                <LoadBars
+                  compact
+                  user={user}
+                  scans={d.scans}
+                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
+                  startedAt={op.startedAt}
+                  endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
+                />
+              </div>
             </section>
           )}
 
-          <section className="card stack">
-            <div className="section-head">
-              <h2>
-                Histórico de bipagens (<Num value={rows.filter((r) => r.counted).length} />)
-              </h2>
-              {errorRows > 0 && (
-                <Link
-                  href={`/operations/erros?${new URLSearchParams({ device: d.device.id, plate: op.plate, from: localDay(op.startedAt), to: localDay(op.endedAt ?? new Date(d.serverTime).toISOString()) })}`}
-                  className="badge danger"
-                >
-                  <span className="dot" /> {errorRows} {errorRows === 1 ? "erro" : "erros"} do SSW
-                </Link>
-              )}
-            </div>
-            {rows.length === 0 ? (
-              <span className="muted small">Nenhuma bipagem ainda.</span>
-            ) : (
-              <div className="table-wrap ops-scan-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Hora</th>
-                      <th>Código</th>
-                      <th>Resultado</th>
-                      {errorRows > 0 && <th>Mensagem do SSW</th>}
-                      <th style={{ textAlign: "right" }}>Posição</th>
-                      <th style={{ textAlign: "right" }}>Intervalo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r, i) => {
-                      const [, label] = CODE_KIND[r.kind] ?? ["off", r.kind];
-                      return (
-                        <tr key={`${r.at}-${i}`}>
-                          <td className="mono">{fmtClock(r.at)}</td>
-                          <td className="mono">
-                            {r.codes.length ? (
-                              r.codes.map((c, k) => (
-                                <span key={c}>
-                                  {k > 0 && ", "}
-                                  <Link href={`/operations/codigo?code=${encodeURIComponent(c)}`}>{c}</Link>
-                                </span>
-                              ))
-                            ) : (
-                              <span className="muted">—</span>
-                            )}
-                          </td>
-                          <td>
+          {(() => {
+            // histórico (canvas "Carga-detalhe"): título fora do card, chips Todas/Lidos/Erros e 10 por página
+            const PER = 10;
+            const lidos = rows.filter((r) => r.kind === "lido").length;
+            const hf = histFilter === "lidos" || histFilter === "erros" ? histFilter : "todas";
+            const list = hf === "lidos" ? rows.filter((r) => r.kind === "lido") : hf === "erros" ? rows.filter((r) => r.kind === "erro") : rows;
+            const pages = Math.max(1, Math.ceil(list.length / PER));
+            const pg = Math.min(pages, Math.max(1, Number(histPage) || 1));
+            const shown = list.slice((pg - 1) * PER, pg * PER);
+            const href = (h: string, n = 1) => `/operations/${d.device.id}?${new URLSearchParams({ op: op.id, ...(h !== "todas" ? { h } : {}), ...(n > 1 ? { p: String(n) } : {}) })}`;
+            const chip = (key: string, label: string, n: number) => (
+              <Link key={key} href={href(key)} scroll={false} className={`chip${hf === key ? " on" : ""}`} aria-current={hf === key ? "true" : undefined}>
+                {label} <span className="chip-n">{n}</span>
+              </Link>
+            );
+            return (
+              <>
+                <div className="hist-head">
+                  <h2>Histórico de bipagens</h2>
+                  <nav className="chips chips-desktop" aria-label="Filtrar bipagens">
+                    {chip("todas", "Todas", rows.length)}
+                    {chip("lidos", "Lidos", lidos)}
+                    {chip("erros", "Erros", errorRows)}
+                  </nav>
+                </div>
+                <section className="card list-card hist-card">
+                  {/* celular: título, contagem e chips dentro do card, e a lista no lugar da tabela (canvas "Mobile-carga-historico") */}
+                  <div className="hist-m">
+                    <div className="hist-m-head">
+                      <h2>Histórico de bipagens</h2>
+                      <span>{rows.length}</span>
+                    </div>
+                    <nav className="hist-m-chips" aria-label="Filtrar bipagens">
+                      {chip("todas", "Todas", rows.length)}
+                      {chip("lidos", "Lidos", lidos)}
+                      {chip("erros", "Erros", errorRows)}
+                    </nav>
+                    <ul className="hist-m-list">
+                      {shown.map((r, i) => {
+                        const [, label] = CODE_KIND[r.kind] ?? ["off", r.kind];
+                        const interval = r.intervalSec === null ? "—" : r.intervalSec >= 60 ? `+${fmtDuration(r.intervalSec)}` : `+${Math.round(r.intervalSec)} s`;
+                        return (
+                          <li key={`m-${r.at}-${i}`}>
                             {r.kind === "lido" ? (
-                              <span className="state good">
-                                <CircleCheck size={16} strokeWidth={2} aria-hidden /> {label}
-                              </span>
+                              <CircleCheck size={20} strokeWidth={1.75} className="state-ico good" role="img" aria-label={label} />
                             ) : r.kind === "erro" ? (
-                              <span className="state bad">
-                                <CircleX size={16} strokeWidth={2} aria-hidden /> {label}
-                              </span>
+                              <CircleX size={20} strokeWidth={1.75} className="state-ico bad" role="img" aria-label={label} />
                             ) : (
-                              <span className="state warn">
-                                <TriangleAlert size={16} strokeWidth={2} /> {label}
-                              </span>
+                              <TriangleAlert size={20} strokeWidth={1.75} className="state-ico warn" aria-label={label} />
                             )}
-                          </td>
-                          {errorRows > 0 && (
-                            <td className="small">
-                              {r.error ?? ""}
-                              {r.shotId && (
-                                <a href={`/scan-shots/${r.shotId}`} target="_blank" rel="noopener" className="shot-link small">
-                                  ver print
-                                </a>
-                              )}
-                            </td>
-                          )}
-                          <td className="mono" style={{ textAlign: "right" }}>
-                            {r.qty === null ? "—" : fmtQty(r.qty)}
-                            {r.delta > 1 && <span className="muted"> (+{r.delta})</span>}
-                          </td>
-                          <td className={`mono${r.intervalSec !== null && r.intervalSec >= 60 ? " warn-text" : ""}`} style={{ textAlign: "right" }}>
-                            {r.intervalSec === null ? "—" : r.intervalSec >= 60 ? fmtDuration(r.intervalSec) : `${r.intervalSec.toLocaleString("pt-BR")} s`}
-                          </td>
+                            <span className="hist-m-main">
+                              <span className="code">{r.codes.length ? r.codes.join(", ") : "—"}</span>
+                              <span className={`msg${r.error ? " err" : ""}`}>{r.error ?? `${label.charAt(0).toUpperCase()}${label.slice(1)} sem mensagem`}</span>
+                            </span>
+                            <span className="hist-m-side">
+                              <span className="time">{fmtClock(r.at)}</span>
+                              <span className="pos">
+                                {r.qty === null ? "—" : `${fmtQty(r.qty)} / ${fmtQty(op.total.qty)}`} · {interval}
+                              </span>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                  {shown.length === 0 ? (
+                    <span className="muted small hist-empty">Nenhuma bipagem {hf === "todas" ? "ainda" : "neste filtro"}.</span>
+                  ) : (
+                    <table className="gt hist-gt" style={{ "--cols": "120px 190px 96px minmax(0,1.5fr) 160px 140px", "--gap": "12px", "--row": "49px" } as React.CSSProperties}>
+                      <thead>
+                        <tr>
+                          <th>Hora</th>
+                          <th>Código</th>
+                          <th className="c">Resultado</th>
+                          <th>Mensagem do SSW</th>
+                          <th className="r">Posição de leitura</th>
+                          <th className="r">Intervalo</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                      </thead>
+                      <tbody>
+                        {shown.map((r, i) => {
+                          const [, label] = CODE_KIND[r.kind] ?? ["off", r.kind];
+                          return (
+                            <tr key={`${r.at}-${i}`}>
+                              <td className="mono13 num">{fmtClock(r.at)}</td>
+                              <td className="mono13">
+                                {r.codes.length
+                                  ? r.codes.map((c, k) => (
+                                      <span key={c}>
+                                        {k > 0 && ", "}
+                                        <Link href={`/operations/codigo?code=${encodeURIComponent(c)}`} className="code-link">
+                                          {c}
+                                        </Link>
+                                      </span>
+                                    ))
+                                  : "—"}
+                              </td>
+                              <td className="c">
+                                {r.kind === "lido" ? (
+                                  <CircleCheck size={20} strokeWidth={1.75} className="state-ico good" role="img" aria-label={label} />
+                                ) : r.kind === "erro" ? (
+                                  <CircleX size={20} strokeWidth={1.75} className="state-ico bad" role="img" aria-label={label} />
+                                ) : (
+                                  <TriangleAlert size={20} strokeWidth={1.75} className="state-ico warn" aria-label={label} />
+                                )}
+                              </td>
+                              <td className={r.error ? "soft" : "faint"}>
+                                {r.error ?? "—"}
+                                {r.shotId && (
+                                  <a href={`/scan-shots/${r.shotId}`} target="_blank" rel="noopener" className="shot-link small">
+                                    ver print
+                                  </a>
+                                )}
+                              </td>
+                              <td className={`r num ${r.qty === null ? "faint" : "soft"}`}>
+                                {r.qty === null ? "—" : `${fmtQty(r.qty)} / ${fmtQty(op.total.qty)}`}
+                                {r.delta > 1 && <span className="muted"> (+{r.delta})</span>}
+                              </td>
+                              <td className={`r num soft${r.intervalSec !== null && r.intervalSec >= 60 ? " warn-text" : ""}`}>
+                                {r.intervalSec === null ? "—" : r.intervalSec >= 60 ? `+${fmtDuration(r.intervalSec)}` : `+${Math.round(r.intervalSec)} s`}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                  <div className="gt-foot gt-pager">
+                    <span>
+                      {list.length === 0 ? "0" : `${(pg - 1) * PER + 1} a ${(pg - 1) * PER + shown.length}`} de {list.length} {list.length === 1 ? "bipagem" : "bipagens"}
+                    </span>
+                    <nav className="pager" aria-label="Páginas">
+                      {pg > 1 ? (
+                        <Link href={href(hf, pg - 1)} scroll={false} className="button" aria-label="Página anterior">
+                          <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
+                        </Link>
+                      ) : (
+                        <span className="button" aria-disabled="true">
+                          <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
+                        </span>
+                      )}
+                      <span className="pager-label">
+                        Página {pg} de {pages}
+                      </span>
+                      {pg < pages ? (
+                        <Link href={href(hf, pg + 1)} scroll={false} className="button" aria-label="Próxima página">
+                          <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
+                        </Link>
+                      ) : (
+                        <span className="button" aria-disabled="true">
+                          <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
+                        </span>
+                      )}
+                    </nav>
+                  </div>
+                </section>
+              </>
+            );
+          })()}
         </>
       )}
     </div>

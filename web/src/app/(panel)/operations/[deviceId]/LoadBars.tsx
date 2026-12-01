@@ -3,9 +3,7 @@ import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { fmtTime } from "@/lib/opsFormat";
 
 const BUCKET_MS = 5 * 60_000;
-const W = 1200;
-const H = 240;
-const PAD = { top: 28, right: 8, bottom: 26, left: 34 };
+const PAD = { top: 22, right: 6, bottom: 24, left: 34 };
 
 type Bucket = { t: number; ok: number; err: number };
 
@@ -20,6 +18,7 @@ export function LoadBars({
   errors,
   startedAt,
   endAt,
+  compact = false,
 }: {
   user: string | null;
   /** bipagens aceitas (lidos acumulados), mais nova primeiro, como vem da API */
@@ -28,7 +27,11 @@ export function LoadBars({
   errors: string[];
   startedAt: string;
   endAt: number;
+  /** celular: desenho de 326×190 com texto de 10 (canvas "Mobile-carga-historico") */
+  compact?: boolean;
 }) {
+  const W = compact ? 326 : 1218;
+  const H = compact ? 190 : 230;
   const t0 = Math.floor(new Date(startedAt).getTime() / BUCKET_MS) * BUCKET_MS;
   const t1 = Math.max(endAt, t0 + BUCKET_MS);
   const n = Math.min(144, Math.max(1, Math.ceil((t1 - t0) / BUCKET_MS)));
@@ -45,7 +48,11 @@ export function LoadBars({
 
   const okTotal = buckets.reduce((a, b) => a + b.ok, 0);
   const errTotal = buckets.reduce((a, b) => a + b.err, 0);
-  const yMax = Math.max(1, ...buckets.map((b) => b.ok + b.err));
+  const peakVal = Math.max(1, ...buckets.map((b) => b.ok + b.err));
+  // linhas de grade em passos redondos (0, 5, 10… como no canvas)
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((st) => peakVal / st <= 5) ?? 1000;
+  const yMax = Math.ceil(peakVal / step) * step;
+  const ticks = Array.from({ length: yMax / step + 1 }, (_, i) => i * step);
   const worst = errTotal > 0 ? buckets.reduce((m, b, i) => (b.err > buckets[m].err ? i : m), 0) : -1;
   const peak = okTotal > 0 ? buckets.reduce((m, b, i) => (b.ok > buckets[m].ok ? i : m), 0) : -1;
 
@@ -70,12 +77,12 @@ export function LoadBars({
         {errTotal > 0 ? <TriangleAlert size={18} strokeWidth={1.75} /> : <CircleCheck size={18} strokeWidth={1.75} aria-hidden />}
         <span>{summary}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos de 5 minutos.`}>
-        {[0, 0.5, 1].map((f) => (
-          <g key={f}>
-            <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(yMax * f)} y2={y(yMax * f)} />
-            <text className="chart-label" x={PAD.left - 8} y={y(yMax * f) + 4} textAnchor="end">
-              {Math.round(yMax * f)}
+      <svg viewBox={`0 0 ${W} ${H}`} className={compact ? "compact" : undefined} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos de 5 minutos.`}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} />
+            <text className="chart-label" x={PAD.left - 8} y={y(v) + 4} textAnchor="end">
+              {v}
             </text>
           </g>
         ))}
@@ -100,7 +107,7 @@ export function LoadBars({
                   Pico de acertos
                 </text>
               )}
-              {i % labelEvery === 0 && (
+              {(n <= 6 ? i % labelEvery === 0 : compact ? clock(b.t).endsWith(":30") : /:(00|30)$/.test(clock(b.t))) && (
                 <text className="chart-label" x={PAD.left + i * bw + bw / 2} y={H - 6} textAnchor="middle">
                   {clock(b.t)}
                 </text>
