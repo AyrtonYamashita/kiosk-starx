@@ -6,6 +6,8 @@ import { Building2, CircleCheck, Smartphone, SmartphoneNfc, Truck } from "lucide
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { Num } from "@/components/Num";
 import { PageHeader } from "@/components/PageHeader";
+import { FilterSheet } from "@/components/FilterSheet";
+import { LabelSelect } from "@/components/LabelSelect";
 import type { OpsCard } from "@/lib/api";
 import { setClockOffset, useClockValue } from "@/lib/clock";
 import { endLabel, fmtDuration, fmtTime, isOffline, STALE_AFTER_MS } from "@/lib/opsFormat";
@@ -53,7 +55,7 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
   const [cards, setCards] = useState<Record<string, OpsCard>>(() => Object.fromEntries(initial.map((c) => [c.deviceId, c])));
   const [chip, setChip] = useState<"all" | Cat>("all");
   const [unit, setUnit] = useState("");
-  const [order, setOrder] = useState<Order>("status");
+  const [order, setOrder] = useState<Order>("recent");
   const { status, offsetMs } = useOpsStream({
     snapshot: (list) => setCards(Object.fromEntries(list.map((c) => [c.deviceId, c]))),
     card: (c) => setCards((prev) => ({ ...prev, [c.deviceId]: c })),
@@ -142,6 +144,34 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
           </>
         }
       />
+
+      {/* celular: "Situação: Todos 24" e Filtros (unidade e ordem) na mesma linha (canvas "Mobile-acompanhamento") */}
+      <div className="cargas-mobile-bar">
+        <LabelSelect
+          label="Situação"
+          value={chip}
+          options={CHIPS.map((c) => ({ value: c.key, label: c.label, count: counts[c.key] ?? 0 }))}
+          onChange={(v) => setChip(v as "all" | Cat)}
+        />
+        <FilterSheet id="ops-filtros" count={(unit ? 1 : 0) + (order !== "recent" ? 1 : 0)} inline>
+          <div className="ops-sheet-selects">
+            <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unidade">
+              <option value="">Unidade: Todas</option>
+              {units.map((u) => (
+                <option key={u} value={u}>
+                  Unidade: {u}
+                </option>
+              ))}
+            </select>
+            <select value={order} onChange={(e) => setOrder(e.target.value as Order)} aria-label="Ordenar">
+              <option value="status">Ordenar: Situação</option>
+              <option value="recent">Ordenar: Mais recente</option>
+              <option value="name">Ordenar: Nome</option>
+              <option value="progress">Ordenar: Progresso</option>
+            </select>
+          </div>
+        </FilterSheet>
+      </div>
 
       <div className="ops-toolbar">
         <div className="chips chips-desktop" role="group" aria-label="Situação">
@@ -284,7 +314,7 @@ const OpsCardView = memo(function OpsCardView({ c, cat, serverNow }: { c: OpsCar
                 <Since iso={op.startedAt} serverNow={serverNow} />
               </dd>
             </div>
-            <div>
+            <div className="span2">
               <dt>Valor da carga</dt>
               <dd>
                 <Num value={op.total.value} decimals={2} prefix="R$ " />
