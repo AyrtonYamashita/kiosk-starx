@@ -64,22 +64,18 @@ export function UploadApk({ maxApkMb, target = "repo" }: { maxApkMb: number; tar
 
   return (
     <form onSubmit={submit} className="stack">
-      <FilePicker ref={fileRef} id={`apk-${pickerId}`} accept=".apk,application/vnd.android.package-archive" label={`Arquivo APK (até ${maxApkMb} MB)`} required />
+      <FilePicker ref={fileRef} id={`apk-${pickerId}`} accept=".apk,application/vnd.android.package-archive" label="Arquivo APK" required />
       {target === "repo" && (
         <label className="cfg-field">
           Nome exibido nos aparelhos
-          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Ex.: Conferência de Carga" />
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Ex.: Consulta de Preços" />
         </label>
       )}
       {status.kind === "error" && <span className="alert error small">{status.text}</span>}
       <button className="primary upload-submit" disabled={status.kind === "sending"}>
         <Upload size={18} strokeWidth={1.75} aria-hidden />
-        {status.kind === "sending" ? `Enviando… ${status.pct}%` : target === "kiosk" ? "Enviar versão" : "Enviar aplicativo"}
+        {status.kind === "sending" ? `Enviando… ${status.pct}%` : target === "kiosk" ? "Enviar versão" : "Enviar apk"}
       </button>
-      {target === "repo" && <span className="muted small">
-        O pacote e a versão vêm do próprio APK. Uma versão nova do mesmo app precisa ter versionCode maior e a mesma assinatura. Os aparelhos com perfis que mantêm o app
-        recebem a versão nova sozinhos no próximo contato.
-      </span>}
     </form>
   );
 }

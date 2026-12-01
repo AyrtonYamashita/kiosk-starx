@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft, Upload } from "lucide-react";
 import { api, type KioskRelease as KR, type Me, type Releases, type RepoApp } from "@/lib/api";
 import { bytes, dateTime } from "@/lib/format";
 import { DeleteApp, DeleteVersion, RenameApp } from "./AppForms";
@@ -9,7 +10,11 @@ import { KioskOverview } from "./KioskOverview";
 
 export const dynamic = "force-dynamic";
 
-export default async function AppsPage() {
+export default async function AppsPage({ searchParams }: { searchParams: Promise<{ vp?: string; enviar?: string }> }) {
+  const sp = await searchParams;
+  const vp = Number(sp.vp) || 1;
+  // celular: "Enviar apk" abre a tela de envio (canvas "Mobile-apps-app"); no desktop o card fica sempre ao lado
+  const sending = sp.enviar === "1";
   const me = await api<Me>("/v1/admin/me");
   // usuário da plataforma: só o app do kiosk (o repositório de apps é de cada empresa)
   if (!me.tenant) {
@@ -64,19 +69,33 @@ export default async function AppsPage() {
     api<Releases>("/v1/admin/releases"),
   ]);
   return (
-    <div className="stack">
-      <PageHeader title="Apps" aside={<span>Versões do Kiosk e aplicativos dos coletores</span>} />
+    <div className={`stack apps-page${sending ? " sending" : ""}`}>
+      <PageHeader
+        title="Apps"
+        aside={<span>Versões do Kiosk e aplicativos dos coletores</span>}
+        mobileInline
+        actions={
+          <Link href="/apps?enviar=1" className="button primary apps-send-m">
+            <Upload size={18} strokeWidth={1.75} aria-hidden /> Enviar apk
+          </Link>
+        }
+      />
+      <div className="apps-send-head">
+        <Link href="/apps" className="apps-send-back" aria-label="Voltar">
+          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
+        </Link>
+        <h1>Enviar apk</h1>
+      </div>
 
       <div className="apps-grid">
         <div className="stack apps-main">
-          <KioskOverview data={releases} />
+          <KioskOverview data={releases} page={vp} />
         </div>
         <aside className="stack apps-side">
-          <section className="card stack">
+          <section className="card stack upload-card">
             <h2 className="card-title">Enviar aplicativo para o repositório</h2>
-            <span className="muted small">
-              Aplicativos que o kiosk pode abrir nos coletores. Inclua o app num <Link href="/profiles">perfil</Link> para os aparelhos dele instalarem e manterem na
-              versão mais nova.
+            <span className="upload-sub" title="Inclua o app num perfil para os aparelhos dele instalarem e manterem na versão mais nova.">
+              Aplicativos que o kiosk pode abrir nos coletores.
             </span>
             <UploadApk maxApkMb={maxApkMb} />
           </section>
