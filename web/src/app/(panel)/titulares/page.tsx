@@ -75,7 +75,7 @@ export default async function TitularesPage({ searchParams }: { searchParams: Pr
           <table>
             <thead>
               <tr>
-                <th>Colaborador (SSW)</th>
+                <th>Colaborador</th>
                 <th style={{ textAlign: "right" }}>Cargas</th>
                 <th style={{ textAlign: "right" }}>Bipagens</th>
                 <th>Primeira bipagem</th>

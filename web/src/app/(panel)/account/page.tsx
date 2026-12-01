@@ -1,9 +1,9 @@
-import { AnimateIcon } from "@animate-ui/react/icons";
-import { LogOut } from "@/components/animate-ui/icons/log-out";
-import { logout } from "@/lib/actions";
+import { Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { LogoutButton } from "@/components/LogoutButton";
 import { api, type Me, type MfaInfo, type PushInfo, type SessionInfo } from "@/lib/api";
 import { SessionsTable } from "@/components/SessionsTable";
 import { ThemePicker } from "@/components/brand/ThemePicker";
+import { PageHeader } from "@/components/PageHeader";
 import { NameForm } from "./NameForm";
 import { PasswordForm } from "./PasswordForm";
 import { PasskeysSection } from "./PasskeysSection";
@@ -16,9 +16,8 @@ import { privacyConfig } from "@/lib/privacy";
 export const dynamic = "force-dynamic";
 
 /*
-  Conta. No desktop as duas colunas têm a altura do menu lateral (topo e fim alinhados com ele):
-  esquerda estreita com perfil, aparência e senha; direita com a verificação em duas etapas e as sessões.
-  O último card de cada coluna estica até o fim; se o conteúdo passar da altura, a coluna rola.
+  Conta (canvas "Conta"): à esquerda Perfil, Senha e Notificações; à direita Aparência, Verificação em duas etapas,
+  Navegadores confiáveis e Minhas sessões ativas. No celular, uma coluna só.
 */
 export default async function AccountPage() {
   const [me, { sessions, idleHours }, mfa, push] = await Promise.all([
@@ -29,104 +28,126 @@ export default async function AccountPage() {
     api<PushInfo>("/v1/admin/push").catch(() => null),
   ]);
   const others = sessions.filter((s) => !s.current).length;
+  const mfaOn = mfa.passkeys.length > 0 || mfa.totp.enabled;
+  const mfaBadge = mfaOn ? (
+    <span className="badge ok">
+      <ShieldCheck size={14} strokeWidth={2} aria-hidden /> 2FA ativo
+    </span>
+  ) : (
+    <span className="badge off">
+      <ShieldCheck size={14} strokeWidth={2} aria-hidden /> 2FA por e-mail
+    </span>
+  );
 
   return (
-    <div className="account-page wide">
-      <div className="account-col account-side">
-        <section className="card account-profile">
-          <span className="section-label">Conta</span>
-          <div className="account-who">
-            <span className="avatar account-avatar">{(me.displayName ?? me.username).slice(0, 2).toUpperCase()}</span>
-            <div className="account-id">
-              <h1 className={`account-name${me.displayName ? "" : " mono"}`}>{me.displayName ?? me.username}</h1>
-              <span className="muted small account-email">
-                {me.displayName && <span className="mono">{me.username} · </span>}
-                {me.email ?? "sem e-mail cadastrado"}
+    <div className="stack wide">
+      <PageHeader title="Conta" aside={<span>Seus dados, segurança e preferências</span>} />
+      <div className="account-layout">
+        <div className="account-col">
+          <section className="card stack account-card">
+            <h2 className="card-title">Perfil</h2>
+            <div className="account-who">
+              <span className="avatar account-avatar" aria-hidden>
+                {(me.displayName ?? me.username).slice(0, 2).toUpperCase()}
               </span>
+              <div className="account-id">
+                <strong className="account-name">{me.displayName ?? me.username}</strong>
+                <span className="account-role">
+                  <span className="muted">{me.platform ? "Plataforma" : me.role === "admin" ? "Administrador" : "Operador"}</span>
+                  {mfaBadge}
+                </span>
+              </div>
             </div>
-          </div>
-          <NameForm current={me.displayName} placeholder={me.username} />
-          <div className="row" style={{ gap: 8 }}>
-            <span className={`badge ${me.role === "admin" ? "blue" : "off"}`}>
-              <span className="dot" /> {me.role === "admin" ? "administrador" : "operador"}
-            </span>
-            {mfa.required ? (
-              <span className="badge ok">
-                <span className="dot" /> duas etapas obrigatória
-              </span>
-            ) : (
-              <span className="badge off">
-                <span className="dot" /> duas etapas opcional
-              </span>
-            )}
-          </div>
-          <form action={logout}>
-            <AnimateIcon animateOnHover animateOnTap asChild>
-              <button className="account-logout">
-                <LogOut size={18} strokeWidth={1.75} aria-hidden /> Sair desta sessão
-              </button>
-            </AnimateIcon>
-          </form>
-          <div className="row" style={{ gap: 12, justifyContent: "space-between" }}>
-            <a href="/account/export" className="link-button small" download>
-              Baixar meus dados
-            </a>
-            {privacyConfig() && (
-              <Link href="/privacidade" className="muted small" target="_blank">
-                Política de privacidade
-              </Link>
-            )}
-          </div>
-        </section>
+            <NameForm current={me.displayName} placeholder={me.username} />
+            <label className="cfg-field">
+              E-mail
+              <input value={me.email ?? ""} placeholder="sem e-mail cadastrado" readOnly aria-readonly title="O e-mail é alterado por um administrador em Usuários" />
+            </label>
+            <div className="account-links">
+              <LogoutButton />
+              <a href="/account/export" className="link-button small" download>
+                Baixar meus dados
+              </a>
+              {privacyConfig() && (
+                <Link href="/privacidade" className="link-button small" target="_blank">
+                  Política de privacidade
+                </Link>
+              )}
+            </div>
+          </section>
 
-        <section className="card account-card">
-          <h2>Aparência</h2>
-          <ThemePicker />
-          <span className="muted small">Vale para este navegador.</span>
-        </section>
+          <section className="card stack account-card">
+            <h2 className="card-title">Senha</h2>
+            <PasswordForm />
+          </section>
 
-        {push && <PushCard info={push} />}
+          {push && <PushCard info={push} />}
+        </div>
 
-        <section className="card account-card account-fill">
-          <h2>Trocar senha</h2>
-          <PasswordForm />
-        </section>
-      </div>
+        <div className="account-col">
+          <section className="card stack account-card">
+            <h2 className="card-title">Aparência</h2>
+            <ThemePicker />
+            <span className="muted small">Sistema segue o tema do seu aparelho. Vale para este navegador.</span>
+          </section>
 
-      <div className="account-col account-main">
-        <section className="card account-card">
-          <h2>Verificação em duas etapas</h2>
-          <p className="muted small" style={{ margin: 0, overflowWrap: "anywhere" }}>
-            Sem passkey nem app, o código de entrada vai por e-mail para <span className="mono">{mfa.email ?? "— (sem e-mail: peça ao administrador)"}</span>.
-          </p>
-          <div className="account-grid">
-            <div className="account-sec">
-              <h3>Passkeys ({mfa.passkeys.length})</h3>
+          <section className="card stack account-card">
+            <div className="section-head">
+              <div className="section-head-col">
+                <h2 className="card-title">Verificação em duas etapas</h2>
+                <span className="muted small">Passkeys, app autenticador e códigos de recuperação.</span>
+              </div>
+              {mfaBadge}
+            </div>
+            <p className="muted small" style={{ margin: 0, overflowWrap: "anywhere" }}>
+              Sem passkey nem app, o código de entrada vai por e-mail para <span className="mono">{mfa.email ?? "— (sem e-mail: peça ao administrador)"}</span>.
+            </p>
+            <div className="mfa-sec">
+              <span className="section-label">Passkeys · {mfa.passkeys.length}</span>
               <PasskeysSection passkeys={mfa.passkeys} />
             </div>
-            <div className="account-sec">
-              <h3>App autenticador</h3>
-              <TotpSection enabled={mfa.totp.enabled} since={mfa.totp.since} />
+            <div className="mfa-row">
+              <span className="quick-ico" aria-hidden>
+                <Smartphone size={18} strokeWidth={1.75} />
+              </span>
+              <div className="mfa-row-body">
+                <strong>App autenticador</strong>
+                <TotpSection enabled={mfa.totp.enabled} since={mfa.totp.since} />
+              </div>
             </div>
-            <div className="account-sec">
-              <h3>Códigos de recuperação</h3>
-              <RecoveryCodes left={mfa.recoveryCodesLeft} />
+            <div className="mfa-row">
+              <span className="quick-ico" aria-hidden>
+                <Lock size={18} strokeWidth={1.75} />
+              </span>
+              <div className="mfa-row-body">
+                <strong>Códigos de recuperação</strong>
+                <RecoveryCodes left={mfa.recoveryCodesLeft} />
+              </div>
             </div>
-            <div className="account-sec">
-              <h3>Navegadores confiáveis ({mfa.trustedDevices.length})</h3>
+          </section>
+
+          <section className="stack" style={{ gap: 10 }}>
+            <div className="section-head-col">
+              <h2 className="section-title">Navegadores confiáveis</h2>
+              <span className="muted small">Não pedem a verificação em duas etapas de novo ({mfa.trustedDevices.length}).</span>
+            </div>
+            <div className="card account-card">
               <TrustedDevices info={mfa} />
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section className="card account-card account-fill">
-          <h2>Sessões ativas ({sessions.length})</h2>
-          <span className="muted small">
-            {others > 0 ? `${others} em outros navegadores. ` : ""}Cada sessão vale até 2 dias e expira após {idleHours} h sem uso. Encerrar uma
-            sessão desconecta aquele navegador na hora.
-          </span>
-          <SessionsTable sessions={sessions} />
-        </section>
+          <section className="stack" style={{ gap: 10 }}>
+            <div className="section-head-col">
+              <h2 className="section-title">Minhas sessões ativas</h2>
+              <span className="muted small">
+                Onde sua conta está conectada agora. {others > 0 ? `${others} em outros navegadores. ` : ""}Cada sessão vale até 2 dias e expira após {idleHours} h sem uso.
+              </span>
+            </div>
+            <div className="card list-card">
+              <SessionsTable sessions={sessions} />
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

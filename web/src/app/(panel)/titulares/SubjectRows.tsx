@@ -40,7 +40,7 @@ export function SubjectRows({ subjects, empty }: { subjects: Subject[]; empty: s
               <span className="avatar" aria-hidden>
                 {s.user.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?"}
               </span>
-              <span className="mono">{s.user}</span>
+              <span>{s.user}</span>
             </span>
           </td>
           <td className="mono" style={{ textAlign: "right" }}>
@@ -49,8 +49,8 @@ export function SubjectRows({ subjects, empty }: { subjects: Subject[]; empty: s
           <td className="mono" style={{ textAlign: "right" }}>
             {s.scans}
           </td>
-          <td className="mono small">{dateTime(s.firstAt)}</td>
-          <td className="mono small">{dateTime(s.lastAt)}</td>
+          <td className="mono small">{dateTime(s.firstAt).replace(",", "")}</td>
+          <td className="mono small">{dateTime(s.lastAt).replace(",", "")}</td>
           <td>
             <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
               <a href={`/titulares/export/${encodeURIComponent(s.user)}`} className="button" download>

@@ -113,7 +113,7 @@ export function PushCard({ info }: { info: PushInfo }) {
 
   return (
     <section className="card account-card">
-      <h2>Notificações no celular</h2>
+      <h2 className="card-title">Notificações</h2>
       <span className="muted small">Avisos das cargas na barra de notificações do aparelho, mesmo com o app fechado.</span>
 
       {!info.enabled ? (

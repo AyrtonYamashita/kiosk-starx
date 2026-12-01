@@ -1738,3 +1738,26 @@ label.seg-radio.on { background: var(--blue-tint); border-color: var(--blue-deep
 .drawer-actions button:only-child { grid-column: 1 / -1; }
 }
 @layer components { .drawer-box { text-align: left; white-space: normal; } }
+
+/* Conta (canvas): duas colunas (440 px | resto) */
+@layer components {
+.account-layout { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 16px; align-items: start; }
+.account-layout .account-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow: visible; }
+.account-card { gap: 12px; }
+.account-who { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.account-name { font-family: var(--font-display); font-size: 20px; line-height: 26px; letter-spacing: -0.02em; }
+.account-role { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.account-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.account-links form { flex: none; }
+.account-links .account-logout { width: auto; }
+.account-card label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+.account-card label input, .account-card label select { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.account-card label.check-label, .account-card label.switch-row { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--ink); }
+.theme-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.theme-picker button { gap: 8px; height: var(--control); background: var(--canvas); border-color: var(--muted); color: var(--mid); font-size: 13.5px; }
+.theme-picker button.on { background: var(--blue-tint); border-color: var(--blue-deep); color: var(--blue-deep); font-weight: 600; }
+.mfa-sec { display: flex; flex-direction: column; gap: 8px; }
+.mfa-row { display: flex; gap: 12px; align-items: flex-start; padding-top: 14px; border-top: 1px solid var(--rule); }
+.mfa-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+@media (max-width: 1023.98px) { .account-layout { grid-template-columns: minmax(0, 1fr); } }
+}
