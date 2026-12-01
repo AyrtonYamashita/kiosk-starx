@@ -2,7 +2,7 @@
 
 import { Toggle } from "@/components/Toggle";
 import { useMemo, useState } from "react";
-import { Braces, ChevronDown, ChevronUp, CircleCheck, CircleX, Globe, LayoutGrid, ScanLine, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Braces, CircleCheck, CircleX, GripVertical, Globe, LayoutGrid, ScanLine, ShieldCheck, Smartphone, X } from "lucide-react";
 import type { CatalogApp } from "@/lib/api";
 import type { Json } from "@/lib/api";
 
@@ -155,12 +155,18 @@ export function ConfigEditor({
   catalog,
   hasExistingPin,
   base,
+  repo,
+  managedField,
 }: {
   name: string;
   initial: Cfg | null;
   catalog: CatalogApp[];
   hasExistingPin: boolean;
   base?: Cfg | null;
+  /** apps do repositório (Cadastro · Apps): a lista dos modos App único e Grade de apps vem daqui */
+  repo?: { packageName: string; label: string; version: string | null }[];
+  /** nome do campo oculto com os apps gerenciados (perfil): os do repositório escolhidos no modo */
+  managedField?: string;
 }) {
   const overrideMode = base !== undefined;
   const baseFull = useMemo(() => withoutPin(deepMerge(DEFAULTS, base ?? {})), [base]);
@@ -195,8 +201,21 @@ export function ConfigEditor({
   const d = cfg.display;
   const a = cfg.appearance;
   const s = cfg.security;
-  const labelOf = (p: string) => catalog.find((c) => c.package === p)?.label ?? p;
+  const labelOf = (p: string) => repo?.find((r) => r.packageName === p)?.label ?? catalog.find((c) => c.package === p)?.label ?? p;
   const userApps = catalog.filter((c) => !c.system);
+  // lista dos modos App único e Grade: o repositório (perfil) ou, sem ele, os apps vistos nos aparelhos (ajustes do aparelho)
+  const choices: { pkg: string; label: string; version: string | null }[] = repo
+    ? repo.map((r) => ({ pkg: r.packageName, label: r.label, version: r.version }))
+    : userApps.map((c) => ({ pkg: c.package, label: c.label ?? c.package, version: null }));
+  const managed: string[] = !repo
+    ? []
+    : k.mode === "app"
+      ? repo.some((r) => r.packageName === k.app)
+        ? [k.app as string]
+        : []
+      : k.mode === "apps"
+        ? (k.apps as string[]).filter((x) => repo.some((r) => r.packageName === x))
+        : [];
 
   function openTab(t: Tab) {
     if (t === "JSON") {
@@ -289,6 +308,7 @@ export function ConfigEditor({
   return (
     <div className="cfg-editor">
       <input type="hidden" name={name} value={JSON.stringify(out)} />
+      {managedField && managed.map((m) => <input key={m} type="hidden" name={managedField} value={m} />)}
       {overrideMode && changedFields.length > 0 && (
         <div className="row small" style={{ gap: 8 }}>
           <span className="muted">
@@ -341,9 +361,10 @@ export function ConfigEditor({
                   ))}
                 </div>
               </div>
-              {k.mode === "web" && num("kiosk.web.inactivityReturnSec", "Voltar à tela inicial após inatividade", "segundos", { max: 86400, never: true })}
+              {num("kiosk.web.inactivityReturnSec", "Voltar à tela inicial após inatividade", "segundos", { max: 86400, never: true })}
+              {k.mode !== "web" && <span className="muted small cfg-hint">O app volta à tela inicial só no modo Site.</span>}
             </section>
-            {k.mode === "apps" && (
+            {k.mode !== "web" && (
               <section className="cfg-card">
                 <h3>Aparência</h3>
                 <label className="cfg-field">
@@ -359,7 +380,7 @@ export function ConfigEditor({
             )}
             {k.mode === "apps" && (
               <section className="cfg-card">
-                <h3>Apps da grade</h3>
+                <h3>Apps gerenciados</h3>
                 <span className="muted small cfg-sub">Apps visíveis no kiosk, na ordem da grade.</span>
                 <AppsList apps={k.apps} labelOf={labelOf} onChange={(v) => set("kiosk.apps", v)} />
               </section>
@@ -380,12 +401,37 @@ export function ConfigEditor({
             )}
             {k.mode === "app" && (
               <section className="cfg-card">
-                <h3>App único</h3>
-                <label className="cfg-field">
-                  App (pacote)
-                  <input list="catalog-apps" className="mono" value={k.app ?? ""} placeholder="com.empresa.coletor" onChange={(e) => set("kiosk.app", e.target.value.trim() || null)} />
-                  {k.app && <span className="muted small cfg-hint">{labelOf(k.app)}</span>}
-                </label>
+                <h3>Apps</h3>
+                <span className="muted small cfg-sub">{repo ? "Aplicativos enviados em Cadastro · Apps." : "Aplicativos vistos nos aparelhos."}</span>
+                <span className="section-label">
+                  {repo ? "Repositório" : "Aparelhos"} · {choices.length} {choices.length === 1 ? "app" : "apps"}
+                </span>
+                <ul className="app-checklist" role="radiogroup" aria-label="App do kiosk">
+                  {choices.map((c) => {
+                    const on = k.app === c.pkg;
+                    return (
+                      <li key={c.pkg}>
+                        <label className={on ? "on" : undefined}>
+                          <input type="radio" name={`${name}-app`} checked={on} onChange={() => set("kiosk.app", c.pkg)} />
+                          <span className="app-initial" aria-hidden>
+                            {c.label.slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="app-name">
+                            <span>{c.label}</span>
+                            <span className="mono small muted">{c.pkg}</span>
+                          </span>
+                          {c.version && <span className="mono small muted app-version">v{c.version}</span>}
+                        </label>
+                      </li>
+                    );
+                  })}
+                  {choices.length === 0 && <li className="muted small">{repo ? "O repositório está vazio: envie APKs em Cadastro · Apps." : "Nenhum app visto nos aparelhos ainda."}</li>}
+                </ul>
+                {k.app && !choices.some((c) => c.pkg === k.app) && (
+                  <span className="muted small cfg-hint">
+                    App atual fora da lista: <span className="mono">{k.app}</span>
+                  </span>
+                )}
                 {num("kiosk.relaunchDelaySec", "Reabrir o app depois de fechar", "segundos", { max: 300, never: true })}
               </section>
             )}
@@ -393,26 +439,29 @@ export function ConfigEditor({
               <section className="cfg-card">
                 <h3>Apps</h3>
                 <span className="muted small cfg-sub">Selecione um ou mais aplicativos.</span>
-                <span className="section-label">Aplicativos vistos nos aparelhos · {userApps.length} apps · marque os que entram na grade</span>
+                <span className="section-label">
+                  {repo ? "Repositório" : "Aparelhos"} · {choices.length} {choices.length === 1 ? "app" : "apps"} · marque os que entram na grade
+                </span>
                 <ul className="app-checklist">
-                  {userApps.map((c) => {
-                    const on = k.apps.includes(c.package);
+                  {choices.map((c) => {
+                    const on = k.apps.includes(c.pkg);
                     return (
-                      <li key={c.package}>
+                      <li key={c.pkg}>
                         <label className={on ? "on" : undefined}>
-                          <input type="checkbox" checked={on} onChange={() => set("kiosk.apps", on ? k.apps.filter((x: string) => x !== c.package) : [...k.apps, c.package])} />
+                          <input type="checkbox" checked={on} onChange={() => set("kiosk.apps", on ? k.apps.filter((x: string) => x !== c.pkg) : [...k.apps, c.pkg])} />
                           <span className="app-initial" aria-hidden>
-                            {(c.label ?? c.package).slice(0, 1).toUpperCase()}
+                            {c.label.slice(0, 1).toUpperCase()}
                           </span>
                           <span className="app-name">
-                            <span>{c.label ?? c.package}</span>
-                            <span className="mono small muted">{c.package}</span>
+                            <span>{c.label}</span>
+                            <span className="mono small muted">{c.pkg}</span>
                           </span>
+                          {c.version && <span className="mono small muted app-version">v{c.version}</span>}
                         </label>
                       </li>
                     );
                   })}
-                  {userApps.length === 0 && <li className="muted small">Nenhum app visto nos aparelhos ainda.</li>}
+                  {choices.length === 0 && <li className="muted small">{repo ? "O repositório está vazio: envie APKs em Cadastro · Apps." : "Nenhum app visto nos aparelhos ainda."}</li>}
                 </ul>
                 {num("kiosk.relaunchDelaySec", "Reabrir o app depois de fechar", "segundos", { max: 300, never: true })}
               </section>
@@ -562,64 +611,67 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 }
 
 function AppsList({ apps, labelOf, onChange }: { apps: string[]; labelOf: (p: string) => string; onChange: (v: string[]) => void }) {
-  const [adding, setAdding] = useState("");
-  const add = () => {
-    const p = adding.trim();
-    if (p && !apps.includes(p)) onChange([...apps, p]);
-    setAdding("");
-  };
-  const move = (i: number, dir: -1 | 1) => {
+  const [drag, setDrag] = useState<number | null>(null);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= apps.length || from === to) return;
     const next = [...apps];
-    [next[i], next[i + dir]] = [next[i + dir], next[i]];
+    const [it] = next.splice(from, 1);
+    next.splice(to, 0, it);
     onChange(next);
   };
+  if (apps.length === 0) return <span className="muted small">Nenhum app na grade: marque os apps na lista ao lado.</span>;
   return (
-    <div className="stack" style={{ gap: 8 }}>
-      {apps.length === 0 && <span className="muted small">Nenhum app ainda.</span>}
-      <ol className="grid-apps">
-        {apps.map((p, i) => (
-          <li key={p}>
-            <span className="grid-apps-order">
-              <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Subir ${labelOf(p)}`}>
-                <ChevronUp size={14} strokeWidth={2} aria-hidden />
-              </button>
-              <button type="button" disabled={i === apps.length - 1} onClick={() => move(i, 1)} aria-label={`Descer ${labelOf(p)}`}>
-                <ChevronDown size={14} strokeWidth={2} aria-hidden />
-              </button>
-            </span>
-            <span className="grid-apps-n mono small">{i + 1}</span>
-            <span className="app-initial" aria-hidden>
-              {labelOf(p).slice(0, 1).toUpperCase()}
-            </span>
-            <span className="app-name">
-              <span>{labelOf(p)}</span>
-              <span className="mono small muted">{p}</span>
-            </span>
-            <button type="button" className="icon-btn" onClick={() => onChange(apps.filter((x) => x !== p))} aria-label={`Remover ${labelOf(p)}`} title="Remover">
-              <X size={18} strokeWidth={1.75} aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className="row" style={{ flexWrap: "nowrap" }}>
-        <input
-          list="catalog-apps"
-          className="mono"
-          placeholder="Pacote do app (a lista sugere os vistos nos aparelhos)"
-          aria-label="Pacote do app a adicionar"
-          value={adding}
-          onChange={(e) => setAdding(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add();
+    <ol className="grid-apps">
+      {apps.map((p, i) => (
+        <li
+          key={p}
+          className={drag === i ? "dragging" : undefined}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (drag !== null && drag !== i) {
+              move(drag, i);
+              setDrag(i);
             }
           }}
-        />
-        <button type="button" onClick={add}>
-          Adicionar
-        </button>
-      </div>
-    </div>
+          onDrop={(e) => e.preventDefault()}
+        >
+          <span
+            className="grid-apps-grip"
+            draggable
+            tabIndex={0}
+            role="button"
+            aria-label={`Mover ${labelOf(p)} (setas para cima e para baixo)`}
+            onDragStart={(e) => {
+              setDrag(i);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            onDragEnd={() => setDrag(null)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                move(i, i - 1);
+              }
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                move(i, i + 1);
+              }
+            }}
+          >
+            <GripVertical size={16} strokeWidth={1.75} aria-hidden />
+          </span>
+          <span className="grid-apps-n mono small">{i + 1}</span>
+          <span className="app-initial" aria-hidden>
+            {labelOf(p).slice(0, 1).toUpperCase()}
+          </span>
+          <span className="app-name">
+            <span>{labelOf(p)}</span>
+            <span className="mono small muted">{p}</span>
+          </span>
+          <button type="button" className="icon-btn" onClick={() => onChange(apps.filter((x) => x !== p))} aria-label={`Tirar ${labelOf(p)} da grade`} title="Tirar da grade">
+            <X size={18} strokeWidth={1.75} aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -26,8 +26,8 @@ export function KioskOverview({ data }: { data: Releases }) {
           <div className="card version-hero">
             <div className="version-hero-head">
               <span className="version-hero-name">v{current.versionName}</span>
-              <span className="state good">
-                <CircleCheck size={16} strokeWidth={2} aria-hidden /> Atual
+              <span className="tag good">
+                <CircleCheck size={14} strokeWidth={2} aria-hidden /> Atual
               </span>
               <span className="spacer" />
               <span className="muted small">
@@ -95,13 +95,13 @@ export function KioskOverview({ data }: { data: Releases }) {
                         <span className="version-cell">
                           <span className={`mono${isCurrent ? " strong" : ""}`}>v{v.versionName}</span>
                           {isCurrent && (
-                            <span className="badge ok">
-                              <CircleCheck size={13} strokeWidth={2} aria-hidden /> Atual
+                            <span className="tag good">
+                              <CircleCheck size={14} strokeWidth={2} aria-hidden /> Atual
                             </span>
                           )}
                           {isPilot && (
-                            <span className="badge blue">
-                              <FlaskConical size={13} strokeWidth={2} aria-hidden /> Piloto
+                            <span className="tag blue">
+                              <FlaskConical size={14} strokeWidth={2} aria-hidden /> Piloto
                             </span>
                           )}
                         </span>

@@ -135,6 +135,88 @@ function subscribePref(cb: () => void) {
   };
 }
 
+/* ------------------------------------------------------------------ flyout do menu recolhido com triângulo de segurança */
+
+type Pt = { x: number; y: number };
+const sign = (p1: Pt, p2: Pt, p3: Pt) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt) {
+  const d1 = sign(p, a, b);
+  const d2 = sign(p, b, c);
+  const d3 = sign(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+
+/**
+ * Flyout do menu recolhido: abre ao passar o mouse ou focar o ícone, à frente de tudo (posição fixa).
+ * Triângulo de segurança: enquanto o ponteiro anda do último ponto sobre o ícone em direção ao flyout (dentro do
+ * triângulo formado com as quinas esquerdas do flyout), passar por outro ícone não troca o grupo nem fecha.
+ */
+function useFlyout() {
+  const [open, setOpen] = useState<string | null>(null);
+  const [top, setTop] = useState(0);
+  const [left, setLeft] = useState(0);
+  const flyRef = useRef<HTMLDivElement>(null);
+  const apex = useRef<Pt | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const clear = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = undefined;
+  };
+  const safe = (p: Pt) => {
+    const r = flyRef.current?.getBoundingClientRect();
+    const a = apex.current;
+    if (!r || !a) return false;
+    return inTriangle(p, a, { x: r.left, y: r.top - 8 }, { x: r.left, y: r.bottom + 8 });
+  };
+  const show = (key: string, el: HTMLElement) => {
+    clear();
+    const r = el.getBoundingClientRect();
+    const side = el.closest(".sidebar")?.getBoundingClientRect();
+    setTop(Math.max(8, r.top - 8));
+    setLeft((side?.right ?? r.right) + 12);
+    setOpen(key);
+  };
+  const close = () => {
+    clear();
+    setOpen(null);
+  };
+  return {
+    open,
+    top,
+    left,
+    flyRef,
+    close,
+    /** ponteiro entrou num ícone */
+    enter(key: string, el: HTMLElement, e: React.PointerEvent) {
+      if (open === key) return clear();
+      const p = { x: e.clientX, y: e.clientY };
+      if (open && safe(p)) {
+        // a caminho do flyout aberto: só troca se o ponteiro parar sobre este ícone
+        clear();
+        timer.current = window.setTimeout(() => show(key, el), 350);
+        return;
+      }
+      show(key, el);
+    },
+    /** ponteiro andando sobre o ícone do grupo aberto: o vértice do triângulo acompanha */
+    move(key: string, e: React.PointerEvent) {
+      if (open === key) apex.current = { x: e.clientX, y: e.clientY };
+    },
+    /** ponteiro saiu do ícone */
+    leave(e: React.PointerEvent) {
+      const p = { x: e.clientX, y: e.clientY };
+      clear();
+      timer.current = window.setTimeout(close, safe(p) ? 450 : 120);
+    },
+    flyEnter: clear,
+    flyLeave() {
+      clear();
+      timer.current = window.setTimeout(close, 200);
+    },
+    show,
+  };
+}
+
 /* ------------------------------------------------------------------ menu lateral (desktop, 768 px ou mais) */
 
 export function Sidebar({
@@ -181,6 +263,9 @@ export function Sidebar({
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (e: Entry) => open[e.href] ?? (e.href !== "/account" || active(e, path));
 
+  const { open: flyOpen, top: flyTop, left: flyLeft, flyRef, close: flyClose, enter: flyEnterIcon, move: flyMove, leave: flyLeaveIcon, flyEnter, flyLeave, show: flyShow } = useFlyout();
+  const flyGroup = nav.find((e) => e.href === flyOpen && e.children);
+
   // a largura do conteúdo acompanha o menu (o <main> lê o atributo da .shell)
   useEffect(() => {
     document.querySelector(".shell")?.setAttribute("data-nav", collapsed ? "collapsed" : "expanded");
@@ -212,31 +297,24 @@ export function Sidebar({
           const here = e.match(path);
           if (collapsed) {
             return (
-              <div key={e.href} className="side-flyout-wrap">
-                <AnimateIcon animateOnHover animateOnTap asChild>
-                  <Link
-                    href={e.href}
-                    className={`nav-item icon-only${on ? " active" : ""}`}
-                    aria-current={here ? "page" : undefined}
-                    aria-label={e.label}
-                    title={e.children ? undefined : e.label}
-                  >
-                    <e.icon size={18} strokeWidth={1.75} aria-hidden />
-                  </Link>
-                </AnimateIcon>
-                {e.children && (
-                  <div className="side-flyout" role="group" aria-label={e.label}>
-                    <Link href={e.href} className={`side-flyout-title${here ? " active" : ""}`} aria-current={here ? "page" : undefined}>
-                      {e.label}
-                    </Link>
-                    {e.children.map((k) => (
-                      <Link key={k.href} href={k.href} className={`side-link${k.match(path) ? " active" : ""}`} aria-current={k.match(path) ? "page" : undefined}>
-                        {k.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <AnimateIcon key={e.href} animateOnHover animateOnTap asChild>
+                <Link
+                  href={e.href}
+                  className={`nav-item icon-only${on ? " active" : ""}${flyOpen === e.href && e.children ? " flyout-open" : ""}`}
+                  aria-current={here ? "page" : undefined}
+                  aria-label={e.label}
+                  aria-haspopup={e.children ? "true" : undefined}
+                  aria-expanded={e.children ? flyOpen === e.href : undefined}
+                  title={e.children ? undefined : e.label}
+                  onPointerEnter={(ev) => flyEnterIcon(e.href, ev.currentTarget, ev)}
+                  onPointerMove={(ev) => flyMove(e.href, ev)}
+                  onPointerLeave={(ev) => flyLeaveIcon(ev)}
+                  onFocus={(ev) => flyShow(e.href, ev.currentTarget)}
+                  onKeyDown={(ev) => ev.key === "Escape" && flyClose()}
+                >
+                  <e.icon size={20} strokeWidth={1.75} aria-hidden />
+                </Link>
+              </AnimateIcon>
             );
           }
           if (!e.children) {
@@ -282,6 +360,32 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      {collapsed && flyGroup?.children && (
+        <div
+          ref={flyRef}
+          className="side-flyout"
+          role="group"
+          aria-label={flyGroup.label}
+          style={{ top: flyTop, left: flyLeft }}
+          onPointerEnter={flyEnter}
+          onPointerLeave={flyLeave}
+          onBlur={(ev) => {
+            if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) flyLeave();
+          }}
+          onFocus={flyEnter}
+          onKeyDown={(ev) => ev.key === "Escape" && flyClose()}
+        >
+          <Link href={flyGroup.href} className={`side-flyout-title${flyGroup.match(path) ? " active" : ""}`} onClick={flyClose}>
+            {flyGroup.label}
+          </Link>
+          {flyGroup.children.map((k) => (
+            <Link key={k.href} href={k.href} className={`side-link${k.match(path) ? " active" : ""}`} aria-current={k.match(path) ? "page" : undefined} onClick={flyClose}>
+              {k.label}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="side-user">
         <Link href="/account" className="side-who" title="Minha conta" aria-label={`Minha conta: ${username}`}>

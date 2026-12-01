@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Toggle } from "@/components/Toggle";
 import { useActionToast } from "@/components/Toasts";
 import { useActionState } from "react";
 import { ChevronLeft, Globe, LayoutGrid, Save, Smartphone } from "lucide-react";
@@ -77,36 +76,18 @@ export function ProfileForm({ profile, catalog, repo, justSaved }: { profile: Pr
         </div>
       </section>
 
-      <ConfigEditor key={profile?.updatedAt ?? "novo"} name="config" initial={profile?.config ?? NEW_PROFILE_CONFIG} catalog={catalog} hasExistingPin={profile?.config?.security?.pinHash === "<definido>"} />
+      {/* apps gerenciados: os do repositório escolhidos no modo (app único ou grade); o editor grava em managedApp */}
+      <input type="hidden" name="managedAppsPresent" value="1" />
+      <ConfigEditor
+        key={profile?.updatedAt ?? "novo"}
+        name="config"
+        initial={profile?.config ?? NEW_PROFILE_CONFIG}
+        catalog={catalog}
+        hasExistingPin={profile?.config?.security?.pinHash === "<definido>"}
+        repo={repo.map((a) => ({ packageName: a.packageName, label: a.label, version: a.versions[0]?.versionName ?? null }))}
+        managedField="managedApp"
+      />
 
-      <section className="card stack">
-        <h2 className="card-title">Apps gerenciados</h2>
-        <input type="hidden" name="managedAppsPresent" value="1" />
-        <span className="muted small">
-          Os aparelhos com este perfil instalam estes apps do repositório e os mantêm na versão mais nova, sem pedir nada na tela. Tirar daqui não remove o app
-          dos aparelhos.
-        </span>
-        {repo.length === 0 ? (
-          <span className="muted small">
-            O repositório está vazio: envie APKs no menu <Link href="/apps">Apps</Link>.
-          </span>
-        ) : (
-          <div className="stack" style={{ gap: 0 }}>
-            {repo.map((a) => (
-              <label key={a.packageName} className="switch-row">
-                <span className="switch-text">
-                  <span>{a.label}</span>
-                  <span className="muted small mono">
-                    {a.packageName}
-                    {a.versions[0] ? ` · ${a.versions[0].versionName ?? ""} (${a.versions[0].versionCode})` : ""}
-                  </span>
-                </span>
-                <Toggle name="managedApp" value={a.packageName} defaultChecked={profile?.managedApps.includes(a.packageName)} />
-              </label>
-            ))}
-          </div>
-        )}
-      </section>
     </form>
   );
 }

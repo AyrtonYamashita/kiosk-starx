@@ -1,7 +1,9 @@
 "use client";
 
 import { splitMessage, useToast } from "@/components/Toasts";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { FilePicker, type FilePickerHandle } from "@/components/FilePicker";
 import { refreshApps, uploadToken } from "@/lib/actions";
 import type { Json } from "@/lib/api";
 
@@ -12,14 +14,15 @@ type Status = { kind: "idle" } | { kind: "sending"; pct: number } | { kind: "err
  * (a Vercel recusa corpos acima de 4,5 MB).
  */
 export function UploadApk({ maxApkMb, target = "repo" }: { maxApkMb: number; target?: "repo" | "kiosk" }) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FilePickerHandle>(null);
+  const pickerId = useId();
   const [label, setLabel] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const toast = useToast();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const file = fileRef.current?.files?.[0];
+    const file = fileRef.current?.file;
     if (!file) return setStatus({ kind: "error", text: "Escolha o arquivo .apk." });
     if (file.size > maxApkMb * 1024 * 1024) return setStatus({ kind: "error", text: `Arquivo maior que ${maxApkMb} MB.` });
     setStatus({ kind: "sending", pct: 0 });
@@ -52,7 +55,7 @@ export function UploadApk({ maxApkMb, target = "repo" }: { maxApkMb: number; tar
           : `Enviado: ${body.packageName} ${body.versionName ?? ""} (${body.versionCode}).`;
       setStatus({ kind: "idle" });
       toast({ tone: "ok", ...splitMessage(text) });
-      if (fileRef.current) fileRef.current.value = "";
+      fileRef.current?.clear();
       setLabel("");
       await refreshApps();
     };
@@ -61,24 +64,18 @@ export function UploadApk({ maxApkMb, target = "repo" }: { maxApkMb: number; tar
 
   return (
     <form onSubmit={submit} className="stack">
-      <div className="grid">
-        <label>
-          {target === "kiosk" ? "APK de release do StarX Kiosk" : `Arquivo APK (até ${maxApkMb} MB)`}
-          <input ref={fileRef} type="file" accept=".apk,application/vnd.android.package-archive" required />
+      <FilePicker ref={fileRef} id={`apk-${pickerId}`} accept=".apk,application/vnd.android.package-archive" label={`Arquivo APK (até ${maxApkMb} MB)`} required />
+      {target === "repo" && (
+        <label className="cfg-field">
+          Nome exibido nos aparelhos
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Ex.: Conferência de Carga" />
         </label>
-        {target === "repo" && (
-          <label>
-            Nome no painel (opcional)
-            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="o nome que os aparelhos mostram, ou o pacote" />
-          </label>
-        )}
-      </div>
-      <div className="row">
-        <button className="primary" disabled={status.kind === "sending"}>
-          {status.kind === "sending" ? `Enviando… ${status.pct}%` : target === "kiosk" ? "Enviar versão" : "Enviar APK"}
-        </button>
-        {status.kind === "error" && <span className="alert error small">{status.text}</span>}
-      </div>
+      )}
+      {status.kind === "error" && <span className="alert error small">{status.text}</span>}
+      <button className="primary upload-submit" disabled={status.kind === "sending"}>
+        <Upload size={18} strokeWidth={1.75} aria-hidden />
+        {status.kind === "sending" ? `Enviando… ${status.pct}%` : target === "kiosk" ? "Enviar versão" : "Enviar aplicativo"}
+      </button>
       {target === "repo" && <span className="muted small">
         O pacote e a versão vêm do próprio APK. Uma versão nova do mesmo app precisa ter versionCode maior e a mesma assinatura. Os aparelhos com perfis que mantêm o app
         recebem a versão nova sozinhos no próximo contato.
