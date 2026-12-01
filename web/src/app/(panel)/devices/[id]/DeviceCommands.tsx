@@ -307,7 +307,7 @@ export function CommandButtons({ device, screenshots }: { device: DeviceDetail; 
           </AnimateIcon>
         ))}
       </form>
-      <div className="row small" style={{ gap: 8 }}>
+      <div className="row small cmd-note" style={{ gap: 8 }}>
         <span className="muted">Chegam em até 30 s.</span>
         {latest && (
           <a href={`/screenshots/${latest.id}`} target="_blank" rel="noreferrer">

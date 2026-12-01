@@ -2709,3 +2709,82 @@ section.carga-who dl.device-kv dt { padding: 0; }
 }
 }
 @layer components { @media (max-width: 767.98px) { .detail-mhead { position: sticky; top: 0; z-index: 5; background: var(--canvas); margin: -16px -16px 0; padding: 16px 16px 0; height: 60px !important; box-sizing: content-box; } } }
+@layer components {
+/* Página do aparelho (Dispositivo-claro.html): colunas de 440, cards 28/16 gap 12, texto 13 */
+.device-col { width: 440px; gap: 12px; }
+.device-card { padding: 16px; gap: 12px; border-radius: var(--radius-card); }
+.device-head-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.device-head-top a.device-back { width: 44px; height: 44px; margin: -8px 0 -8px -12px; border-radius: var(--radius-field); border: 0; background: transparent; display: grid; place-items: center; }
+.device-head-top .editable-name, .device-head-top h1, .device-head-top .device-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.device-conn .conn { gap: 6px; }
+.device-conn .mono.small { font-size: 11px; color: var(--mid); }
+.device-head-top > .muted.small { font-size: 11px; color: var(--soft); margin-left: auto; }
+dl.device-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+dl.device-stats > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+dl.device-stats dt { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+dl.device-stats dd { margin: 0; font-family: var(--font-display); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+.device-tabs-list { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.device-tab { flex: 1; height: 40px; margin-bottom: -1px; padding: 0 4px; font-size: 11.5px; white-space: nowrap; }
+.device-side dl.kv.device-kv { display: flex; flex-direction: column; margin: 0; }
+.device-side dl.kv.device-kv > div, .device-side .kv-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 34px; font-size: 13px; }
+.device-side h2, .device-side .card-title, .device-config-title { font-family: var(--font-sans); font-size: 14.5px; font-weight: 600; letter-spacing: 0; margin: 0 0 8px; }
+.device-side dl.device-kv :is(dt, dd) { font-size: 13px; }
+.device-side dl.device-kv dt { color: var(--soft); }
+.device-side dl.device-kv dd { font-weight: 500; text-align: right; }
+}
+@layer components { .device-side dl.kv.device-kv { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 0; } .device-side dl.kv.device-kv :is(dt, dd) { margin: 0; padding: 0; min-height: 34px; display: flex; align-items: center; border: 0; } .device-side dl.kv.device-kv dd { justify-content: flex-end; } .device-side dl.kv.device-kv dd.mono { font-size: 12px; } }
+@layer components {
+.device-page .device-side dl.kv.device-kv dt { justify-content: flex-start; text-align: left; }
+.device-page .device-side :is(h2, .card-title, .device-config-title) { font-family: var(--font-sans); font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
+.device-page .device-tabs-card button:not(.device-tab) { font-size: 11px; }
+.device-page .device-tabs-card .muted.small { font-size: 11px; }
+.device-page .device-loc-card .section-label { font-size: 11.5px; letter-spacing: 0.06em; }
+.device-page .device-loc-card a { font-size: 12px; font-weight: 500; }
+.device-page .device-config .section-label { font-size: 11.5px; letter-spacing: 0.06em; }
+.device-page .device-config button.primary { font-weight: 600; }
+}
+@layer components {
+.device-page dl.kv.device-kv dt { display: block !important; line-height: 34px; min-height: 34px; text-align: left; }
+.device-page dl.kv.device-kv dd { display: flex; justify-content: flex-end !important; }
+@media (max-width: 767.98px) {
+  .device-head-top :is(.editable-name, h1, .device-name) { font-size: 22px; }
+  .device-conn .mono.small, .device-head-top > .muted.small { font-size: 12px; }
+  dl.device-stats > div { gap: 3px; }
+  dl.device-stats dd { font-size: 15px; letter-spacing: 0; line-height: normal; }
+  .device-tab { height: 44px; font-size: 13px; }
+  .device-page .device-side :is(h2, .card-title, .device-config-title) { font-size: 15px; }
+}
+}
+@layer components {
+/* aparelho no celular (Mobile-dispositivo-claro.html): mapa de 340, folha a partir de 268 com alça, voltar sobre o mapa */
+@media (max-width: 767.98px) {
+  .device-col { width: auto; }
+  .device-page.has-map > .device-state { margin: -72px -16px 0; padding: 12px 16px 0; }
+  .device-page.has-map > .device-state::before { content: ""; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: var(--muted); margin-bottom: 14px; }
+  .device-page.has-map .device-head-top a.device-back { position: absolute; top: -252px; left: 16px; margin: 0; width: 44px; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--line); background: var(--surface); z-index: 2; }
+  .device-page.has-map > .device-state > .device-card.device-head { padding: 0 0 12px; gap: 14px; }
+}
+}
+@layer components { @media (max-width: 767.98px) { .device-page.has-map > .device-state { max-width: none; width: calc(100% + 32px); margin-top: -84px; } .device-page .device-tabs-list { display: flex; } .device-page .device-tab { flex: 1; font-size: 13px; justify-content: center; } .device-page.has-map .device-head-top a.device-back { top: -252px; } } }
+@layer components {
+.device-theme { display: none; }
+@media (max-width: 767.98px) {
+  .device-page.has-map > .device-theme { display: grid; position: absolute; top: 16px; right: 16px; z-index: 2; width: 44px; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--line); background: var(--surface); place-items: center; }
+  .device-page { position: relative; }
+  .device-page .device-tabs-list > * { flex: 1; }
+  .device-page .cmd-note:not(:has(a)) { display: none; }
+  .device-page.has-map .device-loc-card { display: none; }
+  .device-page.has-map .device-side > .device-card:first-child { background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px; }
+  .device-page.has-map .device-side > .device-card:first-child :is(h2, .card-title) { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+}
+}
+@layer components {
+.device-page dl.kv.device-kv dd { display: block !important; line-height: 34px; min-height: 34px; text-align: right; padding: 0 !important; margin: 0 !important; }
+@media (max-width: 767.98px) {
+  .device-page.has-map > .device-theme { top: 0; right: 0; }
+  .device-page.has-map { gap: 0; }
+  .device-page.has-map > :not(.device-map, .device-state, .device-theme) { margin-left: -16px; margin-right: -16px; padding: 0 16px 12px; background: var(--surface); max-width: none; width: calc(100% + 32px); box-sizing: border-box; }
+  .device-page.has-map .device-side { gap: 12px; }
+}
+}
+@layer components { @media (max-width: 767.98px) { .device-page.has-map > .device-state { margin-top: -72px; } } }

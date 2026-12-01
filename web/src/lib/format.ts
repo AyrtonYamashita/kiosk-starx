@@ -29,7 +29,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
 
 export function bytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";
-  if (n >= 1_073_741_824) return `${(n / 1_073_741_824).toFixed(1).replace(".", ",")} GB`;
+  if (n >= 1_073_741_824) return `${(n / 1_073_741_824).toFixed(1).replace(".", ",").replace(/,0$/, "")} GB`;
   return `${Math.round(n / 1_048_576)} MB`;
 }
 

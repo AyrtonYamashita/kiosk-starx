@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { api, ApiError, type CatalogApp, type Command, type DeviceDetail, type Profile, type RepoApp, type Screenshot } from "@/lib/api";
@@ -70,7 +71,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   const siteMode = k?.enabled && k.mode === "web";
 
   const netValue =
-    net.type === "wifi" && net.wifi ? `Wi-Fi · ${net.wifi.rssi} dBm` : (networkLabel[net.type] ?? net.type ?? "—");
+    net.type === "wifi" ? "Wi-Fi" : (networkLabel[net.type] ?? net.type ?? "—");
 
   const tabs = [
     {
@@ -172,6 +173,8 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
     <div className={`device-page wide${hasMap ? " has-map" : ""}`}>
       <AutoRefresh seconds={commands.some((c) => c.status === "pending" || c.status === "sent") ? 2 : 15} />
       {hasMap && <DeviceMapLazy lat={loc.lat} lon={loc.lon} accuracyM={loc.accuracyM} />}
+      {/* celular: tema sobre o mapa, no canto direito (canvas "Mobile-dispositivo") */}
+      <ThemeToggle className="device-theme" />
 
       {/* esquerda (440 px): estado compacto + abas */}
       <div className="device-col device-state">
