@@ -25,9 +25,7 @@ import {
   WifiLevel,
   WifiOff,
   batteryLevel,
-  batteryText,
   wifiLevel,
-  wifiText,
 } from "@/components/StatusIcons";
 
 function BulkCommand({ ids, repo }: { ids: string[]; repo: { packageName: string; label: string }[] }) {
@@ -401,16 +399,6 @@ export function DevicesTable({
           </div>
           {filters}
         </aside>
-        <FilterSheet id="dev-filtros" count={activeFilters}>
-          <div className="dev-filters-sheet">
-            {filters}
-            {changed && (
-              <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
-                Limpar filtros
-              </button>
-            )}
-          </div>
-        </FilterSheet>
 
         <div className="stack dev-main">
           <PageHeader
@@ -450,6 +438,25 @@ export function DevicesTable({
             {chip("online", "Online")}
             {chip("offline", "Offline")}
             {chip("kiosk", "Em modo kiosk")}
+            <FilterSheet
+              id="dev-filtros"
+              count={activeFilters}
+              inline
+              footer={
+                <button type="button" className="primary" data-sheet-close>
+                  Ver {list.length} {list.length === 1 ? "aparelho" : "aparelhos"}
+                </button>
+              }
+            >
+              <div className="dev-filters-sheet">
+                <div className="sheet-clear">
+                  <button type="button" className="link-button strong" onClick={() => setF(DEFAULTS)} disabled={!changed}>
+                    Limpar
+                  </button>
+                </div>
+                {filters}
+              </div>
+            </FilterSheet>
           </div>
 
               {selected.size > 0 && (
@@ -564,12 +571,6 @@ export function DevicesTable({
               <ul className="dev-cards">
                 {list.map((d) => {
                   const sel = selected.has(d.id);
-                  const notes = [
-                    !d.online ? `Offline ${ago(d.lastSeenAt)}` : null,
-                    d.online ? wifiText(rssiOf(d)) : null,
-                    batteryText(d.battery?.level),
-                    outdated(d) ? "App desatualizado" : null,
-                  ].filter(Boolean);
                   return (
                     <li key={d.id} className={`dev-card${sel ? " selected" : ""}`} {...rowPress(d.id)}>
                       <div className="dev-card-top">
@@ -577,24 +578,24 @@ export function DevicesTable({
                           {sel && <CircleCheck size={16} strokeWidth={2.25} className="sel-icon" role="img" aria-label="selecionado" />}
                           {d.name}
                         </Link>
-                        <span className="dev-card-icons">
-                          {d.online ? rssiOf(d) != null ? <WifiLevel dbm={rssiOf(d)!} /> : null : <WifiOff />}
-                          {kioskOn(d) && <KioskMode />}
-                        </span>
+                        {(() => {
+                          const b = d.battery?.level;
+                          if (!d.online) return <span className="badge danger"><span className="dot" /> Offline</span>;
+                          if (b != null && b < 15) return <span className="badge danger"><span className="dot" /> Bateria crítica</span>;
+                          if (b != null && b < 40) return <span className="badge warn"><span className="dot" /> Bateria baixa</span>;
+                          const w = rssiOf(d);
+                          if (w != null && wifiLevel(w) >= 3) return <span className="badge warn"><span className="dot" /> Sinal fraco</span>;
+                          if (kioskOn(d)) return <span className="badge blue"><span className="dot" /> Em modo kiosk</span>;
+                          return <span className="badge ok"><span className="dot" /> Online</span>;
+                        })()}
                       </div>
                       <div className="dev-card-line">
-                        <span className="muted">{d.profileName ?? "sem perfil"}{d.loggedUser ? ` · ${d.loggedUser}` : ""}</span>
-                        <span className="dev-card-batt" suppressHydrationWarning>
-                          <BatteryLevel pct={d.battery?.level ?? null} size={18} />
-                          <span className="mono">{d.battery?.level != null ? `${d.battery.level}%` : "—"}</span>
-                          <span className="muted">· {ago(d.lastSeenAt)}</span>
+                        <span className="muted">{d.profileName ?? "sem perfil"}</span>
+                        <span className="dev-card-batt muted" suppressHydrationWarning>
+                          Bateria {d.battery?.level != null ? `${d.battery.level}%` : "—"} · {ago(d.lastSeenAt)}
                         </span>
                       </div>
-                      {notes.length > 0 && (
-                        <p className="dev-card-notes" suppressHydrationWarning>
-                          {notes.join(" · ")}
-                        </p>
-                      )}
+
                     </li>
                   );
                 })}

@@ -16,12 +16,18 @@ export function FilterSheet({
   id,
   count,
   closeOnSubmit = false,
+  inline = false,
+  footer,
   children,
 }: {
   id: string;
   count: number;
   /** fecha a folha quando um formulário dentro dela é enviado (Cargas: o GET recarrega a lista) */
   closeOnSubmit?: boolean;
+  /** gatilho como chip, no lugar em que o componente está (sem a barra fixa no pé da tela) */
+  inline?: boolean;
+  /** rodapé da folha (ex.: "Ver 8 aparelhos"); um botão com data-sheet-close fecha a folha */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -49,6 +55,12 @@ export function FilterSheet({
 
   return (
     <>
+      {inline ? (
+        <button ref={triggerRef} type="button" className="chip filter-chip" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={show}>
+          <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden /> Filtros
+          {count > 0 && <span className="count-pill">{count}</span>}
+        </button>
+      ) : (
       <div className="filter-bar">
         <AnimateIcon animateOnHover animateOnTap asChild>
         <button ref={triggerRef} type="button" className="filter-bar-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={show}>
@@ -62,6 +74,7 @@ export function FilterSheet({
         </button>
         </AnimateIcon>
       </div>
+      )}
       <dialog
         ref={sheetRef}
         id={id}
@@ -76,7 +89,7 @@ export function FilterSheet({
           triggerRef.current?.focus();
         }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) hide();
+          if (e.target === e.currentTarget || (e.target as HTMLElement).closest("[data-sheet-close]")) hide();
         }}
         onSubmit={closeOnSubmit ? hide : undefined}
       >
@@ -88,6 +101,7 @@ export function FilterSheet({
             </button>
           </div>
           {children}
+          {footer && <div className="filter-sheet-foot">{footer}</div>}
         </div>
       </dialog>
     </>
