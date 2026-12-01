@@ -5,6 +5,7 @@ import { DeleteApp, DeleteVersion, RenameApp } from "./AppForms";
 import { KioskVersions, PilotDevices, ReaderVersions } from "./Releases";
 import { UploadApk } from "./UploadApk";
 import { PageHeader } from "@/components/PageHeader";
+import { KioskOverview } from "./KioskOverview";
 
 export const dynamic = "force-dynamic";
 
@@ -64,56 +65,46 @@ export default async function AppsPage() {
   ]);
   return (
     <div className="stack">
-      <PageHeader
-        title="Apps"
-        sub={
-          <>
-            Repositório de APKs do painel. Inclua um app num <Link href="/profiles">perfil</Link> para que os aparelhos dele o instalem e mantenham na versão mais
-            nova, ou instale avulso pela página do aparelho.
-          </>
-        }
-      />
+      <PageHeader title="Apps" aside={<span>Versões do Kiosk e aplicativos dos coletores</span>} />
 
-<div className="card release-how">
-        <ol>
-          <li>
-            <strong>Enviar</strong>
-            <span className="muted small">o APK fica no servidor; nenhum coletor recebe</span>
-          </li>
-          <li>
-            <strong>Pilotos</strong>
-            <span className="muted small">só os coletores marcados como piloto recebem, em produção</span>
-          </li>
-          <li>
-            <strong>Todos</strong>
-            <span className="muted small">todos recebem; o teste acaba</span>
-          </li>
-        </ol>
-        <span className="muted small">
-          Cada passo pode ser agora ou agendado. Um coletor com carga aberta só recebe (e só recarrega a página) quando ela fechar.
-        </span>
+      <div className="apps-grid">
+        <div className="stack apps-main">
+          <KioskOverview data={releases} />
+        </div>
+        <aside className="stack apps-side">
+          <section className="card stack">
+            <h2 className="card-title">Enviar aplicativo para o repositório</h2>
+            <span className="muted small">
+              Aplicativos que o kiosk pode abrir nos coletores. Inclua o app num <Link href="/profiles">perfil</Link> para os aparelhos dele instalarem e manterem na
+              versão mais nova.
+            </span>
+            <UploadApk maxApkMb={maxApkMb} />
+          </section>
+        </aside>
       </div>
 
-      <section className="card stack">
-        <h2>App do kiosk (StarX Kiosk)</h2>
-        <KioskVersions data={releases} canPublish={me.platform} maxApkMb={kiosk.maxApkMb} autoUpdate={kiosk.autoUpdate} />
-      </section>
+      <details className="card apps-more">
+        <summary>Publicação do Kiosk e do leitor do SSW (pilotos, todos e agendamentos)</summary>
+        <div className="stack" style={{ marginTop: 12 }}>
+          <span className="muted small">
+            Enviar → Pilotos → Todos. Cada passo pode ser agora ou agendado. Um coletor com carga aberta só recebe (e só recarrega a página) quando ela fechar.
+          </span>
+          <section className="stack">
+            <h3>App do kiosk (StarX Kiosk)</h3>
+            <KioskVersions data={releases} canPublish={me.platform} maxApkMb={kiosk.maxApkMb} autoUpdate={kiosk.autoUpdate} />
+          </section>
+          <section className="stack">
+            <h3>Leitor do SSW</h3>
+            <ReaderVersions data={releases} canPublish={me.platform} />
+          </section>
+          <section className="stack">
+            <h3>Coletores piloto</h3>
+            <PilotDevices data={releases} />
+          </section>
+        </div>
+      </details>
 
-      <section className="card stack">
-        <h2>Leitor do SSW</h2>
-        <ReaderVersions data={releases} canPublish={me.platform} />
-      </section>
-
-      <section className="card stack">
-        <h2>Coletores piloto</h2>
-        <PilotDevices data={releases} />
-      </section>
-
-      <h2 style={{ margin: "8px 0 0" }}>Repositório de apps da empresa</h2>
-      <section className="card stack">
-        <h2>Enviar APK ao repositório</h2>
-        <UploadApk maxApkMb={maxApkMb} />
-      </section>
+      <h2 className="section-title">Repositório de apps da empresa</h2>
 
       {apps.length === 0 && <div className="card muted">Nenhum app no repositório ainda.</div>}
 
