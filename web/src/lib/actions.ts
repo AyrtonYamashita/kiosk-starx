@@ -795,6 +795,15 @@ export async function pushUnsubscribe(endpoint: string): Promise<PushResult> {
   return { ok: "Notificações desligadas neste aparelho." };
 }
 
+/** Eventos escolhidos em "Avisar quando" (para os avisos dentro do painel seguirem a mesma escolha). */
+export async function pushEventsGet(): Promise<PushEventKey[] | null> {
+  try {
+    return (await api<{ events: PushEventKey[] }>("/v1/admin/push")).events;
+  } catch {
+    return null;
+  }
+}
+
 export async function pushSetEvents(events: PushEventKey[]): Promise<PushResult> {
   try {
     await api("/v1/admin/push/events", { method: "PUT", body: { events } });

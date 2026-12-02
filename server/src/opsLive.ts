@@ -39,6 +39,12 @@ export interface OpsCard {
     missing: Totals;
     scans: number;
     lastScanAt: string | null;
+    /**
+     * Última atividade de bipagem: o maior entre o aumento de "lidos" e qualquer código bipado (lido, de outra carga,
+     * não contou ou recusado). O contador do SSW atrasa e anda aos saltos; o código bipado mostra que a pessoa está
+     * operando. Sinal de vida (heartbeat) não conta. É o que decide "Parado" no Acompanhamento.
+     */
+    lastActivityAt: string | null;
     /** tempo médio por volume (s), a partir dos intervalos entre bipagens */
     avgSecPerVolume: number | null;
     /** previsão de término: faltantes × tempo médio por volume, a partir da última bipagem */
@@ -80,12 +86,13 @@ const CARD_SQL = `
          GREATEST(s.last_event_at, s.last_heartbeat_at) AS last_seen_at,
          o.id AS op_id, o.fn, o.plate, o.real_plate, o.units, o.started_at, o.total_qty, o.total_kg, o.total_value,
          o.read_qty, o.read_kg, o.read_value, o.scans, o.last_scan_at, o.scan_interval_sum_ms, o.scan_interval_count,
-         o.scan_errors, le.at AS last_error_at, le.code AS last_error_code, le.error AS last_error,
+         o.scan_errors, GREATEST(o.last_scan_at, ls.at) AS last_activity_at, le.at AS last_error_at, le.code AS last_error_code, le.error AS last_error,
          lo.id AS lo_id, lo.fn AS lo_fn, lo.plate AS lo_plate, lo.real_plate AS lo_real_plate, lo.ended_at AS lo_ended_at,
          lo.end_reason AS lo_end_reason, lo.end_detail AS lo_end_detail
   FROM ops_device_state s
   JOIN devices d ON d.id = s.device_id
   LEFT JOIN ops_operations o ON o.id = s.operation_id AND o.ended_at IS NULL
+  LEFT JOIN LATERAL (SELECT max(x.at) AS at FROM ops_scans x WHERE x.operation_id = o.id) ls ON true
   LEFT JOIN LATERAL (
     SELECT x.at, x.code, x.error FROM ops_scans x WHERE o.scan_errors > 0 AND x.operation_id = o.id AND x.kind = 'erro' ORDER BY x.at DESC, x.id DESC LIMIT 1
   ) le ON true
@@ -116,6 +123,7 @@ function toCard(r: any): OpsCard {
           startedAt: new Date(r.started_at).toISOString(),
           scans: r.scans,
           lastScanAt: r.last_scan_at ? new Date(r.last_scan_at).toISOString() : null,
+          lastActivityAt: r.last_activity_at ? new Date(r.last_activity_at).toISOString() : null,
           ...opMetrics(r),
           scanErrors: r.scan_errors ?? 0,
           lastError: r.last_error_at ? { at: new Date(r.last_error_at).toISOString(), code: r.last_error_code, message: r.last_error } : null,

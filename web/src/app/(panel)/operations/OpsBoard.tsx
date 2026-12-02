@@ -13,7 +13,10 @@ import { setClockOffset, useClockValue } from "@/lib/clock";
 import { endLabel, fmtDuration, fmtTime, isOffline, STALE_AFTER_MS } from "@/lib/opsFormat";
 import { useOpsStream } from "@/lib/useOpsStream";
 
-/** Sem bipar há mais de 5 min com a carga aberta: "Parado". */
+/**
+ * Sem atividade de bipagem há mais de 5 min com a carga aberta: "Parado". Atividade = aumento de lidos ou qualquer
+ * código bipado (lastActivityAt); o contador do SSW sozinho atrasa e marcava "Parado" quem estava bipando.
+ */
 const IDLE_AFTER_MS = 5 * 60_000;
 
 /** Situação do card (canvas "Acompanhamento"): Em operação, Parado, Logado (sem carga), Tela desligada; e sem sinal / livre. */
@@ -23,7 +26,7 @@ function catOf(c: OpsCard, now: number): Cat {
   const op = c.operation;
   const screenOff = c.screen === "apagada" || c.screen === "desligado";
   if (screenOff || isOffline(c.lastSeenAt, now)) return c.user || op ? "off" : "free";
-  if (op) return now - new Date(op.lastScanAt ?? op.startedAt).getTime() > IDLE_AFTER_MS ? "idle" : "op";
+  if (op) return now - new Date(op.lastActivityAt ?? op.lastScanAt ?? op.startedAt).getTime() > IDLE_AFTER_MS ? "idle" : "op";
   return c.user ? "logged" : "free";
 }
 
@@ -105,13 +108,15 @@ export function OpsBoard({ initial, initialServerTime }: { initial: OpsCard[]; i
     const rank: Record<Cat, number> = { op: 0, idle: 1, logged: 2, off: 3, free: 4 };
     const name = (c: OpsCard) => c.user ?? c.deviceName;
     const pct = (c: OpsCard) => (c.operation && c.operation.total.qty > 0 ? c.operation.read.qty / c.operation.total.qty : -1);
-    const recent = (c: OpsCard) => new Date(c.operation?.lastScanAt ?? c.lastSeenAt ?? 0).getTime();
+    // "Mais recente" = carga aberta por último primeiro. Início da carga não muda com o sinal de vida do coletor,
+    // então os cards não trocam de lugar a cada poucos segundos; sem carga, vão para o fim em ordem de nome.
+    const recent = (c: OpsCard) => (c.operation ? new Date(c.operation.startedAt).getTime() : 0);
     return logged
       .filter((c) => (chip === "all" || cats.get(c.deviceId)?.cat === chip) && (!unit || c.branch === unit))
       .sort((a, b) => {
         if (order === "name") return name(a).localeCompare(name(b), "pt-BR");
         if (order === "progress") return pct(b) - pct(a);
-        if (order === "recent") return recent(b) - recent(a);
+        if (order === "recent") return recent(b) - recent(a) || name(a).localeCompare(name(b), "pt-BR");
         const ra = rank[cats.get(a.deviceId)?.cat ?? "free"];
         const rb = rank[cats.get(b.deviceId)?.cat ?? "free"];
         return ra - rb || name(a).localeCompare(name(b), "pt-BR");

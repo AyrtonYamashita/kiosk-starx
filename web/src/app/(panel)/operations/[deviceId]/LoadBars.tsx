@@ -2,7 +2,9 @@ import { CircleCheck } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { fmtTime } from "@/lib/opsFormat";
 
-const BUCKET_MS = 5 * 60_000;
+/** barras por minuto; carga com mais de 4 h volta para 5 min (240 barras ou mais ficam finas demais) */
+const MINUTE_MS = 60_000;
+const LONG_LOAD_MS = 4 * 60 * MINUTE_MS;
 const PAD = { top: 22, right: 6, bottom: 24, left: 34 };
 
 type Bucket = { t: number; ok: number; err: number };
@@ -32,9 +34,11 @@ export function LoadBars({
 }) {
   const W = compact ? 326 : 1218;
   const H = compact ? 190 : 230;
+  const BUCKET_MS = endAt - new Date(startedAt).getTime() > LONG_LOAD_MS ? 5 * MINUTE_MS : MINUTE_MS;
   const t0 = Math.floor(new Date(startedAt).getTime() / BUCKET_MS) * BUCKET_MS;
   const t1 = Math.max(endAt, t0 + BUCKET_MS);
-  const n = Math.min(144, Math.max(1, Math.ceil((t1 - t0) / BUCKET_MS)));
+  const n = Math.min(720, Math.max(1, Math.ceil((t1 - t0) / BUCKET_MS)));
+  const bucketLabel = BUCKET_MS === MINUTE_MS ? "a cada minuto" : "a cada 5 minutos";
   const buckets: Bucket[] = Array.from({ length: n }, (_, i) => ({ t: t0 + i * BUCKET_MS, ok: 0, err: 0 }));
   const idx = (t: number) => Math.min(n - 1, Math.max(0, Math.floor((t - t0) / BUCKET_MS)));
 
@@ -69,7 +73,13 @@ export function LoadBars({
       : rate !== null
         ? `Sem erros de bipagem: assertividade de ${String(rate).replace(".", ",")}%.`
         : "Ainda sem bipagens nesta carga.";
-  const labelEvery = Math.max(1, Math.ceil(n / 8));
+  // horas no eixo em passos redondos conforme a duração (5, 10, 15, 30 ou 60 min; no celular, o dobro)
+  const spanMin = (n * BUCKET_MS) / MINUTE_MS;
+  const stepMin = (spanMin <= 30 ? 5 : spanMin <= 60 ? 10 : spanMin <= 120 ? 15 : spanMin <= 240 ? 30 : 60) * (compact ? 2 : 1);
+  const labelAt = (t: number) => {
+    const [hh, mm] = clock(t).split(":").map(Number);
+    return (hh * 60 + mm) % stepMin === 0;
+  };
 
   return (
     <figure className="load-bars">
@@ -77,7 +87,7 @@ export function LoadBars({
         {errTotal > 0 ? <TriangleAlert size={18} strokeWidth={1.75} /> : <CircleCheck size={18} strokeWidth={1.75} aria-hidden />}
         <span>{summary}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className={compact ? "compact" : undefined} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos de 5 minutos.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={compact ? "compact" : undefined} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos ${BUCKET_MS === MINUTE_MS ? "de 1 minuto" : "de 5 minutos"}.`}>
         {ticks.map((v) => (
           <g key={v}>
             <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} />
@@ -107,7 +117,7 @@ export function LoadBars({
                   Pico de acertos
                 </text>
               )}
-              {(n <= 6 ? i % labelEvery === 0 : compact ? clock(b.t).endsWith(":30") : /:(00|30)$/.test(clock(b.t))) && (
+              {labelAt(b.t) && (
                 <text className="chart-label" x={PAD.left + i * bw + bw / 2} y={H - 6} textAnchor="middle">
                   {clock(b.t)}
                 </text>
@@ -117,7 +127,7 @@ export function LoadBars({
         })}
       </svg>
       <p className="muted small load-bars-foot">
-        Bipagens a cada 5 minutos. Total: {okTotal} {okTotal === 1 ? "lido" : "lidos"} e {errTotal} {errTotal === 1 ? "erro" : "erros"}.
+        Bipagens {bucketLabel}. Total: {okTotal} {okTotal === 1 ? "lido" : "lidos"} e {errTotal} {errTotal === 1 ? "erro" : "erros"}.
       </p>
     </figure>
   );

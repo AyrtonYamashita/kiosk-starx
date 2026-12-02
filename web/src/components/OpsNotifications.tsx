@@ -1,7 +1,9 @@
 "use client";
 
 import { useToast, type ToastInput } from "@/components/Toasts";
-import { opsOperationEnd } from "@/lib/actions";
+import { useEffect, useRef } from "react";
+import { opsOperationEnd, pushEventsGet } from "@/lib/actions";
+import { setAlertEvents, useAlertEvents, usePanelAlertsOn, type AlertEvent } from "@/lib/panelAlerts";
 import type { OpsCard } from "@/lib/api";
 import { useOpsStream } from "@/lib/useOpsStream";
 
@@ -77,11 +79,33 @@ function changes(c: OpsCard, prev: OpsCard): Toast[] {
   return out;
 }
 
-/** Avisos em tempo real (login no SSW, carga iniciada, concluída ou encerrada), na pilha de avisos do painel. */
+/** Evento de "Avisar quando" que decide cada aviso; o login no SSW segue "Carga iniciada" (é o começo da operação). */
+const EVENT_OF: Record<Kind, AlertEvent> = { login: "start", start: "start", done: "done", stopped: "stopped", error: "scan_error" };
+
+/**
+ * Avisos em tempo real (login no SSW, carga iniciada, concluída ou encerrada, erro na bipagem), na pilha de avisos do
+ * painel. Seguem a Conta: "No painel" desligado neste navegador não mostra nada, e só os eventos marcados em
+ * "Avisar quando" aparecem (a mesma escolha das notificações do celular).
+ */
 export function OpsNotifications() {
   const toast = useToast();
-  const push = (items: Toast[]) =>
-    toast(items.map((t) => ({ tone: TONE[t.kind], label: LABEL[t.kind], title: t.title, text: t.text, href: t.href, key: t.key, actionLabel: "Acompanhar operação" })));
+  const on = usePanelAlertsOn();
+  const events = useAlertEvents();
+  // a escolha mais recente fica num ref: o canal ao vivo chama o callback sem re-render
+  const allow = useRef<{ on: boolean; events: AlertEvent[] | null }>({ on, events });
+  useEffect(() => {
+    allow.current = { on, events };
+  }, [on, events]);
+  useEffect(() => {
+    pushEventsGet().then((e) => e && setAlertEvents(e));
+  }, []);
+  const push = (items: Toast[]) => {
+    const { on: enabled, events: chosen } = allow.current;
+    // ainda sem a escolha do servidor: não avisa (melhor perder um aviso que avisar algo desligado)
+    if (!enabled || !chosen) return;
+    const ok = items.filter((t) => chosen.includes(EVENT_OF[t.kind]));
+    if (ok.length) toast(ok.map((t) => ({ tone: TONE[t.kind], label: LABEL[t.kind], title: t.title, text: t.text, href: t.href, key: t.key, actionLabel: "Acompanhar operação" })));
+  };
 
   useOpsStream({
     card: (c, prev) => {

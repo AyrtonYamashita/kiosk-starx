@@ -435,6 +435,8 @@ export interface OpsCard {
     missing: OpsTotals;
     scans: number;
     lastScanAt: string | null;
+    /** última atividade de bipagem (aumento de lidos ou qualquer código bipado); decide "Parado" */
+    lastActivityAt?: string | null;
     avgSecPerVolume: number | null;
     etaAt: string | null;
     /** bipagens recusadas pelo SSW nesta carga e a mais recente */

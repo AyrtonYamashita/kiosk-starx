@@ -4,6 +4,23 @@ import { useEffect, useState, useTransition } from "react";
 import { useToast } from "@/components/Toasts";
 import { Toggle } from "@/components/Toggle";
 import { pushSetEvents, pushSubscribe, pushTest, pushUnsubscribe, type PushEventKey } from "@/lib/actions";
+import { setAlertEvents, setPanelAlertsOn, usePanelAlertsOn } from "@/lib/panelAlerts";
+
+/** "Desligar neste aparelho" fica marcado no navegador: sem isso, a reinscrição automática ligava de novo na volta. */
+const PUSH_OFF_KEY = "starx.push.desligado";
+const pushOff = () => {
+  try {
+    return localStorage.getItem(PUSH_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setPushOff = (off: boolean) => {
+  try {
+    if (off) localStorage.setItem(PUSH_OFF_KEY, "1");
+    else localStorage.removeItem(PUSH_OFF_KEY);
+  } catch {}
+};
 import type { PushInfo } from "@/lib/api";
 import { useClientValue } from "@/lib/client";
 
@@ -42,6 +59,9 @@ export function PushCard({ info }: { info: PushInfo }) {
   const permission = asked ?? current;
   const [endpoint, setEndpoint] = useState<string | null>(null);
   const [events, setEvents] = useState(info.events);
+  const panelOn = usePanelAlertsOn();
+  // os avisos dentro do painel seguem a mesma escolha de "Avisar quando"
+  useEffect(() => setAlertEvents(info.events), [info.events]);
   const [busy, start] = useTransition();
 
   const here = endpoint !== null && info.subscriptions.some((s) => s.endpoint === endpoint);
@@ -55,6 +75,12 @@ export function PushCard({ info }: { info: PushInfo }) {
       const sub = await reg?.pushManager.getSubscription();
       setEndpoint(sub?.endpoint ?? null);
       // inscrito no navegador mas não no servidor (ex.: outro usuário entrou depois): reinscreve com este usuário
+      if (sub && pushOff()) {
+        // desligado aqui antes: desfaz a inscrição que o navegador ainda guardava, em vez de reinscrever
+        await sub.unsubscribe().catch(() => undefined);
+        setEndpoint(null);
+        return;
+      }
       if (sub && Notification.permission === "granted" && info.enabled && !info.subscriptions.some((x) => x.endpoint === sub.endpoint)) {
         await pushSubscribe(sub.toJSON());
       }
@@ -76,6 +102,7 @@ export function PushCard({ info }: { info: PushInfo }) {
           toast({ tone: "warn", title: "Permissão negada", text: "Libere as notificações do site nas configurações do navegador." });
           return;
         }
+        setPushOff(false);
         const reg = await navigator.serviceWorker.register("/sw.js");
         await navigator.serviceWorker.ready;
         const old = await reg.pushManager.getSubscription();
@@ -89,6 +116,7 @@ export function PushCard({ info }: { info: PushInfo }) {
 
   const disable = () =>
     start(async () => {
+      setPushOff(true);
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       const ep = sub?.endpoint ?? endpoint;
@@ -102,10 +130,12 @@ export function PushCard({ info }: { info: PushInfo }) {
   const toggle = (key: PushEventKey, on: boolean) => {
     const next = EVENTS.map((e) => e.key).filter((k) => (k === key ? on : events.includes(k)));
     setEvents(next);
+    setAlertEvents(next);
     start(async () => {
       const r = await pushSetEvents(next);
       if (r.error) {
         setEvents(events);
+        setAlertEvents(events);
         result(r);
       }
     });
@@ -159,6 +189,17 @@ export function PushCard({ info }: { info: PushInfo }) {
         </>
       )}
 
+      <div className="account-sec">
+        <h3>Onde receber</h3>
+        <label className="check-label">
+          <Toggle checked={panelOn} onCheckedChange={(on) => setPanelAlertsOn(on)} />
+          <span>
+            No painel
+            <span className="muted small"> · avisos na tela enquanto o painel está aberto, só neste navegador</span>
+          </span>
+        </label>
+      </div>
+
       {info.enabled && (
         <div className="account-sec">
           <h3>Avisar quando</h3>
@@ -168,7 +209,7 @@ export function PushCard({ info }: { info: PushInfo }) {
               {e.label}
             </label>
           ))}
-          <span className="muted small">Vale para todos os seus aparelhos.</span>
+          <span className="muted small">Vale para os avisos no painel e para as notificações de todos os seus aparelhos.</span>
         </div>
       )}
     </section>
