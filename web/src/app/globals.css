@@ -3105,3 +3105,31 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 @layer components { .dev-filters .dev-search input { padding-left: 38px; } }
 @layer components { section.carga-who dl.device-kv dt { justify-content: flex-start !important; text-align: left !important; } section.carga-who dl.device-kv dd { justify-content: flex-end !important; text-align: right !important; } }
 @layer components { section.carga-who dl.device-kv :is(dt, dd) { flex-direction: row !important; align-items: center !important; min-height: 28px !important; } }
+@layer components {
+/* seleção na tabela de aparelhos (revisão 02/12): caixa redonda a 16 px da borda, check animado e a linha toda pintada */
+.main table.devices-grid .sel-box { left: 16px; width: 22px; }
+.main table.devices-grid tr:is(:hover, :focus-within, .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(24px); }
+.main table.devices-grid .sel-box input[type="checkbox"] {
+  width: 22px; height: 22px; min-width: 22px; border-radius: 50%; border: 1.5px solid var(--field-line); background-color: var(--canvas);
+  transition: opacity .12s ease-out, background-color .16s ease-out, border-color .16s ease-out;
+}
+.main table.devices-grid .sel-box input[type="checkbox"]::after {
+  content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid var(--on-blue); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0); transition: transform .18s cubic-bezier(.34, 1.56, .64, 1);
+}
+.main table.devices-grid .sel-box input[type="checkbox"]:checked { background-color: var(--blue); border-color: var(--blue); animation: sel-pop .22s ease-out; }
+.main table.devices-grid .sel-box input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
+@keyframes sel-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+/* linha selecionada: o fundo é da linha inteira (a grade não pinta só as células) */
+.main table.devices-grid tbody tr.selected { background: var(--blue-tint); }
+.main table.devices-grid tbody tr.selected td { background: transparent; }
+.main table.devices-grid tbody tr.selected:hover { background: var(--blue-tint); }
+@media (prefers-reduced-motion: reduce) {
+  .main table.devices-grid .sel-box input[type="checkbox"], .main table.devices-grid .sel-box input[type="checkbox"]::after { transition: none; animation: none; }
+}
+}
+@layer components {
+.main table.devices-grid th.sel-cell { transition: padding-left .12s ease-out; }
+.main table.devices-grid:is(.has-sel) th.sel-cell, .main table.devices-grid thead tr:is(:hover, :focus-within) th.sel-cell { padding-left: 24px; }
+@media (prefers-reduced-motion: reduce) { .main table.devices-grid th.sel-cell { transition: none; } }
+}
