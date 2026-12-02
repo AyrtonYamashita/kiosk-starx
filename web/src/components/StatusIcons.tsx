@@ -37,21 +37,30 @@ export function wifiLevel(dbm: number) {
 
 const ARCS = ["M8.5 16.429a5 5 0 0 1 7 0", "M5 12.859a10 10 0 0 1 14 0", "M2 8.82a15 15 0 0 1 20 0"];
 
-/** Ícone de um nível de sinal (para a legenda e os filtros), sem valor de dBm. */
-export function WifiGlyph({ level, size, label }: { level: number; size?: number; label?: string }) {
+/**
+ * Ícone de um nível de sinal (para a legenda e os filtros), sem valor de dBm. Com `animate` (estado ao vivo), a última
+ * barra preenchida pulsa (no "fraco", o ponto da base) e, no crítico, a exclamação; o excelente fica parado.
+ */
+export function WifiGlyph({ level, size, label, animate }: { level: number; size?: number; label?: string; animate?: boolean }) {
   const l = WIFI_LEVELS[level];
+  const pulseArc = animate && l.arcs > 0 && l.arcs < ARCS.length ? l.arcs - 1 : -1;
   return (
     <Svg label={label ?? `Sinal ${l.label.toLowerCase()}`} tone={l.tone} size={size}>
-      <path d="M12 20h.01" />
-      {ARCS.map((d, i) => (i < Math.max(l.arcs, 0) ? <path key={i} d={d} /> : <g key={i} opacity={0.25}><path d={d} /></g>))}
-      {l.arcs < 0 && (<><path d="M20 2v3.2" /><path d="M20 7.6h.01" /></>)}
+      <path d="M12 20h.01" className={animate && l.arcs === 0 ? "ico-pulse" : undefined} />
+      {ARCS.map((d, i) => (i < Math.max(l.arcs, 0) ? <path key={i} d={d} className={i === pulseArc ? "ico-pulse" : undefined} /> : <g key={i} opacity={0.25}><path d={d} /></g>))}
+      {l.arcs < 0 && (
+        <g className={animate ? "ico-alert" : undefined}>
+          <path d="M20 2v3.2" />
+          <path d="M20 7.6h.01" />
+        </g>
+      )}
     </Svg>
   );
 }
 
 export function WifiLevel({ dbm, size }: { dbm: number; size?: number }) {
   const lv = wifiLevel(dbm);
-  return <WifiGlyph level={lv} size={size} label={`Sinal ${WIFI_LEVELS[lv].label.toLowerCase()}, ${minus(dbm)} dBm`} />;
+  return <WifiGlyph level={lv} size={size} animate label={`Sinal ${WIFI_LEVELS[lv].label.toLowerCase()}, ${minus(dbm)} dBm`} />;
 }
 
 export function WifiOff({ size, label = "Offline" }: { size?: number; label?: string }) {
@@ -73,13 +82,20 @@ export const BATTERY_LEVELS = [
 
 export const batteryLevel = (pct: number) => (pct >= 70 ? 0 : pct >= 40 ? 1 : pct >= 15 ? 2 : 3);
 
-export function BatteryGlyph({ level, size, label }: { level: number | null; size?: number; label?: string }) {
+/** Com `animate` (estado ao vivo): a última barra pulsa e, na crítica, a exclamação; a cheia fica parada. */
+export function BatteryGlyph({ level, size, label, animate }: { level: number | null; size?: number; label?: string; animate?: boolean }) {
   const l = level == null ? null : BATTERY_LEVELS[level];
+  const pulseBar = animate && l && l.bars > 0 && l.bars < 3 ? l.bars - 1 : -1;
   return (
     <Svg label={label ?? (l ? `Bateria ${l.label.toLowerCase()}` : "Bateria desconhecida")} tone={l ? l.tone : "none"} size={size}>
       <rect x="2" y="6" width="16" height="12" rx="2" /><path d="M22 11v2" />
-      {l && [6, 10, 14].map((x, i) => (i < Math.max(l.bars, 0) ? <path key={x} d={`M${x} 10v4`} /> : null))}
-      {l && l.bars < 0 && (<><path d="M10 9.5v3" /><path d="M10 15h.01" /></>)}
+      {l && [6, 10, 14].map((x, i) => (i < Math.max(l.bars, 0) ? <path key={x} d={`M${x} 10v4`} className={i === pulseBar ? "ico-pulse" : undefined} /> : null))}
+      {l && l.bars < 0 && (
+        <g className={animate ? "ico-alert" : undefined}>
+          <path d="M10 9.5v3" />
+          <path d="M10 15h.01" />
+        </g>
+      )}
     </Svg>
   );
 }
@@ -87,7 +103,7 @@ export function BatteryGlyph({ level, size, label }: { level: number | null; siz
 export function BatteryLevel({ pct, charging, size }: { pct: number | null; charging?: boolean; size?: number }) {
   const lv = pct == null ? null : batteryLevel(pct);
   const label = lv == null ? "Bateria desconhecida" : `Bateria ${BATTERY_LEVELS[lv].label.toLowerCase()}, ${pct}%${charging ? ", carregando" : ""}`;
-  return <BatteryGlyph level={lv} size={size} label={label} />;
+  return <BatteryGlyph level={lv} size={size} label={label} animate />;
 }
 
 /* ---- Modo kiosk (ícone próprio, starx-kiosk-brand/assets/kiosk-mode.svg). App desatualizado não tem ícone: versão em âmbar. */

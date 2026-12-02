@@ -3151,3 +3151,11 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 }
 }
 @layer components { .side-brand-mark .sx-star { transform-box: view-box; transform-origin: 32px 32px; } }
+@layer components {
+/* ícones de estado ao vivo: última barra pulsando; exclamação do crítico pulsando mais forte */
+.status-ico .ico-pulse { animation: ico-pulse 1.6s ease-in-out infinite; }
+.status-ico .ico-alert { transform-box: fill-box; transform-origin: center; animation: ico-alert 1.1s ease-in-out infinite; }
+@keyframes ico-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes ico-alert { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .35; scale: .8; } }
+@media (prefers-reduced-motion: reduce) { .status-ico :is(.ico-pulse, .ico-alert) { animation: none; } }
+}
