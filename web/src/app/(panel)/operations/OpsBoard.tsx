@@ -251,8 +251,8 @@ const OpsCardView = memo(function OpsCardView({ c, cat, serverNow }: { c: OpsCar
   const pulse = useScanPulse(op?.id ?? null, op?.read.qty ?? null, op?.scanErrors ?? null);
   const screenOff = c.screen === "apagada" || c.screen === "desligado";
   const offline = useClockValue((now) => isOffline(c.lastSeenAt, now), serverNow);
-  // ritmo: volumes por hora a partir do tempo médio por volume; parado = 0 vol/h
-  const perHour = cat === "idle" ? 0 : op?.avgSecPerVolume ? Math.round(3600 / op.avgSecPerVolume) : null;
+  // ritmo: segundos por volume (tempo médio entre bipagens); parado não mostra número
+  const secPerVol = op?.avgSecPerVolume ? Math.max(1, Math.round(op.avgSecPerVolume)) : null;
   const label = cat === "off" && offline && !screenOff ? "Sem sinal" : CAT_LABEL[cat];
 
   return (
@@ -307,7 +307,9 @@ const OpsCardView = memo(function OpsCardView({ c, cat, serverNow }: { c: OpsCar
             </div>
             <div>
               <dt>Ritmo</dt>
-              <dd>{perHour !== null ? <Num value={perHour} suffix=" vol/h" /> : <span className="muted">aguardando</span>}</dd>
+              <dd>
+                {cat === "idle" ? <span className="muted">parado</span> : secPerVol !== null ? <Num value={secPerVol} suffix=" s/vol" /> : <span className="muted">aguardando</span>}
+              </dd>
             </div>
             <div>
               <dt>Término est.</dt>

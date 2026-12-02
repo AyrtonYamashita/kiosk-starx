@@ -248,7 +248,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
               </div>
               <div>
                 <span className="section-label">Ritmo</span>
-                <strong>{op.avgSecPerVolume ? <Num value={Math.round(3600 / op.avgSecPerVolume)} suffix=" vol/h" /> : "—"}</strong>
+                <strong>{op.avgSecPerVolume ? <Num value={Math.max(1, Math.round(op.avgSecPerVolume))} suffix=" s/vol" /> : "—"}</strong>
                 <span className="muted small">
                   <Num value={op.scans} /> bipagens
                 </span>
