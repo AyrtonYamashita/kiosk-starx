@@ -101,7 +101,7 @@ const navKey = (user: string) => `starx.nav.collapsed.${user}`;
  * Padrão do canvas: o menu aparece expandido em Aparelhos e no Acompanhamento ao vivo e recolhido nas demais telas
  * (e sempre na página do aparelho, por causa do mapa). Se o usuário escolheu (botão de recolher), vale a escolha dele.
  */
-const collapsedByDefault = (p: string) => !(p === "/" || p === "/operations" || p === "/operations/codigo");
+const collapsedByDefault = (p: string) => !(p === "/operations" || p === "/operations/codigo");
 
 /**
  * Uma tela pode pedir o menu recolhido enquanto mostra um painel ao lado dele (ex.: filtros de Aparelhos):

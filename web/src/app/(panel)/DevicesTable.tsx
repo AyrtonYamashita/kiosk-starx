@@ -210,8 +210,8 @@ export function DevicesTable({
   current: { versionName: string; versionCode: number; codes: Record<string, number> } | null;
 }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
-  // painel de filtros (desktop): aparece com o menu lateral recolhido (canvas "Painel · com filtros"); com o menu
-  // expandido a tabela ocupa a largura toda (canvas "Painel"). Quem decide é o CSS, pelo data-nav da .shell.
+  // painel de filtros (desktop): sempre à esquerda da tabela (canvas "Painel · com filtros"); o menu lateral começa
+  // recolhido nesta tela (BRAND), mas expandir não esconde os filtros.
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch }));
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const [selected, setSelected] = useState<Set<string>>(new Set());

@@ -2048,8 +2048,6 @@ button.logout, .logout { height: 44px; gap: 10px; padding: 0 12px; border-radius
 .page-head-theme { width: 44px; height: 44px; border-radius: var(--radius-field); border: 1px solid var(--muted); background: var(--canvas); }
 .mono-count { font-family: var(--font-sans); font-size: 14px; color: var(--soft); }
 @media (min-width: 768px) { .dev-chips { display: none; } }
-.shell:not([data-nav="collapsed"]) .dev-layout { grid-template-columns: minmax(0, 1fr); }
-.shell:not([data-nav="collapsed"]) .dev-filters { display: none; }
 
 /* tabela de aparelhos (Painel-claro.html): grade 120 / 1,2fr / 1fr / 150 / 110 / 64 / 112 / 108, cabeçalho 48, linha 56 */
 table.devices-grid { display: block; width: 100%; border-collapse: separate; font-size: 14px; }
@@ -3076,3 +3074,32 @@ ol.grid-apps .icon-btn { width: 44px; height: 44px; }
 .main table.gt td.strong5 { font-weight: 500; }
 .main table.users-gt td.end :is(button, a) { width: 44px; height: 44px; }
 }
+@layer components {
+/* correções da revisão (02/12) */
+/* 1. checkbox marcado: fundo azul e sinal; a regra dos campos do filtro não pinta mais checkbox/radio */
+.dev-filters :is(select, input:not([type="checkbox"], [type="radio"])) { background-color: var(--canvas); }
+.dev-filters input[type="checkbox"] { background-color: var(--canvas); }
+input[type="checkbox"] { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; min-width: 20px; padding: 0; margin: 0; flex: none; border-radius: 6px; cursor: pointer; }
+input[type="checkbox"]:checked, .dev-filters input[type="checkbox"]:checked { background-color: var(--blue); border-color: var(--blue); }
+input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--on-blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* 3. menu recolhido: logo 30, 12 de espaço, botão de expandir 44 e 16 até os ícones (Painel-claro-recolhido.html) */
+.sidebar.collapsed .side-top { height: auto; flex-direction: column; align-items: center; gap: 12px; }
+.sidebar.collapsed a.side-brand { height: 30px; width: 44px; }
+.sidebar.collapsed button.side-collapse { margin: 0; }
+.sidebar.collapsed .side-nav { margin-top: 0; gap: 6px; align-items: center; }
+/* 4. caixa de seleção na margem da linha, não por cima do nome */
+.main table.devices-grid :is(th, td).sel-cell { position: static; }
+.main table.devices-grid .sel-box { position: absolute; left: 0; top: 0; width: 24px; height: 100%; display: grid; place-items: center; }
+/* 5. tipos de erro: o :hover antigo trocava a grade; agora só muda o fundo */
+ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-template-columns: minmax(0,1.6fr) 110px minmax(0,1fr) 140px 28px; column-gap: 12px; gap: 0 12px; padding: 0 24px; min-height: 0; height: 49px; background: var(--subtle); color: var(--ink); text-decoration: none; }
+/* 6. sem linha embaixo dos títulos das tabelas em grade */
+.main :is(table.devices-grid, table.gt) th { border: 0; border-bottom: 0; }
+}
+@layer components {
+/* 4b. com a caixa visível (mouse na linha, foco ou seleção), o nome abre espaço em vez de ficar colado nela */
+.main table.devices-grid a.dev-link { display: inline-block; transition: transform .12s ease-out; }
+.main table.devices-grid tr:is(:hover, :focus-within, .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(22px); }
+@media (prefers-reduced-motion: reduce) { .main table.devices-grid a.dev-link { transition: none; } }
+}
+@layer components { .dev-filters .dev-search input { padding-left: 38px; } }
