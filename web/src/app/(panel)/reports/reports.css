@@ -72,9 +72,12 @@
   .rp-huge { font-family: var(--font-display); font-size: 44px; font-weight: 500; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
   .rp-big-32 { font-family: var(--font-display); font-size: 32px; font-weight: 500; color: var(--ink); }
   .rp-seg { display: flex; gap: 2px; height: 16px; }
-  .rp-seg > span { min-width: 0; }
-  .rp-seg .ok { background: color-mix(in srgb, var(--blue) 35%, var(--surface)); border-radius: 8px 0 0 8px; }
-  .rp-seg .bad { background: var(--bad); border-radius: 0 8px 8px 0; }
+  .rp-seg > span { border-radius: 0; min-width: 6px; }
+  .rp-seg > span:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  .rp-seg > span:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  .rp-seg .ok { background: color-mix(in srgb, var(--blue) 35%, var(--surface)); }
+  .rp-seg .bad { background: var(--bad); }
+  .rp-seg .empty { background: var(--subtle); }
   .rp-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
   .rp-legend > span { display: flex; align-items: center; gap: 8px; }
   .rp-legend .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }

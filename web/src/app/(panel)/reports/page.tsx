@@ -281,8 +281,10 @@ function ErrorLoads({ r }: { r: OpsReport }) {
         <span>das cargas tiveram ao menos 1 erro exibido no coletor</span>
       </div>
       <div className="rp-seg rp-tip" data-tip={`${fInt(c.withErrors)} de ${fInt(c.started)} cargas com erro`} aria-hidden>
-        <span className="ok" style={{ flex: 100 - pct }} />
-        <span className="bad" style={{ flex: pct }} />
+        {/* só as partes com valor: a ponta de fora de cada uma é arredondada (100% de erro = barra inteira vermelha) */}
+        {c.started === 0 ? <span className="empty" style={{ flex: 1 }} /> : null}
+        {c.started > 0 && pct < 100 && <span className="ok" style={{ flex: 100 - pct }} />}
+        {c.started > 0 && pct > 0 && <span className="bad" style={{ flex: pct }} />}
       </div>
       <div className="rp-legend">
         <span>
