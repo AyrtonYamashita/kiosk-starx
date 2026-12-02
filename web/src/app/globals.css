@@ -3099,7 +3099,7 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 @layer components {
 /* 4b. com a caixa visível (mouse na linha, foco ou seleção), o nome abre espaço em vez de ficar colado nela */
 .main table.devices-grid a.dev-link { display: inline-block; transition: transform .12s ease-out; }
-.main table.devices-grid tr:is(:hover, :focus-within, .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(22px); }
+.main table.devices-grid tr:is(:hover, :has(.sel-box input:focus-visible), .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(22px); }
 @media (prefers-reduced-motion: reduce) { .main table.devices-grid a.dev-link { transition: none; } }
 }
 @layer components { .dev-filters .dev-search input { padding-left: 38px; } }
@@ -3108,7 +3108,7 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 @layer components {
 /* seleção na tabela de aparelhos (revisão 02/12): caixa redonda a 16 px da borda, check animado e a linha toda pintada */
 .main table.devices-grid .sel-box { left: 16px; width: 22px; }
-.main table.devices-grid tr:is(:hover, :focus-within, .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(24px); }
+.main table.devices-grid tr:is(:hover, :has(.sel-box input:focus-visible), .selected) a.dev-link, .main table.devices-grid.has-sel a.dev-link { transform: translateX(24px); }
 .main table.devices-grid .sel-box input[type="checkbox"] {
   width: 22px; height: 22px; min-width: 22px; border-radius: 50%; border: 1.5px solid var(--field-line); background-color: var(--canvas);
   transition: opacity .12s ease-out, background-color .16s ease-out, border-color .16s ease-out;
@@ -3130,6 +3130,6 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 }
 @layer components {
 .main table.devices-grid th.sel-cell { transition: padding-left .12s ease-out; }
-.main table.devices-grid:is(.has-sel) th.sel-cell, .main table.devices-grid thead tr:is(:hover, :focus-within) th.sel-cell { padding-left: 24px; }
+.main table.devices-grid:is(.has-sel) th.sel-cell, .main table.devices-grid thead tr:is(:hover, :has(.sel-box input:focus-visible)) th.sel-cell { padding-left: 24px; }
 @media (prefers-reduced-motion: reduce) { .main table.devices-grid th.sel-cell { transition: none; } }
 }
