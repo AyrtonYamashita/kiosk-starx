@@ -94,13 +94,15 @@ function passes(d: DeviceSummary, f: Filters, q: string) {
   const conn = f.status.filter((s) => s !== "kiosk");
   if (conn.length && !conn.includes(d.online ? "online" : "offline")) return false;
   if (f.status.includes("kiosk") && !kioskOn(d)) return false;
+  // -1 nos filtros de sinal e bateria: "Offline" e "Sem bateria" (sem leitura)
   if (f.wifi.length) {
     const r = rssiOf(d);
-    if (r == null || !d.online || !f.wifi.includes(wifiLevel(r))) return false;
+    const lv = !d.online ? -1 : r == null ? null : wifiLevel(r);
+    if (lv == null || !f.wifi.includes(lv)) return false;
   }
   if (f.battery.length) {
     const b = d.battery?.level;
-    if (b == null || !f.battery.includes(batteryLevel(b))) return false;
+    if (!f.battery.includes(b == null ? -1 : batteryLevel(b))) return false;
   }
   if (f.user && (d.loggedUser ?? NONE) !== f.user) return false;
   if (f.profile && (d.profileId ?? NONE) !== f.profile) return false;
@@ -341,6 +343,9 @@ export function DevicesTable({
               <WifiGlyph level={i} size={20} />
             </button>
           ))}
+          <button type="button" className="icon-toggle" aria-pressed={f.wifi.includes(-1)} title="Offline (sem contato recente)" onClick={() => set({ wifi: toggleIn(f.wifi, -1) })}>
+            <WifiOff size={20} label="Offline" />
+          </button>
         </div>
       </fieldset>
       <fieldset className="filter-group">
@@ -351,6 +356,9 @@ export function DevicesTable({
               <BatteryGlyph level={i} size={20} />
             </button>
           ))}
+          <button type="button" className="icon-toggle" aria-pressed={f.battery.includes(-1)} title="Sem bateria (o aparelho não informou a carga)" onClick={() => set({ battery: toggleIn(f.battery, -1) })}>
+            <BatteryGlyph level={null} size={20} label="Sem bateria" />
+          </button>
         </div>
       </fieldset>
       <SelectFilter title="Colaborador" all="Todos" value={f.user} opts={opts.user} onChange={(v) => set({ user: v })} />
