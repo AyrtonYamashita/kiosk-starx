@@ -230,11 +230,11 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 function WeeklyLine({ weeks }: { weeks: OpsReport["errors"]["weekly"] }) {
   const pts = weeks.map((w) => ({ label: dm(w.week), v: w.started ? (w.withErrors / w.started) * 100 : 0, w }));
   if (!pts.length) return <span className="rp-note">Sem cargas no período.</span>;
-  const max = Math.max(...pts.map((p) => p.v), 1);
+  const max = Math.max(...pts.map((p) => p.v));
   const min = Math.min(...pts.map((p) => p.v));
-  const span = Math.max(max - min, 4);
   const x = (i: number) => (pts.length === 1 ? 150 : 14 + (i * 272) / (pts.length - 1));
-  const y = (v: number) => 62 - ((v - min) / span) * 40;
+  // como na referência: menos erro fica mais alto (melhora sobe), na faixa de 22 a 62; semanas iguais ficam no meio
+  const y = (v: number) => (max - min < 0.05 ? 42 : 22 + ((v - min) / (max - min)) * 40);
   const first = pts[0];
   const last = pts[pts.length - 1];
   return (
@@ -277,7 +277,8 @@ function ErrorLoads({ r }: { r: OpsReport }) {
     <section className="rp-card rp-pad">
       <CardHead title="Cargas bipadas com erro" sub="Quanto da operação passa por erro na tela do coletor" />
       <div className="rp-hero">
-        <span className="rp-huge">{fPct(c.errorLoadsPct)}%</span>
+        {/* número exato sem ",0" (100%, 0%): cabe na linha com o texto, como na referência */}
+        <span className="rp-huge">{c.errorLoadsPct != null && Math.abs(c.errorLoadsPct - Math.round(c.errorLoadsPct)) < 0.05 ? fInt(c.errorLoadsPct) : fPct(c.errorLoadsPct)}%</span>
         <span>das cargas tiveram ao menos 1 erro exibido no coletor</span>
       </div>
       <div className="rp-seg rp-tip" data-tip={`${fInt(c.withErrors)} de ${fInt(c.started)} cargas com erro`} aria-hidden>
