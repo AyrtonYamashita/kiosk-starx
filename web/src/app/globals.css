@@ -3103,3 +3103,5 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 @media (prefers-reduced-motion: reduce) { .main table.devices-grid a.dev-link { transition: none; } }
 }
 @layer components { .dev-filters .dev-search input { padding-left: 38px; } }
+@layer components { section.carga-who dl.device-kv dt { justify-content: flex-start !important; text-align: left !important; } section.carga-who dl.device-kv dd { justify-content: flex-end !important; text-align: right !important; } }
+@layer components { section.carga-who dl.device-kv :is(dt, dd) { flex-direction: row !important; align-items: center !important; min-height: 28px !important; } }
