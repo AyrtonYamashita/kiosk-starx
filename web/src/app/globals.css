@@ -3161,3 +3161,16 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 }
 @layer components { .dev-filters .icon-toggles { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-columns: auto; gap: 4px; } .dev-filters button.icon-toggle { display: grid; place-items: center; } }
 @layer components { .dev-filters button.icon-toggle { height: auto; aspect-ratio: 1 / 1; min-height: 0; padding: 0; border-radius: 10px; } }
+
+/* Gráfico "Operação ao longo do tempo": mais leve e denso (barras finas, sem caixas nem negrito; aviso em tom neutro) */
+@layer components {
+  .load-bars-alert.bad, .load-bars-alert.good { background: var(--subtle); color: var(--mid); font-weight: 400; }
+  .load-bars-alert { padding: 8px 12px; font-size: 13px; }
+  .load-bars-ok { fill: var(--icon-good); fill-opacity: .8; }
+  .load-bars-ok.peak { stroke: none; fill-opacity: 1; }
+  .load-bars-err { fill: var(--icon-bad); fill-opacity: .9; }
+  .load-bars-worst { fill: none; stroke: var(--icon-bad); stroke-width: 1; stroke-dasharray: 3 3; stroke-opacity: .55; }
+  .load-bars .load-bars-tag { font-size: 11px; font-weight: 400; }
+  .load-bars .chart-grid { stroke: var(--rule); }
+  .load-bars .chart-label { font-size: 11px; fill: var(--soft); }
+}

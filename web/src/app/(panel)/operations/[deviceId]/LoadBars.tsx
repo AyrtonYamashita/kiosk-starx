@@ -2,16 +2,18 @@ import { CircleCheck } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { fmtTime } from "@/lib/opsFormat";
 
-/** barras por minuto; carga com mais de 4 h volta para 5 min (240 barras ou mais ficam finas demais) */
 const MINUTE_MS = 60_000;
-const LONG_LOAD_MS = 4 * 60 * MINUTE_MS;
+/** tamanhos de barra possíveis: o menor que caiba no limite de barras, para o gráfico ficar denso em qualquer duração */
+const BUCKETS_MS = [10, 15, 30, 60, 120, 300, 600, 900, 1800].map((s) => s * 1000);
+const fmtBucket = (ms: number) => (ms < MINUTE_MS ? `${ms / 1000} s` : ms === MINUTE_MS ? "1 minuto" : `${ms / MINUTE_MS} minutos`);
 const PAD = { top: 22, right: 6, bottom: 24, left: 34 };
 
 type Bucket = { t: number; ok: number; err: number };
 
 /**
- * "Operação ao longo do tempo": barras a cada 5 min com lidos (verde) e erros de bipagem (vermelho) empilhados.
- * Faixa tracejada vermelha "Mais erros" na janela com mais erros e contorno verde "Pico de acertos" no maior balde.
+ * "Operação ao longo do tempo": lidos (verde) e erros de bipagem (vermelho) empilhados, em barras finas cujo
+ * intervalo (10 s a 30 min) se ajusta à duração da carga. Linha tracejada "Mais erros" no intervalo com mais erros
+ * e a marca "Pico de acertos" no maior.
  * Em cima, uma faixa conta o que houve (com erros, quantos e quando; sem erros, a assertividade). Só tokens de cor.
  */
 export function LoadBars({
@@ -34,11 +36,13 @@ export function LoadBars({
 }) {
   const W = compact ? 326 : 1218;
   const H = compact ? 190 : 230;
-  const BUCKET_MS = endAt - new Date(startedAt).getTime() > LONG_LOAD_MS ? 5 * MINUTE_MS : MINUTE_MS;
+  const span = Math.max(MINUTE_MS, endAt - new Date(startedAt).getTime());
+  const maxBars = compact ? 60 : 150;
+  const BUCKET_MS = BUCKETS_MS.find((b) => span / b <= maxBars) ?? BUCKETS_MS[BUCKETS_MS.length - 1];
   const t0 = Math.floor(new Date(startedAt).getTime() / BUCKET_MS) * BUCKET_MS;
   const t1 = Math.max(endAt, t0 + BUCKET_MS);
-  const n = Math.min(720, Math.max(1, Math.ceil((t1 - t0) / BUCKET_MS)));
-  const bucketLabel = BUCKET_MS === MINUTE_MS ? "a cada minuto" : "a cada 5 minutos";
+  const n = Math.min(maxBars + 2, Math.max(1, Math.ceil((t1 - t0) / BUCKET_MS)));
+  const bucketLabel = `a cada ${fmtBucket(BUCKET_MS)}`;
   const buckets: Bucket[] = Array.from({ length: n }, (_, i) => ({ t: t0 + i * BUCKET_MS, ok: 0, err: 0 }));
   const idx = (t: number) => Math.min(n - 1, Math.max(0, Math.floor((t - t0) / BUCKET_MS)));
 
@@ -69,16 +73,19 @@ export function LoadBars({
   const who = user ?? "O colaborador";
   const summary =
     errTotal > 0
-      ? `${who} teve ${errTotal} ${errTotal === 1 ? "erro" : "erros"} de bipagem; o maior número entre ${clock(buckets[worst].t)} e ${clock(buckets[worst].t + BUCKET_MS)}.`
+      ? `${who} teve ${errTotal} ${errTotal === 1 ? "erro" : "erros"} de bipagem; o maior número ${BUCKET_MS < MINUTE_MS ? `por volta das ${clock(buckets[worst].t)}` : `entre ${clock(buckets[worst].t)} e ${clock(buckets[worst].t + BUCKET_MS)}`}.`
       : rate !== null
         ? `Sem erros de bipagem: assertividade de ${String(rate).replace(".", ",")}%.`
         : "Ainda sem bipagens nesta carga.";
-  // horas no eixo em passos redondos conforme a duração (5, 10, 15, 30 ou 60 min; no celular, o dobro)
+  // horas no eixo em passos redondos conforme a duração (2, 5, 10, 15, 30 ou 60 min; no celular, o dobro).
+  // A marca vai na barra que contém a hora redonda (fuso do Brasil é hora cheia, então o resto em UTC serve).
   const spanMin = (n * BUCKET_MS) / MINUTE_MS;
-  const stepMin = (spanMin <= 30 ? 5 : spanMin <= 60 ? 10 : spanMin <= 120 ? 15 : spanMin <= 240 ? 30 : 60) * (compact ? 2 : 1);
-  const labelAt = (t: number) => {
-    const [hh, mm] = clock(t).split(":").map(Number);
-    return (hh * 60 + mm) % stepMin === 0;
+  const stepMs = (spanMin <= 12 ? 2 : spanMin <= 30 ? 5 : spanMin <= 60 ? 10 : spanMin <= 120 ? 15 : spanMin <= 240 ? 30 : 60) * (compact ? 2 : 1) * MINUTE_MS;
+  // etiqueta perto da borda alinha para dentro, sem encostar no eixo
+  const anchor = (i: number) => (i < n * 0.08 ? "start" : i > n * 0.92 ? "end" : "middle");
+  const tickIn = (t: number) => {
+    const mark = Math.ceil(t / stepMs) * stepMs;
+    return mark < t + BUCKET_MS ? mark : null;
   };
 
   return (
@@ -87,7 +94,7 @@ export function LoadBars({
         {errTotal > 0 ? <TriangleAlert size={18} strokeWidth={1.75} /> : <CircleCheck size={18} strokeWidth={1.75} aria-hidden />}
         <span>{summary}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className={compact ? "compact" : undefined} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos ${BUCKET_MS === MINUTE_MS ? "de 1 minuto" : "de 5 minutos"}.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={compact ? "compact" : undefined} role="img" aria-label={`${summary} ${okTotal} volumes lidos em ${n} intervalos de ${fmtBucket(BUCKET_MS)}.`}>
         {ticks.map((v) => (
           <g key={v}>
             <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} />
@@ -98,28 +105,30 @@ export function LoadBars({
         ))}
         {worst >= 0 && (
           <g>
-            <rect className="load-bars-worst" x={PAD.left + worst * bw} y={PAD.top - 4} width={bw} height={ih + 4} rx={6} />
-            <text className="chart-label load-bars-tag bad" x={PAD.left + worst * bw + bw / 2} y={PAD.top - 10} textAnchor="middle">
+            <line className="load-bars-worst" x1={PAD.left + worst * bw + bw / 2} x2={PAD.left + worst * bw + bw / 2} y1={PAD.top - 2} y2={y(0)} />
+            <text className="chart-label load-bars-tag bad" x={PAD.left + worst * bw + bw / 2} y={PAD.top - 8} textAnchor={anchor(worst)}>
               Mais erros
             </text>
           </g>
         )}
         {buckets.map((b, i) => {
-          const x = PAD.left + i * bw + bw * 0.18;
-          const w = Math.max(1, bw * 0.64);
+          // barras finas: 70% do intervalo, entre 1 e 8 px (carga curta não vira blocos largos), cantos de no máximo 2
+          const w = Math.min(8, Math.max(1, bw * 0.7));
+          const x = PAD.left + i * bw + (bw - w) / 2;
+          const tick = tickIn(b.t);
           return (
             <g key={b.t}>
               <title>{`${clock(b.t)}–${clock(b.t + BUCKET_MS)}: ${b.ok} lidos, ${b.err} erros`}</title>
-              {b.ok > 0 && <rect className={`load-bars-ok${i === peak ? " peak" : ""}`} x={x} y={y(b.ok)} width={w} height={y(0) - y(b.ok)} rx={Math.min(3, w / 3)} />}
-              {b.err > 0 && <rect className="load-bars-err" x={x} y={y(b.ok + b.err)} width={w} height={y(b.ok) - y(b.ok + b.err)} rx={Math.min(3, w / 3)} />}
+              {b.ok > 0 && <rect className={`load-bars-ok${i === peak ? " peak" : ""}`} x={x} y={y(b.ok)} width={w} height={y(0) - y(b.ok)} rx={Math.min(2, w / 3)} />}
+              {b.err > 0 && <rect className="load-bars-err" x={x} y={y(b.ok + b.err)} width={w} height={y(b.ok) - y(b.ok + b.err)} rx={Math.min(2, w / 3)} />}
               {i === peak && i !== worst && (
-                <text className="chart-label load-bars-tag good" x={x + w / 2} y={y(b.ok + b.err) - 8} textAnchor="middle">
+                <text className="chart-label load-bars-tag good" x={anchor(i) === "start" ? x : anchor(i) === "end" ? x + w : x + w / 2} y={y(b.ok + b.err) - 8} textAnchor={anchor(i)}>
                   Pico de acertos
                 </text>
               )}
-              {labelAt(b.t) && (
+              {tick !== null && (
                 <text className="chart-label" x={PAD.left + i * bw + bw / 2} y={H - 6} textAnchor="middle">
-                  {clock(b.t)}
+                  {clock(tick)}
                 </text>
               )}
             </g>
