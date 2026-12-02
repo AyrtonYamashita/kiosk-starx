@@ -27,7 +27,7 @@ type Entry = Leaf & { icon: Icon; platform?: boolean; children?: Leaf[] };
 
 const isOpsLive = (p: string) => p === "/operations" || (p.startsWith("/operations/") && !p.startsWith("/operations/erros") && !p.startsWith("/operations/codigo"));
 
-/** Menu do pedido de marca: Acompanhamento (Cargas, Erros, Colaboradores, Consultar carga) · Aparelhos · Cadastro (Apps, Perfis) · Conta (Usuários, Privacidade). */
+/** Menu do pedido de marca: Acompanhamento (Cargas, Erros, Colaboradores, Consultar carga, Relatórios) · Aparelhos · Cadastro (Apps, Perfis) · Conta (Usuários, Privacidade). */
 const NAV: Entry[] = [
   { href: "/platform", label: "Empresas", icon: Layers, match: (p) => p.startsWith("/platform"), platform: true, platformOk: true },
   {
@@ -41,6 +41,7 @@ const NAV: Entry[] = [
       { href: "/operations/erros", label: "Erros de bipagem", match: (p) => p.startsWith("/operations/erros"), module: "ssw_reader" },
       { href: "/colaboradores", label: "Colaboradores", match: (p) => p.startsWith("/colaboradores"), module: "ssw_reader" },
       { href: "/operations/codigo", label: "Consultar carga", match: (p) => p.startsWith("/operations/codigo"), module: "ssw_reader" },
+      { href: "/reports", label: "Relatórios", match: (p) => p.startsWith("/reports"), module: "ssw_reader" },
     ],
   },
   { href: "/", label: "Aparelhos", icon: Smartphone, match: (p) => p === "/" || p.startsWith("/devices") },
@@ -422,7 +423,7 @@ export function Sidebar({
 
 type Tab = { href: string; label: string; icon: Icon; match: (p: string) => boolean };
 
-const ACCOUNT_AREA = ["/conta", "/account", "/apps", "/profiles", "/users", "/titulares", "/enroll", "/platform"];
+const ACCOUNT_AREA = ["/conta", "/account", "/reports", "/apps", "/profiles", "/users", "/titulares", "/enroll", "/platform"];
 const TAB_ACCOUNT: Tab = { href: "/conta", label: "Conta", icon: UserRound, match: (p) => ACCOUNT_AREA.some((a) => p.startsWith(a)) };
 const TAB_LIVE: Tab = { href: "/operations", label: "Ao vivo", icon: Radio, match: (p) => p === "/operations" };
 const TAB_LOADS: Tab = { href: "/cargas", label: "Cargas", icon: Truck, match: (p) => p.startsWith("/cargas") || (isOpsLive(p) && p !== "/operations") };
@@ -555,6 +556,10 @@ export function AccountMenu({
 }) {
   const c: Ctx = { role, platformOnly, platform, modules };
   const sections: { title: string; items: { href: string; label: string }[] }[] = [
+    {
+      title: "Análise",
+      items: [{ href: "/reports", label: "Relatórios", module: "ssw_reader" as const }].filter((l) => allowed({ ...l, match: () => false }, c)),
+    },
     {
       title: "Cadastro",
       items: [

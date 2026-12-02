@@ -643,3 +643,51 @@ export interface Collaborator {
   device: { id: string; name: string } | null;
   lastOperation: { id: string; deviceId: string; plate: string; fnLabel: string; startedAt: string; open: boolean } | null;
 }
+
+// ---------------------------------------------------------------- Relatórios (GET /v1/admin/ops/reports)
+
+export interface ReportSummary {
+  started: number;
+  concluded: number;
+  stopped: number;
+  withErrors: number;
+  volumes: number;
+  scanErrors: number;
+  avgLoadSec: number | null;
+  errorLoadsPct: number | null;
+  okScansPct: number | null;
+}
+export interface ReportCollaborator {
+  user: string;
+  operations: number;
+  concluded: number;
+  avgLoadSec: number | null;
+  volumes: number;
+  scanErrors: number;
+  volumesPerHour: number | null;
+  avgIntervalSec: number | null;
+  errorPct: number | null;
+}
+export interface OpsReport {
+  period: { days: 7 | 30 | 90; from: string; to: string; previousFrom: string; timeZone: string };
+  branch: string | null;
+  branches: string[];
+  summary: { current: ReportSummary; previous: ReportSummary };
+  team: { avgLoadSec: number | null; operationsPerCollaborator: number | null; volumesPerHour: number | null; avgIntervalSec: number | null; errorPct: number | null };
+  highlights: {
+    mostActive: ReportCollaborator | null;
+    mostEfficient: ReportCollaborator | null;
+    fastest: ReportCollaborator | null;
+    fewestErrors: ReportCollaborator | null;
+    rules: { efficientMinLoads: number; fastestMinVolumes: number; fewestErrorsMinLoads: number | null };
+  };
+  collaborators: ReportCollaborator[];
+  errors: { total: number; top: { key: string | null; message: string; count: number }[]; weekly: { week: string; started: number; withErrors: number }[] };
+  units: { branch: string | null; errors: number; scans: number; errorPct: number | null }[];
+  shifts: { name: string; start: number; end: number; loads: number; avgLoadSec: number | null }[];
+  /** 7 × 24: segunda a domingo, 0h a 23h (volumes lidos) */
+  heatmap: number[][];
+  stops: { started: number; stopped: number; reasons: { reason: string; label: string; count: number }[] };
+  devices: { id: string; name: string; appVersion: string | null; outdated: boolean | null; errors: number; scans: number; errorPct: number | null }[];
+}
+export type ShiftDef = { name: string; start: number };

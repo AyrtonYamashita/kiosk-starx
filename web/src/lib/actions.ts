@@ -824,3 +824,16 @@ export async function pushTest(): Promise<PushResult> {
     return { error: message(e) };
   }
 }
+
+// ---------------------------------------------------------------- Relatórios: turnos da operação
+
+/** Salva os turnos (só administradores; a API confere). */
+export async function saveShifts(shifts: { name: string; start: number }[]): Promise<{ ok?: string; error?: string }> {
+  try {
+    await api("/v1/admin/ops/shifts", { method: "PUT", body: { shifts } });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/reports");
+  return { ok: "Turnos salvos." };
+}
