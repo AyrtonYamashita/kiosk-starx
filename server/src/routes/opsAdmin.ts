@@ -8,6 +8,22 @@ import { OPS_READER_ON_SQL } from "../ops.js";
 import { audit } from "../auth.js";
 import type { Waker } from "../wake.js";
 import { requireModule, tenantOf } from "../tenant.js";
+import { buildReport, DEFAULT_SHIFTS, REPORT_DAYS, type Shift } from "../opsReports.js";
+
+const ReportQuery = z.object({
+  days: z.coerce
+    .number()
+    .refine((d) => (REPORT_DAYS as readonly number[]).includes(d))
+    .default(30),
+  branch: z.string().trim().min(1).max(80).optional(),
+});
+
+/** Turnos: 1 a 4, nomes curtos, começos diferentes (minutos desde a meia-noite). */
+const Shifts = z
+  .array(z.object({ name: z.string().trim().min(1).max(20), start: z.number().int().min(0).max(1439) }))
+  .min(1)
+  .max(4)
+  .refine((l) => new Set(l.map((x) => x.start)).size === l.length, "dois turnos começando na mesma hora");
 
 /** Painel (sessão normal, escopo de empresa): cards, detalhe de um coletor e ingresso para a conexão ao vivo. */
 export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; config: Config; live: OpsLive; waker: Waker }) {
@@ -326,6 +342,31 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       users,
       functions: Object.entries(FN_LABEL).map(([value, label]) => ({ value, label })),
     };
+  });
+
+  /**
+   * Relatórios (tela /reports): indicadores do período (7, 30 ou 90 dias, no fuso da operação) comparados ao período
+   * anterior de mesmo tamanho, opcionalmente de uma unidade. Definições em opsReports.ts.
+   */
+  app.get("/v1/admin/ops/reports", async (req, reply) => {
+    const q = ReportQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "invalid_query" });
+    return buildReport(db, TZ, tenantOf(req), { days: q.data.days as (typeof REPORT_DAYS)[number], branch: q.data.branch ?? null });
+  });
+
+  /** Turnos da operação (usados em Relatórios). Só administradores mudam. */
+  app.get("/v1/admin/ops/shifts", async (req) => {
+    const r = await db.query<{ shifts: Shift[] }>("SELECT shifts FROM ops_settings WHERE tenant_id = $1", [tenantOf(req)]);
+    return { shifts: r.rows[0]?.shifts ?? DEFAULT_SHIFTS };
+  });
+  app.put("/v1/admin/ops/shifts", async (req, reply) => {
+    if (req.admin?.role !== "admin") return reply.code(403).send({ error: "forbidden", message: "só administradores" });
+    const b = z.object({ shifts: Shifts }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "invalid_body", message: b.error.issues[0]?.message });
+    const shifts = [...b.data.shifts].sort((x, y) => x.start - y.start);
+    await db.query("UPDATE ops_settings SET shifts = $2::jsonb, updated_at = now() WHERE tenant_id = $1", [tenantOf(req), JSON.stringify(shifts)]);
+    await audit(db, req, "ops_shifts_update", { adminId: req.admin!.id, details: { shifts } });
+    return { ok: true, shifts };
   });
 
   /** Chave geral da leitura do SSW e quantos coletores leem agora. */
