@@ -3133,3 +3133,21 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
 .main table.devices-grid:is(.has-sel) th.sel-cell, .main table.devices-grid thead tr:is(:hover, :has(.sel-box input:focus-visible)) th.sel-cell { padding-left: 24px; }
 @media (prefers-reduced-motion: reduce) { .main table.devices-grid th.sel-cell { transition: none; } }
 }
+@layer components {
+/* animação do logo ao recolher/expandir o menu */
+.side-brand-mark { display: inline-flex; align-items: center; }
+.side-brand-mark .sx-star { transform-box: fill-box; transform-origin: center; }
+.side-brand-mark .sx-corners { transform-box: view-box; transform-origin: 32px 32px; }
+.side-brand-mark.anim-collapse .sx-star { animation: sx-spin .45s cubic-bezier(.34, 1.56, .64, 1); }
+.side-brand-mark.anim-collapse .sx-corners { animation: sx-close .4s ease-out; }
+.side-brand-mark.anim-expand .sx-star { animation: sx-spin-back .45s cubic-bezier(.34, 1.56, .64, 1); }
+.side-brand-mark.anim-expand .sx-word { display: inline-block; animation: sx-word-in .32s ease-out .08s both; }
+@keyframes sx-spin { from { rotate: -90deg; scale: .6; } to { rotate: 0deg; scale: 1; } }
+@keyframes sx-spin-back { from { rotate: 90deg; scale: .6; } to { rotate: 0deg; scale: 1; } }
+@keyframes sx-close { from { scale: 1.25; opacity: .4; } to { scale: 1; opacity: 1; } }
+@keyframes sx-word-in { from { opacity: 0; translate: -10px 0; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .side-brand-mark :is(.sx-star, .sx-corners, .sx-word) { animation: none !important; }
+}
+}
+@layer components { .side-brand-mark .sx-star { transform-box: view-box; transform-origin: 32px 32px; } }

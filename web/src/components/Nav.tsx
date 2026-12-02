@@ -252,8 +252,11 @@ export function Sidebar({
   const collapsed =
     override && override.path === path ? override.collapsed : path.startsWith("/devices/") ? true : pref !== null ? pref : routeDefault;
 
+  // conta os cliques em recolher/expandir: a animação do logo só roda depois do primeiro
+  const [brandAnim, setBrandAnim] = useState(0);
   const toggle = () => {
     const next = !collapsed;
+    setBrandAnim((n) => n + 1);
     if (path.startsWith("/devices/")) setOverride({ path, collapsed: next });
     else writePref(username, next);
   };
@@ -277,7 +280,10 @@ export function Sidebar({
     <aside className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Menu principal">
       <div className="side-top">
         <Link href="/" className="side-brand" aria-label="Starx Kiosk, início">
-          {collapsed ? <StarxSymbol size={30} /> : <StarxLogo size={30} />}
+          {/* a chave muda a cada recolher/expandir: o logo remonta e a animação roda (só depois de um clique) */}
+          <span key={`${collapsed ? "c" : "e"}-${brandAnim}`} className={`side-brand-mark${brandAnim > 0 ? (collapsed ? " anim-collapse" : " anim-expand") : ""}`}>
+            {collapsed ? <StarxSymbol size={30} /> : <StarxLogo size={30} />}
+          </span>
         </Link>
         <button
           type="button"

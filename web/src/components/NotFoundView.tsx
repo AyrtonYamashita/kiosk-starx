@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { NotFoundIllustration } from "@/components/brand/NotFoundIllustration";
 import { StarxLogo } from "@/components/brand/Logo";
-import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { House, LogIn } from "lucide-react";
 
 /**
@@ -17,12 +16,9 @@ export function NotFoundView({ signedIn }: { signedIn: boolean }) {
   const back = () => (window.history.length > 1 ? router.back() : router.push(signedIn ? "/operations" : "/login"));
   return (
     <div className={`not-found${signedIn ? "" : " bare"}`}>
-      {signedIn ? (
-        <ThemeToggle className="not-found-theme" />
-      ) : (
+      {!signedIn && (
         <header className="not-found-top">
           <StarxLogo size={28} />
-          <ThemeToggle />
         </header>
       )}
       <div className="not-found-art">

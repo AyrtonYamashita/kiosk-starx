@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { StarxSymbol } from "@/components/brand/Logo";
-import { ThemeToggle } from "@/components/brand/ThemeToggle";
 
 /*
   Cabeçalho de todas as páginas do painel: título (Space Grotesk), o que vem ao lado dele (contador, ícone de legenda,
@@ -57,7 +56,6 @@ export function PageHeader({
         </div>
         {sub && <p className="page-head-sub">{sub}</p>}
       </div>
-      <ThemeToggle className="page-head-theme" />
       {actions && <div className="page-head-actions">{actions}</div>}
     </header>
   );
