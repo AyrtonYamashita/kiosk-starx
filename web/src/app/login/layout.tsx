@@ -1,9 +1,9 @@
-import { PageTransition } from "@/components/animate-ui/components/page-transition";
+import { PageEnter } from "@/components/PageEnter";
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <PageTransition effect="flow">{children}</PageTransition>
+      <PageEnter>{children}</PageEnter>
     </>
   );
 }

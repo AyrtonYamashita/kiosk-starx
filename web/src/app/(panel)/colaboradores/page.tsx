@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Minus, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { api, type Collaborator } from "@/lib/api";
@@ -82,7 +82,7 @@ export default async function CollaboratorsPage({ searchParams }: { searchParams
     <form method="get" className="collab-filters" role="search">
       <label className="dev-search collab-search">
         <Search size={16} strokeWidth={1.75} aria-hidden />
-        <input type="search" name="q" defaultValue={q} placeholder="Buscar colaborador" aria-label="Buscar colaborador (usuário do SSW)" />
+        <input type="search" name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar colaborador (usuário do SSW)" />
       </label>
       <label className="period-select">
         <Calendar size={18} strokeWidth={1.75} aria-hidden />

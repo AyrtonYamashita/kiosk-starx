@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ChevronLeft, ChevronRight, CircleCheck, FlaskConical } from "lucide-react";
 import type { Releases } from "@/lib/api";
 import { TZ } from "@/lib/format";

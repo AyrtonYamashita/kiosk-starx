@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionToast } from "@/components/Toasts";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useActionState, useState } from "react";
 import { ConfigEditor } from "@/components/ConfigEditor";
 import { reapplyConfig, setDeviceConfig } from "@/lib/actions";

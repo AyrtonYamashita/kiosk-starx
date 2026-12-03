@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { FilterSheet } from "@/components/FilterSheet";
 import { SituacaoSelect } from "../../cargas/SituacaoSelect";
 import { api, type OpsScanErrors } from "@/lib/api";

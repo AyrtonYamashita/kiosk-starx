@@ -4,7 +4,7 @@ import { useActionToast } from "@/components/Toasts";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { FilterSheet } from "@/components/FilterSheet";
 import { PageHeader } from "@/components/PageHeader";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { CircleCheck, Info, Search, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/client";

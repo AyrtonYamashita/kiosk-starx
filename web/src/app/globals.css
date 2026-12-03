@@ -2682,7 +2682,7 @@ section.carga-who dl.device-kv dt { padding: 0; }
   .ops-detail .card > .section-head .load-bars-legend { display: none; }
   .ops-detail .hist-head { display: none; }
   .hist-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .hist-card > :not(.hist-m) { display: none; }
+  .hist-card > :not(.hist-m), .main .hist-card > table.gt { display: none; }
   .hist-m { display: flex; flex-direction: column; gap: 10px; }
   .hist-m, .hist-m * { line-height: normal; }
   .hist-m-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
@@ -3173,4 +3173,60 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .load-bars .load-bars-tag { font-size: 11px; font-weight: 400; }
   .load-bars .chart-grid { stroke: var(--rule); }
   .load-bars .chart-label { font-size: 11px; fill: var(--soft); }
+}
+
+/* Busca de Colaboradores e de Consultar carga: a caixa é o <label> (borda, ícone ao lado do campo sem borda). No desktop
+   faltava o flex, e o ícone (absoluto, de .dev-search) ficava por cima do texto. Período: recuo para o calendário. */
+@layer components {
+  .main :is(.collab-search, .consulta-input).dev-search { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+  .main :is(.collab-search, .consulta-input).dev-search > svg { position: static; transform: none; flex: none; }
+  .main :is(.collab-search, .consulta-input).dev-search > input { flex: 1; min-width: 0; text-overflow: ellipsis; }
+  @media (min-width: 768px) {
+    .main .collab-filters .period-select select { padding-left: 38px; }
+    .main .collab-filters .period-select > svg { top: 50%; transform: translateY(-50%); }
+  }
+}
+
+/* Operação ao longo do tempo: cartão do intervalo sob o mouse (ou toque/setas). Sem sombra pesada, só tokens. */
+@layer components {
+  .load-bars-plot { position: relative; }
+  .load-bars-plot > svg { display: block; width: 100%; height: auto; outline: none; border-radius: 8px; }
+  .load-bars-plot > svg:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+  .load-bars-hit { fill: transparent; cursor: crosshair; touch-action: pan-y; }
+  .load-bars-hover { fill: var(--blue); fill-opacity: .08; pointer-events: none; }
+  .load-bars-tip {
+    position: absolute; top: 4px; left: 0; transform: translateX(-50%); z-index: 2; pointer-events: none;
+    display: flex; flex-direction: column; gap: 4px; min-width: 180px; max-width: 260px; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 10%, transparent); font-size: 12px; color: var(--mid); line-height: 1.35;
+  }
+  .load-bars-tip { transform: translateX(14px); }
+  .load-bars-tip.to-left { transform: translateX(calc(-100% - 14px)); }
+  .load-bars-tip .tip-time { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+  .load-bars-tip .tip-row { display: flex; align-items: center; gap: 6px; }
+  .load-bars-tip .tip-row b { margin-left: auto; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .load-bars-tip .sw { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .load-bars-tip .sw.ok { background: var(--icon-good); }
+  .load-bars-tip .sw.err { background: var(--icon-bad); }
+  .load-bars-tip .tip-msg { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--bad-deep); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* Carregamento entre páginas (app/(panel)/loading.tsx); aparece só depois de 150 ms, para não piscar em navegação rápida. */
+@layer components {
+  .page-loading { display: flex; flex-direction: column; gap: 12px; animation: page-loading-in .2s ease .15s both; }
+  .page-loading-title { width: 280px; max-width: 70%; height: 34px; }
+  .page-loading-sub { width: 420px; max-width: 90%; height: 14px; }
+  .page-loading-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+  .page-loading-cards > .skeleton { height: 96px; border-radius: 16px; }
+  .page-loading-body { height: 360px; border-radius: 16px; }
+  @media (max-width: 767.98px) { .page-loading-cards { grid-template-columns: 1fr; } .page-loading-cards > .skeleton:nth-child(n + 2) { display: none; } }
+  @keyframes page-loading-in { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .page-loading { animation: none; } }
+}
+
+/* Troca de página (components/PageEnter.tsx): só opacidade e um deslocamento curto, no compositor, sem bloquear a tela. */
+@layer components {
+  .page-enter { animation: page-enter .18s cubic-bezier(.2, .7, .3, 1) both; }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { PageHeader } from "@/components/PageHeader";
 import { api, type DeviceSummary, type KioskRelease, type Profile, type RepoApp } from "@/lib/api";

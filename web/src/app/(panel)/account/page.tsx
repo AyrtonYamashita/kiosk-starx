@@ -12,7 +12,7 @@ import { PasskeysSection } from "./PasskeysSection";
 import { TotpSection } from "./TotpSection";
 import { PushCard } from "./PushCard";
 import { RecoveryCodes, TrustedDevices } from "./MfaCard";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { privacyConfig } from "@/lib/privacy";
 
 export const dynamic = "force-dynamic";

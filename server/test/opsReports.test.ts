@@ -170,3 +170,19 @@ describe("relatório do período", () => {
     expect((await t.api("GET", "/v1/admin/ops/reports?days=12")).status).toBe(400);
   });
 });
+
+describe("Consultar carga por CTRC", () => {
+  it("acha o CTRC nas mensagens de erro do SSW, com ou sem traço e sem diferenciar maiúsculas", async () => {
+    const op = await load({ user: "ana", ago: H, dur: 10 * MIN, scans: 1, errors: 1 });
+    await scan(op.id, new Date(op.started.getTime() + MIN), "erro", "Este volume é do CTRC CGB389898-9, em carregamento na placa P9X");
+    await scan(op.id, new Date(op.started.getTime() + 2 * MIN), "erro", "Este volume é do CTRC CGB111111-1");
+    for (const q of ["CGB389898-9", "cgb3898989", "CGB389898"]) {
+      const r = await t.api("GET", `/v1/admin/ops/scans?code=${encodeURIComponent(q)}`);
+      expect(r.status).toBe(200);
+      expect(r.json.results.map((x: { error: string }) => x.error)).toEqual(["Este volume é do CTRC CGB389898-9, em carregamento na placa P9X"]);
+      expect(r.json.results[0].operation.id).toBe(op.id);
+    }
+    // só números continua sendo busca por código de barras
+    expect((await t.api("GET", "/v1/admin/ops/scans?code=389898")).json.results).toEqual([]);
+  });
+});

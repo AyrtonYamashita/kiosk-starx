@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useActionToast } from "@/components/Toasts";
 import { useActionState } from "react";
 import { ChevronLeft, Globe, LayoutGrid, Save, Smartphone } from "lucide-react";

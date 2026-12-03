@@ -3,7 +3,7 @@
 import { useActionToast } from "@/components/Toasts";
 import { useActionState, useRef, useState } from "react";
 import { PencilLine } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { deleteDevice, renameDevice, setPilot } from "@/lib/actions";
 import { useConfirm } from "@/components/ConfirmDialog";
 

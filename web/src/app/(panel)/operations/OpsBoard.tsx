@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Building2, CircleCheck, Smartphone, SmartphoneNfc, Truck } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";

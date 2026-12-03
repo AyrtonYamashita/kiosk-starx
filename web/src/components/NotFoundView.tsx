@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { usePathname, useRouter } from "next/navigation";
 import { NotFoundIllustration } from "@/components/brand/NotFoundIllustration";
 import { StarxLogo } from "@/components/brand/Logo";

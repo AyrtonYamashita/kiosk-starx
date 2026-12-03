@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Clock } from "lucide-react";
 

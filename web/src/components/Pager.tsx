@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 /** Páginas mostradas: a primeira, a última e duas de cada lado da atual; `null` = reticências. */
 export function pageWindow(page: number, pages: number): (number | null)[] {

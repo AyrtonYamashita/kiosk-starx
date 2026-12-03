@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { api, type Enrollment, type Release } from "@/lib/api";
 import { revokeEnrollment } from "@/lib/actions";

@@ -1,7 +1,7 @@
 import type { Me } from "@/lib/api";
 import { hasModule } from "@/lib/plan";
 import { Sidebar, TabBar } from "@/components/Nav";
-import { PageTransition } from "@/components/animate-ui/components/page-transition";
+import { PageEnter } from "@/components/PageEnter";
 import { OpsNotifications } from "@/components/OpsNotifications";
 import { OpsStreamProvider } from "@/lib/useOpsStream";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
@@ -31,9 +31,9 @@ export function PanelShell({ me, children }: { me: Me; children: React.ReactNode
                   <button>Sair da empresa</button>
                 </form>
               )}
-              <PageTransition effect="flow" className="page">
+              <PageEnter className="page">
                 {children}
-              </PageTransition>
+              </PageEnter>
             </main>
             <TabBar role={me.role} platformOnly={platformOnly} platform={me.platform} modules={modules} />
             {ops && <OpsNotifications />}

@@ -33,19 +33,26 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
   // Acompanhamento, Cargas e erros de bipagem: só com a leitura do SSW no plano da empresa
   app.addHook("preHandler", requireModule(db, "ssw_reader"));
 
-  /** Consulta por código de barras: em que carga, coletor, colaborador e hora foi bipado (código inteiro ou começo). */
+  /**
+   * Consulta por código de barras (inteiro ou começo): em que carga, coletor, colaborador e hora foi bipado.
+   * Com letras e números (ex.: CGB389898-9), procura também o CTRC nas mensagens de erro do SSW: o painel só conhece o
+   * CTRC por elas ("Este volume é do CTRC …"), com ou sem o traço do dígito.
+   */
   app.get("/v1/admin/ops/scans", async (req, reply) => {
     const code = String((req.query as { code?: string }).code ?? "").trim();
     if (code.length < 3 || code.length > 80) return reply.code(400).send({ error: "invalid_code", message: "Digite pelo menos 3 caracteres do código." });
-    const prefix = code.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    const esc = (v: string) => v.replace(/[\\%_]/g, (c) => "\\" + c);
+    const prefix = esc(code) + "%";
+    const ctrc = /[a-z]/i.test(code) && /\d{3}/.test(code) ? "%" + esc(code.replace(/[-\s]/g, "").toUpperCase()) + "%" : null;
     const r = await db.query(
       `SELECT s.at, s.code, s.kind, s.read_qty, s.error, sh.id AS shot_id, d.id AS device_id, d.name AS device_name,
               o.id AS op_id, o.fn, o.plate, o.ssw_user, o.branch, o.started_at, o.ended_at, o.end_reason
        FROM ops_scans s JOIN devices d ON d.id = s.device_id LEFT JOIN ops_operations o ON o.id = s.operation_id
        LEFT JOIN ops_scan_shots sh ON sh.device_id = s.device_id AND sh.scan_id = s.scan_id
-       WHERE s.tenant_id = $3 AND (s.code = $1 OR s.code LIKE $2)
+       WHERE s.tenant_id = $3 AND (s.code = $1 OR s.code LIKE $2
+         OR ($4::text IS NOT NULL AND s.kind = 'erro' AND upper(replace(s.error, '-', '')) LIKE $4))
        ORDER BY (s.code = $1) DESC, s.at DESC LIMIT 100`,
-      [code, prefix, tenantOf(req)],
+      [code, prefix, tenantOf(req), ctrc],
     );
     return {
       results: r.rows.map((x) => ({

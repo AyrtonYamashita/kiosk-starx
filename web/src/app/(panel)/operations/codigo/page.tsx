@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { RecentSearches, RememberSearch } from "./RecentSearches";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowLeft, ArrowRight, CircleCheck, CircleX, Search, X } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
 import { ApiError, api, type OpsCodeHit } from "@/lib/api";
@@ -15,7 +15,7 @@ type Op = NonNullable<OpsCodeHit["operation"]>;
 /**
  * Consultar carga (canvas "Consulta-carga"): um campo só; o resultado mostra em que carga(s) o código apareceu
  * (colaborador, coletor, início e "Abrir carga") e cada bipagem dele. A busca é pelo código do volume (inteiro ou o
- * começo); o painel não guarda o CTRC de cada volume, então a busca por CTRC ainda não existe.
+ * começo) ou pelo CTRC, que o painel conhece pelas mensagens de erro do SSW ("Este volume é do CTRC …").
  */
 export default async function CodeSearchPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const code = ((await searchParams).code ?? "").trim();
@@ -40,7 +40,7 @@ export default async function CodeSearchPage({ searchParams }: { searchParams: P
 
   return (
     <div className="consulta">
-      <PageHeader title="Consultar carga" sub="Digite o código do volume (inteiro ou o começo). A busca é feita no histórico de cargas." />
+      <PageHeader title="Consultar carga" sub="Digite o código do volume (inteiro ou o começo) ou o CTRC que apareceu num erro de bipagem. A busca é feita no histórico de cargas." />
       {/* celular: fechar + título (canvas "Mobile-consulta-*") */}
       <div className="consulta-mhead">
         <Link href={code ? "/operations/codigo" : "/operations"} className="consulta-close" aria-label={code ? "Nova consulta" : "Fechar consulta"}>
@@ -52,14 +52,14 @@ export default async function CodeSearchPage({ searchParams }: { searchParams: P
       <form method="get" className="consulta-form" role="search">
         <label className="dev-search consulta-input">
           <Search size={18} strokeWidth={1.75} aria-hidden />
-          <input name="code" defaultValue={code} minLength={3} maxLength={80} required autoFocus className="mono" inputMode="numeric" aria-label="Código do volume" placeholder="Código do volume" />
+          <input name="code" defaultValue={code} minLength={3} maxLength={80} required autoFocus className="mono" autoCapitalize="characters" spellCheck={false} aria-label="Código do volume ou CTRC" placeholder="Volume ou CTRC" />
         </label>
         <button className="primary">
           <Search size={18} strokeWidth={1.75} aria-hidden className="show-mobile-inline" />
           Consultar
         </button>
       </form>
-      {!code && <p className="consulta-help">Código do volume (inteiro ou o começo). A busca é feita no histórico de cargas.</p>}
+      {!code && <p className="consulta-help">Código do volume (inteiro ou o começo) ou CTRC de um erro de bipagem, como CGB389898-9. A busca é feita no histórico de cargas.</p>}
       {code ? <RememberSearch code={code} /> : <RecentSearches />}
 
       {error && <div className="alert error">{error}</div>}
@@ -67,8 +67,8 @@ export default async function CodeSearchPage({ searchParams }: { searchParams: P
       {results && results.length === 0 && (
         <div className="card consulta-empty">
           <TriangleAlert size={22} strokeWidth={1.75} />
-          <strong>Nada encontrado para este código</strong>
-          <span className="muted small">Códigos lidos nos coletores com app 0.5.2 ou mais novo, guardados por 1 ano.</span>
+          <strong>Nada encontrado para “{code}”</strong>
+          <span className="muted small">Códigos lidos nos coletores com app 0.5.2 ou mais novo, guardados por 1 ano. O CTRC só é encontrado quando apareceu numa mensagem de erro do SSW.</span>
         </div>
       )}
 
@@ -116,7 +116,7 @@ export default async function CodeSearchPage({ searchParams }: { searchParams: P
           </section>
           <section className="card consulta-card consulta-reads">
             <div className="consulta-reads-head">
-              <h2>Bipagens deste código</h2>
+              <h2>Bipagens encontradas</h2>
               <span>{g.hits.length} {g.hits.length === 1 ? "bipagem" : "bipagens"}</span>
             </div>
             <ul className="consulta-hits">

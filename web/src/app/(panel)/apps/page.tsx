@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowLeft, Upload } from "lucide-react";
 import { api, type KioskRelease as KR, type Me, type Releases, type RepoApp } from "@/lib/api";
 import { bytes, dateTime } from "@/lib/format";

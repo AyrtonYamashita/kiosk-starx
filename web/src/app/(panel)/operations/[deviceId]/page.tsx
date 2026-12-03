@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { Num } from "@/components/Num";
 import { ApiError, api, type OpsDetail } from "@/lib/api";
@@ -294,7 +294,8 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                 <LoadBars
                   user={user}
                   scans={d.scans}
-                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
+                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => ({ at: c.at, error: c.error ?? null }))}
+                  total={op.total.qty}
                   startedAt={op.startedAt}
                   endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
                 />
@@ -304,7 +305,8 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                   compact
                   user={user}
                   scans={d.scans}
-                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => c.at)}
+                  errors={(d.codes ?? []).filter((c) => c.kind === "erro").map((c) => ({ at: c.at, error: c.error ?? null }))}
+                  total={op.total.qty}
                   startedAt={op.startedAt}
                   endAt={op.endedAt ? new Date(op.endedAt).getTime() : d.serverTime}
                 />
@@ -380,14 +382,14 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                   {shown.length === 0 ? (
                     <span className="muted small hist-empty">Nenhuma bipagem {hf === "todas" ? "ainda" : "neste filtro"}.</span>
                   ) : (
-                    <table className="gt hist-gt" style={{ "--cols": "120px 190px 96px minmax(0,1.5fr) 160px 140px", "--gap": "12px", "--row": "49px" } as React.CSSProperties}>
+                    <table className="gt hist-gt" style={{ "--cols": "84px minmax(110px, 160px) 76px minmax(0, 1fr) 112px 84px", "--gap": "16px", "--row": "49px" } as React.CSSProperties}>
                       <thead>
                         <tr>
                           <th>Hora</th>
                           <th>Código</th>
                           <th className="c">Resultado</th>
                           <th>Mensagem do SSW</th>
-                          <th className="r">Posição de leitura</th>
+                          <th className="r">Posição</th>
                           <th className="r">Intervalo</th>
                         </tr>
                       </thead>
@@ -418,7 +420,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                                   <TriangleAlert size={20} strokeWidth={1.75} className="state-ico warn" aria-label={label} />
                                 )}
                               </td>
-                              <td className={r.error ? "soft" : "faint"}>
+                              <td className={r.error ? "soft" : "faint"} title={r.error ?? undefined}>
                                 {r.error ?? "—"}
                                 {r.shotId && (
                                   <a href={`/scan-shots/${r.shotId}`} target="_blank" rel="noopener" className="shot-link small">

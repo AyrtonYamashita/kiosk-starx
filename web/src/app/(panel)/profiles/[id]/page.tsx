@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { api, ApiError, type CatalogApp, type Profile, type RepoApp } from "@/lib/api";
 import { DeleteProfile } from "./DeleteProfile";

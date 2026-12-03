@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useMemo, useState } from "react";
 import { Ban, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type { Enrollment } from "@/lib/api";
