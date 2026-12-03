@@ -3183,7 +3183,7 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .main :is(.collab-search, .consulta-input).dev-search > input { flex: 1; min-width: 0; text-overflow: ellipsis; }
   @media (min-width: 768px) {
     .main .collab-filters .period-select select { padding-left: 38px; }
-    .main .collab-filters .period-select > svg { top: 50%; transform: translateY(-50%); }
+
   }
 }
 
@@ -3229,4 +3229,22 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .page-enter { animation: page-enter .18s cubic-bezier(.2, .7, .3, 1) both; }
   @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+}
+
+/* Detalhe da carga, desktop: o cartão do colaborador não define a altura da grade (os da direita definem); a lista
+   "Cargas de hoje" rola por dentro, com pelo menos ~4 cargas à vista. No celular/tablet a lista segue inteira. */
+@media (min-width: 1024px) {
+  .carga-grid > section.carga-who { height: 0; min-height: 100%; overflow: hidden; }
+  .carga-who .carga-today { flex: 1; min-height: 0; }
+  .carga-today-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; }
+  .carga-grid:has(.carga-today-list) { grid-template-rows: minmax(min-content, auto) minmax(min-content, auto); }
+  .carga-grid:has(.carga-today-list) > :is(.carga-totals) { min-height: 360px; }
+}
+.carga-today-list { display: flex; flex-direction: column; gap: 4px; }
+
+/* Filtro de período (components/PeriodSelect.tsx), em qualquer tela: calendário centrado na altura e o texto depois dele. */
+@layer components {
+  .main .period-select { flex-direction: row; }
+  .main .period-select > svg { top: 50%; transform: translateY(-50%); }
+  .main .period-select > select { padding-left: 38px; }
 }

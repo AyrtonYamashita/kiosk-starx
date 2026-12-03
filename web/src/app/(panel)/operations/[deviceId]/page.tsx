@@ -5,6 +5,7 @@ import { ApiError, api, type OpsDetail } from "@/lib/api";
 import { CODE_KIND, END_LABEL, endLabel, fmtClock, fmtDuration, fmtQty, fmtTime, SCREEN_LABEL } from "@/lib/opsFormat";
 import { Elapsed, Eta, LiveDetail, SinceClock } from "./LiveDetail";
 import { LoadBars } from "./LoadBars";
+import { TodayList } from "./TodayList";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleCheck, CirclePlay, CircleX } from "lucide-react";
 import { TriangleAlert } from "@/components/animate-ui/icons/triangle-alert";
@@ -166,6 +167,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                       {d.today.length} {d.today.length === 1 ? "carga" : "cargas"}
                     </span>
                   </div>
+                  <TodayList activeId={op.id}>
                   {d.today.map((o) => {
                     const live = !o.endedAt;
                     const active = op.id === o.id;
@@ -188,6 +190,7 @@ export default async function OpsDetailPage({ params, searchParams }: { params: 
                       </Link>
                     );
                   })}
+                  </TodayList>
                 </nav>
               )}
             </section>
