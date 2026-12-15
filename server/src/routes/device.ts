@@ -184,7 +184,7 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
       await client.query("BEGIN");
       const ec = (
         await client.query(
-          `SELECT id, tenant_id, name, profile_id FROM enrollment_codes
+          `SELECT id, tenant_id, name, profile_id, kind FROM enrollment_codes
            WHERE code = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
              AND (max_uses IS NULL OR uses < max_uses)
            FOR UPDATE`,
@@ -228,18 +228,18 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
             `UPDATE devices SET token_hash = $2, enrollment_code_id = $3, enrolled_at = now(), last_seen_at = now(), last_ip = $4,
                     manufacturer = $5, model = $6, android_version = $7, app_version = $8, info = $9, info_updated_at = now(),
                     apps = NULL, apps_hash = NULL, config = NULL, config_revision = NULL, applied_hash = NULL,
-                    profile_id = COALESCE($10, profile_id), transferred_at = NULL
+                    profile_id = COALESCE($10, profile_id), transferred_at = NULL, kind = $11
              WHERE id = $1 RETURNING id, name`,
-            [existing.id, sha256(token), ec.id, req.ip, hw.manufacturer, hw.model, hw.androidVersion, body.data.appVersion ?? null, body.data.info, ec.profile_id],
+            [existing.id, sha256(token), ec.id, req.ip, hw.manufacturer, hw.model, hw.androidVersion, body.data.appVersion ?? null, body.data.info, ec.profile_id, ec.kind],
           )
         ).rows[0];
       } else {
         device = (
           await client.query(
             `INSERT INTO devices (tenant_id, name, token_hash, enrollment_code_id, last_seen_at, last_ip, serial, manufacturer, model,
-                                  android_version, app_version, info, info_updated_at, profile_id)
-             VALUES ($12, $1, $2, $3, now(), $4, $5, $6, $7, $8, $9, $10, now(), $11) RETURNING id, name`,
-            [defaultName, sha256(token), ec.id, req.ip, hw.serial, hw.manufacturer, hw.model, hw.androidVersion, body.data.appVersion ?? null, body.data.info, ec.profile_id, ec.tenant_id],
+                                  android_version, app_version, info, info_updated_at, profile_id, kind)
+             VALUES ($12, $1, $2, $3, now(), $4, $5, $6, $7, $8, $9, $10, now(), $11, $13) RETURNING id, name`,
+            [defaultName, sha256(token), ec.id, req.ip, hw.serial, hw.manufacturer, hw.model, hw.androidVersion, body.data.appVersion ?? null, body.data.info, ec.profile_id, ec.tenant_id, ec.kind],
           )
         ).rows[0];
       }

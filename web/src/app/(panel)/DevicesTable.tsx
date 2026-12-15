@@ -9,7 +9,7 @@ import { useActionState, useMemo, useRef, useState } from "react";
 import { CircleCheck, Info, Search, X } from "lucide-react";
 import { useMediaQuery } from "@/lib/client";
 import { bulkAssignProfile, sendCommand } from "@/lib/actions";
-import type { DeviceSummary, Profile } from "@/lib/api";
+import type { DeviceKind, DeviceSummary, Profile } from "@/lib/api";
 import { ago, configStatusLabel, networkLabel } from "@/lib/format";
 import {
   AppVersion,
@@ -77,10 +77,13 @@ const netOf = (d: DeviceSummary) => (d.network ? (d.network.type === "wifi" ? d.
 const rssiOf = (d: DeviceSummary) => (d.network?.type === "wifi" ? d.network.rssi : null);
 const kioskOn = (d: DeviceSummary) => !!(d.kioskEnabled && d.kioskActive !== false);
 
-/** Busca: serial, usuário, perfil (e nome, modelo, rede, IP e MAC). */
+/** Pessoa do aparelho: no coletor, o usuário logado no SSW; no celular, o responsável atribuído no painel. */
+const personOf = (d: DeviceSummary) => (d.kind === "phone" ? d.assignee : d.loggedUser);
+
+/** Busca: serial, usuário/responsável, perfil (e nome, modelo, rede, IP e MAC). */
 function haystack(d: DeviceSummary) {
   const n = d.network;
-  return [d.name, d.serial, d.loggedUser, d.profileName, modelOf(d), n?.mac, n?.ip, d.lastIp, n?.ssid].filter(Boolean).join(" ").toLowerCase();
+  return [d.name, d.serial, personOf(d), d.profileName, modelOf(d), n?.mac, n?.ip, d.lastIp, n?.ssid].filter(Boolean).join(" ").toLowerCase();
 }
 
 type Status = "online" | "offline" | "kiosk";
@@ -104,7 +107,7 @@ function passes(d: DeviceSummary, f: Filters, q: string) {
     const b = d.battery?.level;
     if (!f.battery.includes(b == null ? -1 : batteryLevel(b))) return false;
   }
-  if (f.user && (d.loggedUser ?? NONE) !== f.user) return false;
+  if (f.user && (personOf(d) ?? NONE) !== f.user) return false;
   if (f.profile && (d.profileId ?? NONE) !== f.profile) return false;
   if (f.model && modelOf(d) !== f.model) return false;
   if (f.net && netOf(d) !== f.net) return false;
@@ -200,11 +203,17 @@ function IconLegend() {
 }
 
 export function DevicesTable({
+  kind,
+  tabs,
   devices,
   profiles,
   repo,
   current,
 }: {
+  /** aba: coletores ou celulares (a lista já vem só deste tipo) */
+  kind: DeviceKind;
+  /** abas Coletores / Celulares, abaixo do título */
+  tabs: React.ReactNode;
   devices: DeviceSummary[];
   profiles: Pick<Profile, "id" | "name">[];
   repo: { packageName: string; label: string }[];
@@ -234,7 +243,7 @@ export function DevicesTable({
         offline: devices.filter((d) => !d.online).length,
         kiosk: devices.filter(kioskOn).length,
       },
-      user: options(devices, (d) => d.loggedUser, (k) => k, "Sem usuário"),
+      user: options(devices, personOf, (k) => k, kind === "phone" ? "Sem responsável" : "Sem usuário"),
       profile: options(devices, (d) => d.profileId, (k) => profileName.get(k) ?? "perfil removido", "Sem perfil"),
       model: options(devices, modelOf, (k) => k, "sem modelo"),
       net: options(devices, netOf, (k) => k, "sem rede"),
@@ -322,7 +331,7 @@ export function DevicesTable({
         <span className="section-label">Busca</span>
         <span className="dev-search">
           <Search size={16} strokeWidth={1.75} aria-hidden />
-          <input type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Serial, usuário ou perfil" />
+          <input type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={kind === "phone" ? "Serial ou responsável" : "Serial, usuário ou perfil"} />
         </span>
       </label>
       <fieldset className="filter-group">
@@ -361,7 +370,7 @@ export function DevicesTable({
           </button>
         </div>
       </fieldset>
-      <SelectFilter title="Colaborador" all="Todos" value={f.user} opts={opts.user} onChange={(v) => set({ user: v })} />
+      <SelectFilter title={kind === "phone" ? "Responsável" : "Colaborador"} all="Todos" value={f.user} opts={opts.user} onChange={(v) => set({ user: v })} />
       <SelectFilter title="Perfil" all="Todos" value={f.profile} opts={opts.profile} onChange={(v) => set({ profile: v })} />
       <SelectFilter title="Modelo" all="Todos" value={f.model} opts={opts.model} onChange={(v) => set({ model: v })} />
       <SelectFilter title="Rede" all="Todas" value={f.net} opts={opts.net} onChange={(v) => set({ net: v })} />
@@ -421,6 +430,7 @@ export function DevicesTable({
               </>
             }
           />
+          {tabs}
           <div className="chips dev-chips" role="group" aria-label="Status">
             {chip("all", "Todos")}
             {chip("online", "Online")}
@@ -483,17 +493,25 @@ export function DevicesTable({
           )}
 
           {list.length === 0 ? (
-            <div className="card muted">
-              Nenhum aparelho com esses filtros.{" "}
-              <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
-                limpar filtros
-              </button>
-            </div>
+            devices.length === 0 ? (
+              <div className="card muted">
+                {kind === "phone"
+                  ? "Nenhum celular cadastrado. Gere um código do tipo Celular em Cadastro, ou mude o tipo de um aparelho na ficha dele."
+                  : "Nenhum coletor cadastrado. Gere um código do tipo Coletor em Cadastro."}
+              </div>
+            ) : (
+              <div className="card muted">
+                Nenhum aparelho com esses filtros.{" "}
+                <button type="button" className="link-button" onClick={() => setF(DEFAULTS)}>
+                  limpar filtros
+                </button>
+              </div>
+            )
           ) : (
             <div className="card list-card">
               {/* desktop: tabela com o cabeçalho de borda a borda */}
               <div className="list-scroll dev-table-wrap">
-                <table className={`dev-table devices-grid${selected.size > 0 ? " has-sel" : ""}`}>
+                <table className={`dev-table devices-grid${kind === "phone" ? " phones" : ""}${selected.size > 0 ? " has-sel" : ""}`}>
                   <thead>
                     <tr>
                       <th className="sel-cell">
@@ -502,7 +520,7 @@ export function DevicesTable({
                         </label>
                         Aparelho
                       </th>
-                      <th>Usuário</th>
+                      <th>{kind === "phone" ? "Responsável" : "Usuário"}</th>
                       <th>Perfil</th>
                       <th className="c">Conexão</th>
                       <th className="c">Bateria</th>
@@ -520,11 +538,20 @@ export function DevicesTable({
                             <label className="sel-box">
                               <input type="checkbox" aria-label={`Selecionar ${d.name}`} checked={selected.has(d.id)} onChange={() => toggle(d.id)} />
                             </label>
-                            <Link href={`/devices/${d.id}`} className="mono dev-link" title={[d.serial && d.serial !== d.name ? `Serial ${d.serial}` : null, modelOf(d)].filter(Boolean).join(" · ")}>
-                              {d.name}
-                            </Link>
+                            <span className="dev-name-cell">
+                              <Link href={`/devices/${d.id}`} className="mono dev-link" title={[d.name, d.serial && d.serial !== d.name ? `Serial ${d.serial}` : null, modelOf(d)].filter(Boolean).join(" · ")}>
+                                {d.name}
+                              </Link>
+                              {kind === "phone" && d.deviceOwner === false && (
+                                <span className="dev-monitored" title="Sem controle total: o celular não foi configurado zerado (sem bloqueio de desinstalação, Configurações com senha nem modo perdido travado)">
+                                  só monitorado
+                                </span>
+                              )}
+                            </span>
                           </td>
-                          <td>{d.loggedUser ?? <span className="muted">—</span>}</td>
+                          <td>
+                            {personOf(d) ?? <span className="muted">{kind === "phone" ? "sem responsável" : "—"}</span>}
+                          </td>
                           <td>
                             {d.profileName ?? <span className="muted">sem perfil</span>}
                             {d.configStatus === "error" && (
@@ -578,7 +605,7 @@ export function DevicesTable({
                         })()}
                       </div>
                       <div className="dev-card-line">
-                        <span>{d.profileName ?? "sem perfil"}</span>
+                        <span>{kind === "phone" ? (d.assignee ?? "sem responsável") : (d.profileName ?? "sem perfil")}</span>
                         <span className="dev-card-batt" suppressHydrationWarning>
                           Bateria {d.battery?.level != null ? `${d.battery.level}%` : "—"} · <span className="dev-card-ago">{ago(d.lastSeenAt)}</span>
                         </span>

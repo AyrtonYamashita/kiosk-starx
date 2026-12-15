@@ -122,6 +122,10 @@ export function EnrollList({ enrollments }: { enrollments: Enrollment[] }) {
                 <dt>Perfil</dt>
                 <dd>{e.profileName ?? "—"}</dd>
               </div>
+              <div>
+                <dt>Tipo</dt>
+                <dd>{e.kind === "phone" ? "Celular" : "Coletor"}</dd>
+              </div>
             </dl>
           </li>
         ))}
@@ -176,6 +180,7 @@ export function EnrollList({ enrollments }: { enrollments: Enrollment[] }) {
                     <Link href={`/enroll/${e.id}`} className="enroll-name">
                       {e.name}
                     </Link>
+                    {e.kind === "phone" && <span className="badge off enroll-kind">Celular</span>}
                   </td>
                   <td>
                     <span className="code-cell">

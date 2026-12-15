@@ -144,7 +144,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
         "SELECT DISTINCT ssw_user AS u FROM ops_operations WHERE tenant_id = $1 AND ssw_user IS NOT NULL AND started_at > now() - interval '180 days' ORDER BY 1 LIMIT 500",
         [tenantId],
       ),
-      db.query<{ id: string; name: string }>("SELECT id, name FROM devices WHERE tenant_id = $1 ORDER BY name LIMIT 500", [tenantId]),
+      db.query<{ id: string; name: string }>("SELECT id, name FROM devices WHERE tenant_id = $1 AND kind = 'collector' ORDER BY name LIMIT 500", [tenantId]),
       // total com os filtros (sem o cursor): para "página X de Y"
       db.query<{ n: number }>(`SELECT count(*)::int AS n ${FROM} WHERE ${where.filter((w) => !w.startsWith("(s.at, s.id) <")).join(" AND ")}`, f.before ? args.slice(0, -2) : args),
     ]);

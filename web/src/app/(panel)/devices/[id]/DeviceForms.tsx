@@ -4,7 +4,7 @@ import { useActionToast } from "@/components/Toasts";
 import { useActionState, useRef, useState } from "react";
 import { PencilLine } from "lucide-react";
 import Link from "@/components/Link";
-import { deleteDevice, renameDevice, setPilot } from "@/lib/actions";
+import { deleteDevice, renameDevice, setAssignee, setDeviceKind, setPilot } from "@/lib/actions";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 /**
@@ -144,6 +144,75 @@ export function DeleteDevice({ id, name }: { id: string; name: string }) {
       <input type="hidden" name="id" value={id} />
       <button className="danger">Remover do painel</button>
       <span className="muted small">O kiosk do aparelho não é afetado.</span>
+    </form>
+  );
+}
+
+/**
+ * Tipo do aparelho: coletor (lê o SSW, aparece no Acompanhamento) ou celular (só gestão do aparelho). Trocar pede
+ * confirmação, porque liga ou desliga a leitura do SSW no próximo contato.
+ */
+export function KindSelect({ id, kind }: { id: string; kind: "collector" | "phone" }) {
+  const ask = useConfirm();
+  const [state, action, pending] = useActionState(setDeviceKind, undefined);
+  useActionToast(state);
+  const next = kind === "phone" ? "collector" : "phone";
+  return (
+    <form
+      action={action}
+      className="row device-inline-form"
+      onSubmit={(e) =>
+        ask.submit(e, {
+          title: next === "phone" ? "Transformar em celular?" : "Transformar em coletor?",
+          message:
+            next === "phone"
+              ? "A leitura do SSW desliga no próximo contato e o aparelho sai do Acompanhamento e passa para a aba Celulares. O histórico de cargas continua guardado."
+              : "A leitura do SSW liga no próximo contato e o aparelho passa a aparecer no Acompanhamento e na aba Coletores.",
+          confirmLabel: next === "phone" ? "Virar celular" : "Virar coletor",
+        })
+      }
+    >
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="kind" value={next} />
+      <span>{kind === "phone" ? "Celular" : "Coletor"}</span>
+      <button className="link-button" disabled={pending}>
+        {pending ? "mudando…" : next === "phone" ? "mudar para celular" : "mudar para coletor"}
+      </button>
+      {state?.error && <span className="alert error small">{state.error}</span>}
+    </form>
+  );
+}
+
+/** Responsável pelo celular (atribuído no painel): texto livre, como nome e matrícula. Em branco = ninguém. */
+export function AssigneeField({ id, assignee, assignedAt }: { id: string; assignee: string | null; assignedAt: string | null }) {
+  const [state, action, pending] = useActionState(setAssignee, undefined);
+  useActionToast(state);
+  const [value, setValue] = useState(assignee ?? "");
+  const changed = value.trim() !== (assignee ?? "");
+  return (
+    <form action={action} className="device-assignee">
+      <input type="hidden" name="id" value={id} />
+      <div className="row device-inline-form">
+        <input
+          name="assignee"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={80}
+          placeholder="Nome ou matrícula"
+          aria-label="Responsável pelo aparelho"
+        />
+        {changed && (
+          <button className="primary" disabled={pending}>
+            {pending ? "Salvando…" : "Salvar"}
+          </button>
+        )}
+      </div>
+      {assignee && assignedAt && !changed && (
+        <span className="muted small" suppressHydrationWarning>
+          desde {new Date(assignedAt).toLocaleDateString("pt-BR")}
+        </span>
+      )}
+      {state?.error && <span className="alert error small">{state.error}</span>}
     </form>
   );
 }

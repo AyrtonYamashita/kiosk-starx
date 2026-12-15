@@ -82,6 +82,14 @@ export function CreateEnrollment({ profiles }: { profiles: { id: string; name: s
           <input type="date" value={until} min={ymd(new Date())} onChange={(e) => setUntil(e.target.value)} aria-label="Validade (vazio = sem validade)" />
           <input type="hidden" name="expiresInDays" value={days} />
         </label>
+        {/* tipo: último no HTML para não mexer nas larguras por posição dos outros campos; o CSS o põe depois do nome */}
+        <label className="enroll-kind-field">
+          Tipo
+          <select name="kind" defaultValue="collector" title="Coletor lê o SSW e aparece no Acompanhamento; celular é só gestão do aparelho">
+            <option value="collector">Coletor</option>
+            <option value="phone">Celular</option>
+          </select>
+        </label>
       </div>
 
       <button type="button" className="enroll-advanced" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)}>

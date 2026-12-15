@@ -385,6 +385,6 @@ export async function applyBatch(c: Client, deviceId: string, events: OpsEvent[]
 
 /**
  * Leitura do SSW (SQL sobre `devices d`): ligada em todos os coletores das empresas com o módulo contratado (a escolha
- * por coletor e a chave geral saíram do painel).
+ * por coletor e a chave geral saíram do painel). Celular (kind = 'phone') nunca lê o SSW.
  */
-export const OPS_READER_ON_SQL = SSW_READER_MODULE_SQL;
+export const OPS_READER_ON_SQL = `(d.kind = 'collector' AND ${SSW_READER_MODULE_SQL})`;

@@ -115,6 +115,8 @@ export async function apiLogin(username: string, password: string, trustToken?: 
 
 // ---------------------------------------------------------------- tipos da API
 
+export type DeviceKind = "collector" | "phone";
+
 export interface DeviceSummary {
   id: string;
   name: string;
@@ -146,6 +148,13 @@ export interface DeviceSummary {
   profileName: string | null;
   hasOverrides: boolean;
   configStatus: ConfigStatus;
+  /** Coletor de carga (lê o SSW) ou celular de funcionário (só gestão do aparelho). */
+  kind: DeviceKind;
+  /** Quem está com o aparelho (atribuído no painel) e desde quando. */
+  assignee: string | null;
+  assignedAt: string | null;
+  /** App dono do aparelho (configurado zerado): controle total. false = só monitorado; null = app sem a informação. */
+  deviceOwner: boolean | null;
 }
 
 export type ConfigStatus = "none" | "applied" | "modified" | "pending" | "error";
@@ -188,6 +197,13 @@ export interface DeviceDetail {
   pilot: boolean;
   /** Usuário logado no SSW agora (última leitura). */
   sswUser: string | null;
+  /** Coletor de carga (lê o SSW) ou celular de funcionário (só gestão do aparelho). */
+  kind: DeviceKind;
+  /** Quem está com o aparelho (atribuído no painel) e desde quando. */
+  assignee: string | null;
+  assignedAt: string | null;
+  /** App dono do aparelho (configurado zerado): controle total. false = só monitorado; null = app sem a informação. */
+  deviceOwner: boolean | null;
 }
 
 export type CommandType = "reboot" | "lock" | "message" | "screenshot" | "reload" | "install_app" | "uninstall_app";
@@ -276,6 +292,7 @@ export interface Enrollment {
   initialConfig: unknown | null;
   profileId: string | null;
   profileName: string | null;
+  kind: DeviceKind;
   status: "active" | "expired" | "exhausted" | "revoked";
   serverUrl: string;
 }

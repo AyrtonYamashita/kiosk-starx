@@ -82,6 +82,35 @@ export async function renameDevice(_: FormState, form: FormData): Promise<FormSt
   }
 }
 
+/** Coletor ou celular: celular não lê o SSW nem aparece no Acompanhamento. */
+export async function setDeviceKind(_: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  const kind = form.get("kind") === "phone" ? "phone" : "collector";
+  try {
+    await api(`/v1/admin/devices/${id}`, { method: "PATCH", body: { kind } });
+    revalidatePath(`/devices/${id}`);
+    revalidatePath("/");
+    revalidatePath("/operations");
+    return { ok: kind === "phone" ? "Agora é um celular: a leitura do SSW desliga no próximo contato." : "Agora é um coletor: a leitura do SSW liga no próximo contato." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Quem está com o aparelho (vazio = ninguém). */
+export async function setAssignee(_: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  const assignee = String(form.get("assignee") ?? "").trim();
+  try {
+    await api(`/v1/admin/devices/${id}`, { method: "PATCH", body: { assignee } });
+    revalidatePath(`/devices/${id}`);
+    revalidatePath("/");
+    return { ok: assignee ? `Responsável: ${assignee}.` : "Aparelho sem responsável." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
 /** Marca/desmarca o coletor como piloto (recebe antes as versões publicadas para os pilotos). */
 export async function setPilot(_: FormState, form: FormData): Promise<FormState> {
   const id = String(form.get("id"));
@@ -127,6 +156,7 @@ export async function createEnrollment(_: FormState, form: FormData): Promise<Fo
         expiresInDays: expires ? Number(expires) : null,
         initialConfig,
         profileId: String(form.get("profileId") ?? "") || null,
+        kind: form.get("kind") === "phone" ? "phone" : "collector",
       },
     });
   } catch (e) {

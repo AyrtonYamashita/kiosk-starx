@@ -3217,8 +3217,8 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .page-loading-title { width: 280px; max-width: 70%; height: 34px; }
   .page-loading-sub { width: 420px; max-width: 90%; height: 14px; }
   .page-loading-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
-  .page-loading-cards > .skeleton { height: 96px; border-radius: 16px; }
-  .page-loading-body { height: 360px; border-radius: 16px; }
+  .page-loading-cards > .skeleton { height: 96px; border-radius: var(--radius-card); }
+  .page-loading-body { height: 360px; border-radius: var(--radius-card); }
   @media (max-width: 767.98px) { .page-loading-cards { grid-template-columns: 1fr; } .page-loading-cards > .skeleton:nth-child(n + 2) { display: none; } }
   @keyframes page-loading-in { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .page-loading { animation: none; } }
@@ -3247,4 +3247,33 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .main .period-select { flex-direction: row; }
   .main .period-select > svg { top: 50%; transform: translateY(-50%); }
   .main .period-select > select { padding-left: 38px; }
+}
+
+/* Aparelhos: abas Coletores / Celulares (sublinhado, como as abas do painel) e marcas dos celulares. */
+@layer components {
+  .dev-kind-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: -4px; }
+  .dev-kind-tab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; color: var(--mid); font-size: 14px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .dev-kind-tab:hover { color: var(--ink); text-decoration: none; }
+  .dev-kind-tab[aria-current="page"] { color: var(--blue-deep); font-weight: 600; border-bottom-color: var(--blue-deep); }
+  .dev-kind-n { font-size: 12px; font-weight: 500; color: var(--soft); background: var(--subtle); border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
+  .dev-kind-tab[aria-current="page"] .dev-kind-n { color: var(--blue-deep); background: var(--blue-tint); }
+  .dev-monitored { display: block; font-size: 11px; line-height: 14px; color: var(--icon-warn); font-family: var(--font-sans, inherit); }
+  .dev-name-cell { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; vertical-align: middle; }
+  .dev-name-cell .dev-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.devices-grid.phones tr { grid-template-columns: minmax(150px, 1fr) minmax(150px, 1.4fr) minmax(0, .7fr) 130px 96px 56px 80px 96px; column-gap: 12px; }
+  .device-inline-form { gap: 8px; align-items: center; flex-wrap: wrap; }
+  .device-inline-form input { height: 36px; min-width: 0; flex: 1; }
+  .device-inline-form .primary { height: 36px; padding: 0 12px; }
+  .device-assignee { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+  .device-kv dd:has(.device-inline-form) { justify-content: flex-end; }
+  .enroll-kind { margin-left: 8px; }
+}
+/* Aparelhos: o texto da conexão ("Dados móveis", "Cabo") não encolhe dentro da célula centralizada */
+@layer components { .main table.devices-grid td.c > .conn { flex: none; max-width: 100%; } }
+@layer components { .device-kv dd > form.device-inline-form:not(.device-assignee) { margin-left: auto; justify-content: flex-end; } }
+/* Cadastro: campo Tipo logo depois do Nome (no desktop em linha; no celular, ao lado do limite) */
+@layer components {
+  .enroll-fields > label:nth-child(1) { order: -2; }
+  .enroll-fields > label.enroll-kind-field { order: -1; flex: 0 0 150px; }
+  @media (max-width: 767.98px) { .enroll-fields > label.enroll-kind-field { order: 1; } }
 }

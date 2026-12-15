@@ -61,12 +61,21 @@ function tooMany(reply: FastifyReply, sec: number) {
 }
 const ChangePassword = z.object({ current: z.string().min(1), next: z.string().min(10).max(256) });
 /** Renomear e/ou marcar como piloto (recebe antes as versões novas do app e do leitor do SSW). */
+const DeviceKind = z.enum(["collector", "phone"]);
 const DevicePatch = z
   // nome vazio = volta ao nome padrão do cadastro (modelo + 4 últimos do serial)
-  .object({ name: z.string().trim().max(80).optional(), pilot: z.boolean().optional() })
-  .refine((b) => b.name !== undefined || b.pilot !== undefined);
+  .object({
+    name: z.string().trim().max(80).optional(),
+    pilot: z.boolean().optional(),
+    // coletor ou celular (celular não lê o SSW nem aparece no Acompanhamento)
+    kind: DeviceKind.optional(),
+    // quem está com o aparelho; vazio ou null = ninguém
+    assignee: z.string().trim().max(80).nullable().optional(),
+  })
+  .refine((b) => b.name !== undefined || b.pilot !== undefined || b.kind !== undefined || b.assignee !== undefined);
 const CreateCode = z.object({
   name: z.string().trim().min(1).max(80),
+  kind: DeviceKind.optional(),
   maxUses: z.number().int().min(1).max(100_000).nullable().optional(),
   expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
   initialConfig: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -307,7 +316,8 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
                 d.config->'kiosk'->>'mode' AS kiosk_mode, (d.config->'kiosk'->>'enabled')::boolean AS kiosk_enabled,
                 d.last_seen_at > now() - make_interval(secs => $1) AS online,
                 d.profile_id, p.name AS profile_name, p.config AS profile_config, d.config_overrides, d.config_nonce, d.applied_hash, d.failed_hash,
-                ${OPS_READER_ON_SQL} AS ops_reader_on, d.pilot, s.ssw_user, d.transferred_at
+                ${OPS_READER_ON_SQL} AS ops_reader_on, d.pilot, s.ssw_user, d.transferred_at, d.kind, d.assignee, d.assigned_at,
+                d.info->'app'->'isDeviceOwner' AS device_owner
          FROM devices d LEFT JOIN profiles p ON p.id = d.profile_id LEFT JOIN ops_device_state s ON s.device_id = d.id
          WHERE d.tenant_id = $2 ORDER BY d.name`,
         [onlineWindowSec(config), tenantOf(req)],
@@ -353,6 +363,11 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
           configStatus: configStatus(d).status,
           // cadastrado depois com o código de outra empresa: o token daqui não vale mais
           transferredAt: d.transferred_at,
+          kind: d.kind,
+          assignee: d.assignee,
+          assignedAt: d.assigned_at,
+          // app dono do aparelho (configurado zerado): controle total; false = só monitorado; null = app antigo, sem a informação
+          deviceOwner: typeof d.device_owner === "boolean" ? d.device_owner : null,
         })),
       };
     });
@@ -408,6 +423,10 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
         pilot: d.pilot === true,
         sswUser: d.ssw_user ?? null,
         transferredAt: d.transferred_at,
+        kind: d.kind,
+        assignee: d.assignee,
+        assignedAt: d.assigned_at,
+        deviceOwner: typeof d.info?.app?.isDeviceOwner === "boolean" ? d.info.app.isDeviceOwner : null,
       };
     });
 
@@ -415,17 +434,33 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       const { id } = req.params as { id: string };
       const body = DevicePatch.safeParse(req.body);
       if (!body.success || !z.uuid().safeParse(id).success) return reply.code(400).send({ error: "invalid_body" });
-      const { name, pilot } = body.data;
+      const { name, pilot, kind } = body.data;
+      // responsável: undefined = não mexe; "" ou null = ninguém
+      const setAssignee = body.data.assignee !== undefined;
+      const assignee = body.data.assignee ? body.data.assignee : null;
       const r = await db.query(
         `UPDATE devices d SET name = CASE WHEN $2::text IS NULL THEN d.name
                                           WHEN $2 = '' THEN COALESCE(NULLIF(concat_ws(' ', d.model, right(d.serial, 4)), ''), 'Aparelho')
                                           ELSE $2 END,
-                              pilot = COALESCE($3::boolean, d.pilot)
-         FROM (SELECT id, pilot AS before FROM devices WHERE id = $1 AND tenant_id = $4 FOR UPDATE) o
-         WHERE d.id = o.id RETURNING o.before`,
-        [id, name ?? null, pilot ?? null, tenantOf(req)],
+                              pilot = COALESCE($3::boolean, d.pilot),
+                              kind = COALESCE($5::text, d.kind),
+                              assignee = CASE WHEN $6 THEN $7::text ELSE d.assignee END,
+                              assigned_at = CASE WHEN $6 AND $7::text IS DISTINCT FROM o.assignee_before THEN (CASE WHEN $7::text IS NULL THEN NULL ELSE now() END)
+                                                 ELSE d.assigned_at END
+         FROM (SELECT id, pilot AS before, kind AS kind_before, assignee AS assignee_before FROM devices WHERE id = $1 AND tenant_id = $4 FOR UPDATE) o
+         WHERE d.id = o.id RETURNING o.before, o.kind_before, o.assignee_before`,
+        [id, name ?? null, pilot ?? null, tenantOf(req), kind ?? null, setAssignee, assignee],
       );
       if (!r.rowCount) return reply.code(404).send({ error: "not_found" });
+      const before = r.rows[0];
+      if (kind !== undefined && kind !== before.kind_before) {
+        await audit(db, req, "device_kind_changed", { adminId: req.admin?.id ?? null, details: { deviceId: id, from: before.kind_before, to: kind } });
+        // a leitura do SSW liga/desliga com o tipo: o aparelho fica sabendo no próximo check-in; o aviso antecipa
+        waker.wake([id]);
+      }
+      if (setAssignee && assignee !== before.assignee_before) {
+        await audit(db, req, "device_assigned", { adminId: req.admin?.id ?? null, details: { deviceId: id, from: before.assignee_before, to: assignee } });
+      }
       if (pilot !== undefined && pilot !== r.rows[0].before) {
         await audit(db, req, pilot ? "device_pilot_on" : "device_pilot_off", { adminId: req.admin?.id ?? null, details: { deviceId: id } });
         // o coletor recebe a versão do novo grupo no próximo check-in; o aviso antecipa
@@ -468,9 +503,9 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       }
       const expires = b.expiresInDays ? new Date(Date.now() + b.expiresInDays * 86_400_000) : null;
       const r = await db.query(
-        `INSERT INTO enrollment_codes (tenant_id, code, name, max_uses, expires_at, initial_config, profile_id) VALUES ($7, $1, $2, $3, $4, $5, $6)
+        `INSERT INTO enrollment_codes (tenant_id, code, name, max_uses, expires_at, initial_config, profile_id, kind) VALUES ($7, $1, $2, $3, $4, $5, $6, $8)
          RETURNING *, 0 AS devices, (SELECT name FROM profiles WHERE id = $6) AS profile_name`,
-        [newEnrollmentCode(), b.name, b.maxUses ?? null, expires, b.initialConfig ?? null, b.profileId ?? null, tenantId],
+        [newEnrollmentCode(), b.name, b.maxUses ?? null, expires, b.initialConfig ?? null, b.profileId ?? null, tenantId, b.kind ?? "collector"],
       );
       return codeJson(r.rows[0]);
     });
@@ -527,6 +562,7 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       initialConfig: e.initial_config,
       profileId: e.profile_id,
       profileName: e.profile_name ?? null,
+      kind: e.kind,
       status,
       serverUrl: config.publicUrl,
     };

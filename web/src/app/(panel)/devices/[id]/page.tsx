@@ -4,7 +4,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { api, ApiError, type CatalogApp, type Command, type DeviceDetail, type Profile, type RepoApp, type Screenshot } from "@/lib/api";
 import { ago, bytes, configStatusLabel, dateTime, defaultDeviceName, kioskModeLabel, networkLabel, uptime } from "@/lib/format";
 import { CircleCheck, CircleX, RefreshCw } from "lucide-react";
-import { DeleteDevice, EditableName, PilotToggle } from "./DeviceForms";
+import { AssigneeField, DeleteDevice, EditableName, KindSelect, PilotToggle } from "./DeviceForms";
 import { MoreInfo } from "./MoreInfo";
 import { AppsTable } from "./AppsTable";
 import { AppForms, CommandButtons, ManagedAppsStatus } from "./DeviceCommands";
@@ -72,13 +72,15 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   const netValue =
     net.type === "wifi" ? "Wi-Fi" : (networkLabel[net.type] ?? net.type ?? "—");
 
+  const phone = d.kind === "phone";
   const tabs = [
     {
       value: "comandos",
       label: "Comandos",
       content: <CommandButtons device={d} screenshots={screenshots} />,
     },
-    {
+    // celular não lê o SSW: sem a aba
+    ...(phone ? [] : [{
       value: "ssw",
       label: "Leitura SSW",
       content: (
@@ -98,7 +100,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
           <PilotToggle id={d.id} pilot={d.pilot} />
         </div>
       ),
-    },
+    }]),
     // kiosk em modo site: sem a aba de apps instalados
     ...(siteMode
       ? []
@@ -178,7 +180,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
         <section className="card device-card device-head" aria-label="Estado do aparelho">
           <div className="device-head-top">
             <AnimateIcon animateOnHover animateOnTap asChild>
-              <Link href="/" className="device-back" transitionTypes={["nav-back"]} aria-label="Voltar para Aparelhos" title="Aparelhos">
+              <Link href={phone ? "/?tipo=celulares" : "/"} className="device-back" transitionTypes={["nav-back"]} aria-label={phone ? "Voltar para Celulares" : "Voltar para Coletores"} title="Aparelhos">
                 <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
               </Link>
             </AnimateIcon>
@@ -239,6 +241,30 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
         <section className="card device-card">
           <h2>Aparelho</h2>
           <dl className="kv device-kv">
+            <dt>Tipo</dt>
+            <dd>
+              <KindSelect id={d.id} kind={d.kind} />
+            </dd>
+            {phone && (
+              <>
+                <dt>Responsável</dt>
+                <dd>
+                  <AssigneeField key={d.assignee ?? ""} id={d.id} assignee={d.assignee} assignedAt={d.assignedAt} />
+                </dd>
+                <dt>Controle</dt>
+                <dd>
+                  {d.deviceOwner === true ? (
+                    <span className="badge ok"><span className="dot" /> total</span>
+                  ) : d.deviceOwner === false ? (
+                    <span className="badge warn" title="O celular não foi configurado zerado: sem bloqueio de desinstalação, Configurações com senha nem modo perdido travado">
+                      <span className="dot" /> só monitorado
+                    </span>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </dd>
+              </>
+            )}
             <dt>Modelo</dt>
             <dd>{[d.manufacturer, d.model].filter(Boolean).join(" ") || "—"}</dd>
             <dt>Serial</dt>
@@ -254,7 +280,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
             <dt>App StarX</dt>
             <dd>
               <span className="mono">{d.appVersion ?? "—"}</span>
-              {app.isDeviceOwner === false && <span className="kv-warn bad">não é Device Owner</span>}
+              {app.isDeviceOwner === false && !phone && <span className="kv-warn bad">não é Device Owner</span>}
             </dd>
             <dt>Kiosk</dt>
             <dd>
@@ -264,8 +290,12 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
               {k?.enabled && k.mode === "apps" && <div className="mono small">{(k.apps ?? []).join(", ") || "—"}</div>}
               {k?.enabled && app.kioskActive === false && <span className="kv-warn">não aplicado</span>}
             </dd>
-            <dt>Usuário no SSW</dt>
-            <dd>{d.sswUser ? <span className="mono">{d.sswUser}</span> : <span className="muted">{d.opsReader ? "ninguém no SSW" : "leitura desligada"}</span>}</dd>
+            {!phone && (
+              <>
+                <dt>Usuário no SSW</dt>
+                <dd>{d.sswUser ? <span className="mono">{d.sswUser}</span> : <span className="muted">{d.opsReader ? "ninguém no SSW" : "leitura desligada"}</span>}</dd>
+              </>
+            )}
             <dt>Cadastro</dt>
             <dd>
               {dateTime(d.enrolledAt)}
