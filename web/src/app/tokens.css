@@ -40,14 +40,14 @@
   /* ícones de estado sem fundo: variantes escuras para dar 4,3:1 a 5,3:1 sobre o card */
   --icon-good: #15803D; --icon-warn: #A94B08; --icon-bad: #DC2626; --icon-info: #0369A1;
 
-  /* Regra de borda: raio externo = raio interno + padding.
-     controle 12 + padding 16 = card 28. Tabela: cabeçalho 20 + padding 8 = card 28. Sem raios soltos. */
+  /* Regra de borda: 12 px em cards, painéis, menu, tabelas e controles.
+     Pílulas (selos, interruptores) e círculos ficam redondos. Sem raios soltos. */
   --radius-bar: 2px;
   --radius-chip: 6px;
   --radius-field: 12px;           /* botões, campos, itens de menu, abas */
   --radius-nav: 12px;
-  --radius-inner: 20px;           /* 12 + 8 */
-  --radius-card: 28px;            /* 12 + 16 */
+  --radius-inner: 12px;           /* tudo em 12 px; pílulas e círculos à parte */
+  --radius-card: 12px;
   --radius-pill: 20px;
   --card-pad: 16px;
 
