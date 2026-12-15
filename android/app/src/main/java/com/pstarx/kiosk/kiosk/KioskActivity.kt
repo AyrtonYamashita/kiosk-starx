@@ -170,6 +170,8 @@ class KioskActivity : Activity() {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             restartInactivity()
             swallowGesture = ScreenDimmer.onUserActivity()
+            // toque fora do site (rodapé, cantos): fecha o teclado; dentro dele, quem decide é o kiosk_input.js
+            webView?.let { if (!it.isTouchInside(ev)) KioskInput.hide(it) }
         }
         if (swallowGesture) {
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) swallowGesture = false
@@ -253,6 +255,19 @@ class KioskActivity : Activity() {
             OpsReader.stop()
             wv?.evaluateJavascript("window.__starxOps && window.__starxOps.stop()", null)
         }
+    }
+
+    private fun injectInput(view: WebView) {
+        runCatching { view.evaluateJavascript(KioskInput.script(this), null) }.onFailure { Log.e(TAG, "Falha ao injetar o kiosk_input.js", it) }
+    }
+
+    /** O toque caiu dentro desta view (coordenadas da tela). */
+    private fun View.isTouchInside(ev: MotionEvent): Boolean {
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val x = ev.rawX.toInt()
+        val y = ev.rawY.toInt()
+        return isShown && x >= loc[0] && x < loc[0] + width && y >= loc[1] && y < loc[1] + height
     }
 
     private fun injectReader(view: WebView) {
@@ -379,6 +394,8 @@ class KioskActivity : Activity() {
         val loader = LoadingOverlay(this, parseColor(config.appearance.backgroundColor, Theme.NIGHT), parseColor(config.appearance.textColor, Color.WHITE))
         // ponte do leitor do SSW: só aceita chamadas com o piloto ligado e com a página principal no SSW
         wv.addJavascriptInterface(OpsReader.Bridge { OpsReader.isSswUrl(pageUrl) }, OpsReader.JS_NAME)
+        // teclado só no toque do campo e Enter de reserva do bipador (kiosk_input.js), em qualquer site
+        wv.addJavascriptInterface(KioskInput.Bridge { webView?.takeIf { it === wv } }, KioskInput.JS_NAME)
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -409,8 +426,14 @@ class KioskActivity : Activity() {
                 if (!OpsReader.isSswUrl(url)) OpsReader.onLeftSsw()
             }
 
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                // cedo: o campo que a página foca ao abrir já fica sem teclado
+                if (webView === view) injectInput(view)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 pageUrl = url
+                if (webView === view) injectInput(view)
                 // terminou de "carregar" sem internet: é a página de erro do WebView (nem sempre vem onReceivedError)
                 if (webView === view && gate == null && !online()) {
                     Log.w(TAG, "Página terminou sem internet: tela de espera")

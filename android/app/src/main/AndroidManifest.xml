@@ -109,7 +109,8 @@
         </activity>
 
         <!-- Tela do kiosk: launcher padrão enquanto o kiosk está ligado (habilitada e definida como HOME pelo
-             KioskController via addPersistentPreferredActivity; desabilitada fora do kiosk). Entra sozinha em lock task. -->
+             KioskController via addPersistentPreferredActivity; desabilitada fora do kiosk). Entra sozinha em lock task.
+             stateAlwaysHidden: ao acender a tela, o teclado não volta sozinho (só abre no toque do campo). -->
         <activity
             android:name=".kiosk.KioskActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation"
@@ -120,7 +121,8 @@
             android:lockTaskMode="if_whitelisted"
             android:resumeWhilePausing="true"
             android:stateNotNeeded="true"
-            android:theme="@style/Kiosk.Screen">
+            android:theme="@style/Kiosk.Screen"
+            android:windowSoftInputMode="stateAlwaysHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
