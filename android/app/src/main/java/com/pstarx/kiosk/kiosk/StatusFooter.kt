@@ -176,7 +176,13 @@ class StatusFooter(context: Context, onReload: (() -> Unit)? = null, private val
                         signal.text = if (rssi > -127) "$rssi dBm" else ""
                     }
                     "ethernet" -> { wifi.set(4, Theme.BLUE_SOFT); network.text = "Cabo"; signal.text = "" }
-                    "cellular" -> { bars.set(3, Theme.BLUE_SOFT); network.text = "Dados móveis"; signal.text = "" }
+                    "cellular" -> {
+                        val c = n?.optJSONObject("cellular")
+                        fun text(key: String) = c?.optString(key)?.takeIf { !c.isNull(key) && it.isNotBlank() }
+                        bars.set(c?.optInt("level", 0) ?: 0, Theme.BLUE_SOFT)
+                        network.text = listOfNotNull(text("generation"), text("operator")).joinToString(" · ").ifEmpty { "Dados móveis" }
+                        signal.text = text("dbm")?.let { "$it dBm" } ?: ""
+                    }
                     "none" -> {
                         wifi.set(0, Theme.BAD)
                         network.text = "Sem rede"

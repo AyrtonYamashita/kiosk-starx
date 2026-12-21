@@ -80,6 +80,7 @@ class KioskController private constructor(context: Context) {
         }
         if (c.kiosk.enabled != wasEnforced) Log.i(TAG, "Kiosk ${if (c.kiosk.enabled) "ativado" else "desativado"} ($trigger)")
         main.post { CornerOverlay.update(ctx) }
+        com.pstarx.kiosk.panel.KeepAlive.update(ctx)
         notifyListeners()
     }
 

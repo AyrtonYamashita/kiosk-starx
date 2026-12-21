@@ -21,6 +21,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- celular livre: contato com o painel com a tela apagada (panel/KeepAlive; tipo liberado para Device Owner) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".KioskApp"
@@ -75,6 +79,12 @@
         <receiver
             android:name=".panel.PanelSync$Alarm"
             android:exported="false" />
+
+        <!-- celular livre: mantém a rede do app com a tela apagada -->
+        <service
+            android:name=".panel.KeepAlive"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted" />
 
         <!-- resultado do PackageInstaller (instalação/remoção pelo painel) -->
         <receiver

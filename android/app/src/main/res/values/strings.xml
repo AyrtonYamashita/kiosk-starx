@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">StarX Kiosk</string>
     <string name="admin_description">Modo kiosk e gerenciamento do aparelho.</string>
+    <string name="keep_alive_channel">Contato com o painel</string>
+    <string name="keep_alive_title">Celular da empresa</string>
+    <string name="keep_alive_text">Conectado ao painel StarX</string>
 </resources>

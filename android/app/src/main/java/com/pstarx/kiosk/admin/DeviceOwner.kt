@@ -54,6 +54,9 @@ object DeviceOwner {
         val admin = AdminReceiver.component(context)
         for (perm in SELF_PERMISSIONS) {
             try {
+                // já concedida: não repete. A cada concessão de localização o Android 12+ avisa na tela, com som, que
+                // "o administrador de TI permitiu o acesso à localização" (e isto roda a cada app instalado/atualizado)
+                if (dpm.getPermissionGrantState(admin, context.packageName, perm) == DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED) continue
                 dpm.setPermissionGrantState(admin, context.packageName, perm, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
             } catch (e: Exception) {
                 Log.w(TAG, "Não foi possível conceder $perm: ${e.message}")

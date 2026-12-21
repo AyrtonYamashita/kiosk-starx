@@ -17,6 +17,10 @@ object PanelSync {
     private const val TAG = "PanelSync"
     private val executor = Executors.newSingleThreadExecutor()
 
+    /** Uptime (com sono) do último ciclo: o PanelPush cobre o alarme atrasado pela economia de bateria. */
+    @Volatile var lastCycleAt = 0L
+        private set
+
     /** Check-in agora (em segundo plano) e reagenda o próximo. */
     fun now(context: Context, reason: String) {
         val ctx = context.applicationContext
@@ -24,7 +28,10 @@ object PanelSync {
     }
 
     /** Um ciclo, bloqueante (usado pelo alarme com goAsync). */
-    fun runCycle(ctx: Context, reason: String) {
+    fun runCycle(ctx: Context, reason: String) = KeepAlive.awake(ctx) { cycle(ctx, reason) }
+
+    private fun cycle(ctx: Context, reason: String) {
+        lastCycleAt = SystemClock.elapsedRealtime()
         val store = PanelStore.get(ctx)
         try {
             val s = store.state
@@ -54,6 +61,7 @@ object PanelSync {
     }
 
     fun schedule(ctx: Context) {
+        KeepAlive.update(ctx)
         val s = PanelStore.get(ctx).state
         val am = ctx.getSystemService(AlarmManager::class.java)
         val pi = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, Alarm::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

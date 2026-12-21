@@ -1,8 +1,8 @@
 {
   "notes": [
-    "Bipador: se a leitura chegar sem o Enter (visto depois de apagar e acender a tela), o app envia o Enter sozinho. Não precisa mais reiniciar o coletor.",
-    "Teclado: não abre sozinho no site. O bipador escreve no campo sem teclado; o teclado só abre ao tocar no campo e fecha ao tocar fora dele."
+    "Dados móveis: o painel mostra a geração (2G a 5G), a força do sinal e a operadora do celular.",
+    "Inclui as correções da 0.5.9: contato com a tela apagada nos celulares sem kiosk e fim do aviso repetido de localização."
   ],
   "reversible": true,
-  "reversibleNote": "Nada salvo no coletor muda de formato. Voltar à 0.5.7 exige uma build nova com número maior (o Android não instala versão mais velha por cima)."
+  "reversibleNote": "Nada salvo no aparelho muda de formato. Voltar à versão anterior exige uma build nova com número maior (o Android não instala versão mais velha por cima)."
 }

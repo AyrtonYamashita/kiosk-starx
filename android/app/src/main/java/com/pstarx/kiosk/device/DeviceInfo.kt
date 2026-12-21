@@ -118,6 +118,7 @@ class DeviceInfo(private val context: Context) {
         return JSONObject()
             .put("type", type)
             .put("wifi", wifi ?: JSONObject.NULL)
+            .put("cellular", (if (type == "cellular") safe("cellular") { CellInfo.read(context) } else null) ?: JSONObject.NULL)
             .put("ipAddresses", JSONArray(ips))
             .put("wifiMac", mac ?: JSONObject.NULL)
     }

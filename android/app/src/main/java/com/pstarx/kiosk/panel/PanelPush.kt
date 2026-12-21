@@ -1,6 +1,7 @@
 package com.pstarx.kiosk.panel
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.pstarx.kiosk.BuildConfig
 import org.json.JSONObject
@@ -17,6 +18,7 @@ import kotlin.concurrent.thread
 object PanelPush {
     private const val TAG = "PanelPush"
     private const val WAIT_SEC = 50
+    private const val CHECKIN_MS = 40_000L
     @Volatile private var running = false
 
     /** Liga o laço (idempotente). Chamado na subida do app e depois do cadastro. */
@@ -38,7 +40,11 @@ object PanelPush {
                             Log.i(TAG, "Aviso do painel: check-in agora")
                             PanelSync.now(ctx, "push")
                         }
-                        Result.IDLE -> backoffMs = 5_000L
+                        Result.IDLE -> {
+                            backoffMs = 5_000L
+                            // tela apagada no celular livre: o alarme do check-in atrasa, esta conexão não
+                            if (KeepAlive.active && SystemClock.elapsedRealtime() - PanelSync.lastCycleAt > CHECKIN_MS) PanelSync.now(ctx, "wait")
+                        }
                         Result.GONE -> break // token recusado: o check-in trata (removido do painel)
                         Result.ERROR -> {
                             Thread.sleep(backoffMs)
