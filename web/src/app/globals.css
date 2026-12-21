@@ -3277,3 +3277,5 @@ ul.error-types > li > a:is(:hover, :focus-visible) { display: grid; grid-templat
   .enroll-fields > label.enroll-kind-field { order: -1; flex: 0 0 150px; }
   @media (max-width: 767.98px) { .enroll-fields > label.enroll-kind-field { order: 1; } }
 }
+/* Dados móveis: a geração (3G, 4G, 5G) ao lado da antena */
+@layer components { .conn .cell-gen, .main table.devices-grid .conn .cell-gen, .dev-card-batt .cell-gen { font-size: 13px; font-weight: 600; color: var(--ink); } }

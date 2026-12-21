@@ -19,6 +19,9 @@ import {
   KioskMode,
   WIFI_LEVELS,
   WifiGlyph,
+  CellGlyph,
+  CellSignal,
+  cellLevel,
   WifiLevel,
   WifiOff,
   batteryLevel,
@@ -75,6 +78,13 @@ function BulkCommand({ ids, repo }: { ids: string[]; repo: { packageName: string
 const modelOf = (d: DeviceSummary) => [d.manufacturer, d.model].filter(Boolean).join(" ") || "sem modelo";
 const netOf = (d: DeviceSummary) => (d.network ? (d.network.type === "wifi" ? d.network.ssid ?? "(rede oculta)" : networkLabel[d.network.type] ?? d.network.type) : "sem rede");
 const rssiOf = (d: DeviceSummary) => (d.network?.type === "wifi" ? d.network.rssi : null);
+/** Faixa do sinal (0 = excelente a 4 = crítico), no Wi-Fi ou nos dados móveis; null sem leitura. */
+const signalOf = (d: DeviceSummary) => {
+  const r = rssiOf(d);
+  if (r != null) return wifiLevel(r);
+  const level = d.network?.type === "cellular" ? d.network.cellular?.level : null;
+  return level == null ? null : cellLevel(level);
+};
 const kioskOn = (d: DeviceSummary) => !!(d.kioskEnabled && d.kioskActive !== false);
 
 /** Pessoa do aparelho: no coletor, o usuário logado no SSW; no celular, o responsável atribuído no painel. */
@@ -99,8 +109,7 @@ function passes(d: DeviceSummary, f: Filters, q: string) {
   if (f.status.includes("kiosk") && !kioskOn(d)) return false;
   // -1 nos filtros de sinal e bateria: "Offline" e "Sem bateria" (sem leitura)
   if (f.wifi.length) {
-    const r = rssiOf(d);
-    const lv = !d.online ? -1 : r == null ? null : wifiLevel(r);
+    const lv = !d.online ? -1 : signalOf(d);
     if (lv == null || !f.wifi.includes(lv)) return false;
   }
   if (f.battery.length) {
@@ -145,7 +154,7 @@ function SelectFilter({ title, all, value, opts, onChange }: { title: string; al
 }
 
 /** Legenda dos ícones: popover ao passar o mouse ou focar o (i) ao lado do título; no toque, abre e fecha ao tocar. */
-function IconLegend() {
+function IconLegend({ phones }: { phones: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <span className={`legend${open ? " open" : ""}`} onMouseLeave={() => setOpen(false)}>
@@ -169,6 +178,19 @@ function IconLegend() {
             </li>
           ))}
         </ul>
+        {phones && (
+          <>
+            <p className="section-label">Dados móveis (3G, 4G, 5G)</p>
+            <ul>
+              {WIFI_LEVELS.map((l, i) => (
+                <li key={l.id}>
+                  <CellGlyph level={i} />
+                  <span>{l.label}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <p className="section-label">Bateria</p>
         <ul>
           {BATTERY_LEVELS.map((l, i) => (
@@ -345,7 +367,7 @@ export function DevicesTable({
         ))}
       </fieldset>
       <fieldset className="filter-group">
-        <legend className="section-label">Sinal do Wi-Fi</legend>
+        <legend className="section-label">{kind === "phone" ? "Sinal (Wi-Fi ou dados)" : "Sinal do Wi-Fi"}</legend>
         <div className="icon-toggles">
           {WIFI_LEVELS.map((l, i) => (
             <button key={l.id} type="button" className="icon-toggle" aria-pressed={f.wifi.includes(i)} title={`${l.label} (${l.range})`} onClick={() => set({ wifi: toggleIn(f.wifi, i) })}>
@@ -394,6 +416,7 @@ export function DevicesTable({
     if (!d.online) return <span className="conn bad"><WifiOff /> <span>Offline</span></span>;
     const r = rssiOf(d);
     if (r != null) return <span className="conn"><WifiLevel dbm={r} /> <span className="mono small">{String(r).replace("-", "−")} dBm</span></span>;
+    if (d.network?.type === "cellular") return <span className="conn"><CellSignal cell={d.network.cellular} /></span>;
     return <span className="conn muted">{d.network ? networkLabel[d.network.type] ?? d.network.type : "—"}</span>;
   };
 
@@ -416,7 +439,7 @@ export function DevicesTable({
             themeFirst
             aside={
               <>
-                <IconLegend />
+                <IconLegend phones={kind === "phone"} />
                 <span className="mono-count" aria-live="polite">
                   {list.length} de {devices.length}
                 </span>
@@ -598,8 +621,8 @@ export function DevicesTable({
                           if (!d.online) return <span className="badge danger"><span className="dot" /> Offline</span>;
                           if (b != null && b < 15) return <span className="badge danger"><span className="dot" /> Bateria crítica</span>;
                           if (b != null && b < 40) return <span className="badge warn"><span className="dot" /> Bateria baixa</span>;
-                          const w = rssiOf(d);
-                          if (w != null && wifiLevel(w) >= 3) return <span className="badge warn"><span className="dot" /> Sinal fraco</span>;
+                          const w = signalOf(d);
+                          if (w != null && w >= 3) return <span className="badge warn"><span className="dot" /> Sinal fraco</span>;
                           if (kioskOn(d)) return <span className="badge blue"><span className="dot" /> Em modo kiosk</span>;
                           return <span className="badge ok"><span className="dot" /> Online</span>;
                         })()}
@@ -607,6 +630,7 @@ export function DevicesTable({
                       <div className="dev-card-line">
                         <span>{kind === "phone" ? (d.assignee ?? "sem responsável") : (d.profileName ?? "sem perfil")}</span>
                         <span className="dev-card-batt" suppressHydrationWarning>
+                          {d.online && d.network?.type === "cellular" && <><CellSignal cell={d.network.cellular} size={18} /> · </>}
                           Bateria {d.battery?.level != null ? `${d.battery.level}%` : "—"} · <span className="dev-card-ago">{ago(d.lastSeenAt)}</span>
                         </span>
                       </div>

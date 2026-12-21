@@ -63,6 +63,53 @@ export function WifiLevel({ dbm, size }: { dbm: number; size?: number }) {
   return <WifiGlyph level={lv} size={size} animate label={`Sinal ${WIFI_LEVELS[lv].label.toLowerCase()}, ${minus(dbm)} dBm`} />;
 }
 
+/* ---- Dados móveis: antena e três barras. Mesmas cinco faixas, cores e avisos do Wi-Fi; o nível vem do Android (4 a 0). */
+const CELL_BARS = ["M13.5 20v-4", "M17.5 20v-9", "M21.5 20V6"];
+
+/** Nível do Android (0 a 4) → faixa de WIFI_LEVELS (0 = excelente, 4 = crítico). */
+export const cellLevel = (level: number) => 4 - Math.min(4, Math.max(0, Math.round(level)));
+
+export function CellGlyph({ level, size, label, animate }: { level: number | null; size?: number; label?: string; animate?: boolean }) {
+  const l = level == null ? null : WIFI_LEVELS[level];
+  const bars = l ? Math.max(l.arcs, 0) : 0;
+  const pulseBar = animate && bars > 0 && bars < CELL_BARS.length ? bars - 1 : -1;
+  return (
+    <Svg label={label ?? (l ? `Dados móveis, sinal ${l.label.toLowerCase()}` : "Dados móveis")} tone={l ? l.tone : "none"} size={size}>
+      <g className={animate && l?.arcs === 0 ? "ico-pulse" : undefined}>
+        <path d="M6 20V4" />
+        <path d="M2 4l4 5.5L10 4" />
+      </g>
+      {CELL_BARS.map((d, i) => (i < bars ? <path key={i} d={d} className={i === pulseBar ? "ico-pulse" : undefined} /> : <g key={i} opacity={0.25}><path d={d} /></g>))}
+      {l && l.arcs < 0 && (
+        <g className={animate ? "ico-alert" : undefined}>
+          <path d="M14 4v3.6" />
+          <path d="M14 11h.01" />
+        </g>
+      )}
+    </Svg>
+  );
+}
+
+type CellData = { generation: string | null; level: number | null; dbm: number | null; operator: string | null; roaming?: boolean };
+
+/** Ícone + geração ("4G"). Sem os dados (app antigo): antena neutra e "Dados". */
+export function CellSignal({ cell, size }: { cell: CellData | null | undefined; size?: number }) {
+  const lv = cell?.level == null ? null : cellLevel(cell.level);
+  const label = [
+    `Dados móveis${cell?.generation ? ` ${cell.generation}` : ""}`,
+    cell?.operator,
+    lv == null ? null : `sinal ${WIFI_LEVELS[lv].label.toLowerCase()}`,
+    cell?.dbm == null ? null : `${minus(cell.dbm)} dBm`,
+    cell?.roaming ? "em roaming" : null,
+    cell ? null : "o sinal aparece com o app 0.5.10 ou mais novo",
+  ].filter(Boolean).join(", ");
+  return (
+    <>
+      <CellGlyph level={lv} size={size} animate label={label} /> <span className="mono small cell-gen">{cell?.generation ?? "Dados"}</span>
+    </>
+  );
+}
+
 export function WifiOff({ size, label = "Offline" }: { size?: number; label?: string }) {
   return (
     <Svg label={label} tone="bad" size={size}>

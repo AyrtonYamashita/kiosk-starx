@@ -344,6 +344,8 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
                 rssi: d.network.wifi?.rssi ?? null,
                 ip: d.network.ipAddresses?.[0] ?? null,
                 mac: d.network.wifiMac ?? null,
+                // dados móveis (app 0.5.10+): geração, nível 0 a 4, dBm e operadora
+                cellular: d.network.cellular ?? null,
               }
             : null,
           // tempo ligado no último contato (o painel soma o tempo desde então, se o aparelho está online)

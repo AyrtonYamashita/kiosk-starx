@@ -25,6 +25,17 @@ describe("coletores e celulares", () => {
     expect((await t.api("POST", "/v1/admin/enrollments", { name: "X", kind: "tablet" })).status).toBe(400);
   });
 
+  it("dados móveis: a lista leva geração, nível e operadora; app antigo fica sem", async () => {
+    const { dev } = await enroll("phone", "KIND4G");
+    const cellular = { generation: "4G", level: 3, dbm: -97, operator: "VIVO", roaming: false };
+    const send = (network: unknown) => t.api("POST", "/v1/device/checkin", { info: { ...info("KIND4G"), network } }, dev.token);
+    const row = async () => (await t.api("GET", "/v1/admin/devices")).json.devices.find((d: { id: string }) => d.id === dev.deviceId);
+    expect((await send({ type: "cellular", wifi: null, cellular, ipAddresses: [] })).status).toBe(200);
+    expect((await row()).network).toMatchObject({ type: "cellular", rssi: null, cellular });
+    await send({ type: "cellular", wifi: null, ipAddresses: [] });
+    expect((await row()).network).toMatchObject({ type: "cellular", cellular: null });
+  });
+
   it("celular não lê o SSW; trocar o tipo liga e desliga a leitura", async () => {
     const { dev } = await enroll("phone", "KIND3");
     const checkin = async () => (await t.api("POST", "/v1/device/checkin", { appVersion: "0.5.0" }, dev.token)).json;

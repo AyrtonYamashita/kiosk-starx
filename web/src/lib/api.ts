@@ -117,6 +117,9 @@ export async function apiLogin(username: string, password: string, trustToken?: 
 
 export type DeviceKind = "collector" | "phone";
 
+/** Dados móveis informados pelo app (0.5.10+). `level`: 0 a 4, o nível do Android. */
+export type Cellular = { generation: string | null; level: number | null; dbm: number | null; operator: string | null; roaming?: boolean };
+
 export interface DeviceSummary {
   id: string;
   name: string;
@@ -130,7 +133,7 @@ export interface DeviceSummary {
   lastIp: string | null;
   online: boolean;
   battery: { level: number | null; charging: boolean; temperatureC?: number | null } | null;
-  network: { type: string; ssid: string | null; rssi: number | null; ip: string | null; mac: string | null } | null;
+  network: { type: string; ssid: string | null; rssi: number | null; ip: string | null; mac: string | null; cellular?: Cellular | null } | null;
   /** Tempo ligado no último contato (ms). */
   uptimeMs: number | null;
   infoUpdatedAt: string | null;

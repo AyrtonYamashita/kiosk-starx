@@ -14,7 +14,7 @@ import { DeviceMapLazy } from "./DeviceMapLazy";
 import { UnderlineTabs } from "@/components/UnderlineTabs";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { ArrowLeft } from "@/components/animate-ui/icons/arrow-left";
-import { WifiLevel, WifiOff } from "@/components/StatusIcons";
+import { CellSignal, WifiLevel, WifiOff } from "@/components/StatusIcons";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +70,7 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
   const siteMode = k?.enabled && k.mode === "web";
 
   const netValue =
-    net.type === "wifi" ? "Wi-Fi" : (networkLabel[net.type] ?? net.type ?? "—");
+    net.type === "wifi" ? "Wi-Fi" : net.type === "cellular" && net.cellular?.generation ? [net.cellular.generation, net.cellular.operator].filter(Boolean).join(" · ") : (networkLabel[net.type] ?? net.type ?? "—");
 
   const phone = d.kind === "phone";
   const tabs = [
@@ -147,6 +147,14 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
                   </dd>
                 </>
               )}
+              {net.cellular && (
+                <>
+                  <dt>Dados móveis</dt>
+                  <dd>
+                    {[net.cellular.generation, net.cellular.operator, net.cellular.dbm != null ? `${net.cellular.dbm} dBm` : null, net.cellular.roaming ? "em roaming" : null].filter(Boolean).join(" · ") || "—"}
+                  </dd>
+                </>
+              )}
               <dt>IP do aparelho</dt>
               <dd className="mono">{(net.ipAddresses ?? []).join(", ") || "—"}</dd>
               <dt>MAC Wi-Fi</dt>
@@ -193,6 +201,10 @@ export default async function DevicePage({ params }: { params: Promise<{ id: str
               ) : net.type === "wifi" && typeof net.wifi?.rssi === "number" ? (
                 <span className="conn">
                   <WifiLevel dbm={net.wifi.rssi} size={20} /> <span className="mono small">{String(net.wifi.rssi).replace("-", "−")} dBm</span>
+                </span>
+              ) : net.type === "cellular" ? (
+                <span className="conn">
+                  <CellSignal cell={net.cellular} size={20} />
                 </span>
               ) : (
                 <span className="conn muted">Online</span>
