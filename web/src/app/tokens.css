@@ -31,6 +31,9 @@
   --blue-soft: #16B4F8;
   --blue-tint: #D6EAF5;
   --blue-edge: #B9DBEE;
+  /* séries de gráfico (consumo de dados: móveis e Wi-Fi), conferidas para daltonismo no claro e no escuro */
+  --series-mobile: #0284C7;
+  --series-wifi: #7C3AED;
 
   /* estado: sempre ponto + texto, nunca só cor */
   --good: #16A34A; --good-deep: #14532D; --good-tint: #DCFCE7; --good-edge: #BBF7D0;
@@ -93,6 +96,8 @@
   --blue-soft: #16B4F8;
   --blue-tint: #0F2F4A;
   --blue-edge: #1B4A6E;
+  --series-mobile: #0EA5E9;
+  --series-wifi: #8B5CF6;
 
   --good: #4ADE80; --good-deep: #BBF7D0; --good-tint: #052E16; --good-edge: #166534;
   --warn: #FBBF24; --warn-deep: #FDE68A; --warn-tint: #451A03; --warn-edge: #92400E;

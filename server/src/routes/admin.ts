@@ -21,6 +21,7 @@ import type { Mailer } from "../mfa.js";
 import { adminLockKey, audit, clearLock, lockedFor, lockKey, recordFailure } from "../auth.js";
 import { requireTenant, tenantOf, tenantPlan } from "../tenant.js";
 import { platformRoutes } from "./platform.js";
+import { routeDays, routeOf, routeSchedule, ScheduleBody } from "../routeHistory.js";
 import type { Waker } from "../wake.js";
 
 declare module "fastify" {
@@ -71,8 +72,16 @@ const DevicePatch = z
     kind: DeviceKind.optional(),
     // quem está com o aparelho; vazio ou null = ninguém
     assignee: z.string().trim().max(80).nullable().optional(),
+    // número do chip digitado no painel (quando o chip não traz o número); vazio ou null = nenhum
+    phoneNumber: z
+      .string()
+      .trim()
+      .max(32)
+      .regex(/^[0-9+()\-. ]*$/, "só números, espaços, +, -, ( e )")
+      .nullable()
+      .optional(),
   })
-  .refine((b) => b.name !== undefined || b.pilot !== undefined || b.kind !== undefined || b.assignee !== undefined);
+  .refine((b) => b.name !== undefined || b.pilot !== undefined || b.kind !== undefined || b.assignee !== undefined || b.phoneNumber !== undefined);
 const CreateCode = z.object({
   name: z.string().trim().min(1).max(80),
   kind: DeviceKind.optional(),
@@ -428,8 +437,50 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
         kind: d.kind,
         assignee: d.assignee,
         assignedAt: d.assigned_at,
+        phoneNumber: d.phone_number,
         deviceOwner: typeof d.info?.app?.isDeviceOwner === "boolean" ? d.info.app.isDeviceOwner : null,
       };
+    });
+
+    // ------------------------------------------------ histórico de rotas (celulares; routeHistory.ts)
+
+    /** Dias com rota e, com ?date=AAAA-MM-DD (no fuso da operação), os pontos desse dia. */
+    ten.get("/v1/admin/devices/:id/route", async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const { date } = req.query as { date?: string };
+      if (!z.uuid().safeParse(id).success) return reply.code(404).send({ error: "not_found" });
+      if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply.code(400).send({ error: "invalid_date" });
+      const tenant = tenantOf(req);
+      const dev = (await db.query("SELECT 1 FROM devices WHERE id = $1 AND tenant_id = $2", [id, tenant])).rowCount;
+      if (!dev) return reply.code(404).send({ error: "not_found" });
+      const tz = config.timeZone;
+      const [days, schedule, points] = await Promise.all([
+        routeDays(db, tenant, id, tz),
+        routeSchedule(db, tenant, tz),
+        date ? routeOf(db, tenant, id, date, tz) : Promise.resolve(null),
+      ]);
+      return { days, schedule, date: date ?? null, points };
+    });
+
+    /** Expediente da gravação da rota (vale para todos os celulares da empresa). Só administradores mudam. */
+    ten.get("/v1/admin/route-settings", async (req) => routeSchedule(db, tenantOf(req), config.timeZone));
+    ten.put("/v1/admin/route-settings", async (req, reply) => {
+      if (req.admin?.role !== "admin") return reply.code(403).send({ error: "forbidden", message: "só administradores" });
+      const b = ScheduleBody.safeParse(req.body);
+      if (!b.success) return reply.code(400).send({ error: "invalid_body", message: b.error.issues[0]?.message });
+      const days = [...new Set(b.data.days)].sort();
+      await db.query("UPDATE ops_settings SET route_history = $2, route_days = $3, route_start = $4, route_end = $5, updated_at = now() WHERE tenant_id = $1", [
+        tenantOf(req),
+        b.data.on,
+        days,
+        b.data.start,
+        b.data.end,
+      ]);
+      await audit(db, req, "route_settings_update", { adminId: req.admin!.id, details: { ...b.data, days } });
+      // os celulares ficam sabendo no próximo check-in; o aviso antecipa
+      const phones = await db.query<{ id: string }>("SELECT id FROM devices WHERE tenant_id = $1 AND kind = 'phone'", [tenantOf(req)]);
+      waker.wake(phones.rows.map((r) => r.id));
+      return routeSchedule(db, tenantOf(req), config.timeZone);
     });
 
     ten.patch("/v1/admin/devices/:id", async (req, reply) => {
@@ -440,6 +491,12 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       // responsável: undefined = não mexe; "" ou null = ninguém
       const setAssignee = body.data.assignee !== undefined;
       const assignee = body.data.assignee ? body.data.assignee : null;
+      if (body.data.phoneNumber !== undefined) {
+        const phone = body.data.phoneNumber?.replace(/\s+/g, " ").trim() || null;
+        const p = await db.query("UPDATE devices SET phone_number = $3 WHERE id = $1 AND tenant_id = $2", [id, tenantOf(req), phone]);
+        if (!p.rowCount) return reply.code(404).send({ error: "not_found" });
+        if (name === undefined && pilot === undefined && kind === undefined && !setAssignee) return { ok: true };
+      }
       const r = await db.query(
         `UPDATE devices d SET name = CASE WHEN $2::text IS NULL THEN d.name
                                           WHEN $2 = '' THEN COALESCE(NULLIF(concat_ws(' ', d.model, right(d.serial, 4)), ''), 'Aparelho')

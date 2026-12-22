@@ -5,7 +5,7 @@ import { info, setupApi } from "./helpers.js";
 let t: Awaited<ReturnType<typeof setupApi>>;
 let deviceId: string;
 
-const O = { operationIdentifiedDays: 365, screenshotDays: 7, commandDays: 180, authEventDays: 365, authUnknownDays: 30, adminDisabledDays: 365 };
+const O = { operationIdentifiedDays: 365, screenshotDays: 7, commandDays: 180, authEventDays: 365, authUnknownDays: 30, adminDisabledDays: 365, routeDays: 30 };
 const ago = (days: number) => `now() - interval '${days} days'`;
 
 beforeAll(async () => {

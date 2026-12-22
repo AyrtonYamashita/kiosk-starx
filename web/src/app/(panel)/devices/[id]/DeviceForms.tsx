@@ -4,7 +4,7 @@ import { useActionToast } from "@/components/Toasts";
 import { useActionState, useRef, useState } from "react";
 import { PencilLine } from "lucide-react";
 import Link from "@/components/Link";
-import { deleteDevice, renameDevice, setAssignee, setDeviceKind, setPilot } from "@/lib/actions";
+import { deleteDevice, renameDevice, setAssignee, setDeviceKind, setPhoneNumber, setPilot } from "@/lib/actions";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 /**
@@ -212,6 +212,40 @@ export function AssigneeField({ id, assignee, assignedAt }: { id: string; assign
           desde {new Date(assignedAt).toLocaleDateString("pt-BR")}
         </span>
       )}
+      {state?.error && <span className="alert error small">{state.error}</span>}
+    </form>
+  );
+}
+
+/**
+ * Número do chip. Se o chip traz o número, ele aparece (lido pelo app, 0.5.11+). Muitos chips não trazem: aí dá para
+ * digitar aqui (vale só no painel). Vazio = sem número.
+ */
+export function PhoneNumberField({ id, simNumber, phoneNumber }: { id: string; simNumber: string | null; phoneNumber: string | null }) {
+  const [state, action, pending] = useActionState(setPhoneNumber, undefined);
+  useActionToast(state);
+  const [value, setValue] = useState(phoneNumber ?? "");
+  const changed = value.trim() !== (phoneNumber ?? "");
+  if (simNumber && !phoneNumber) return <span className="mono">{simNumber}</span>;
+  return (
+    <form action={action} className="device-assignee">
+      <input type="hidden" name="id" value={id} />
+      <div className="row device-inline-form">
+        <input
+          name="phoneNumber"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={32}
+          inputMode="tel"
+          placeholder={simNumber ?? "O chip não informa: digite"}
+          aria-label="Número do chip"
+        />
+        {changed && (
+          <button className="primary" disabled={pending}>
+            {pending ? "Salvando…" : "Salvar"}
+          </button>
+        )}
+      </div>
       {state?.error && <span className="alert error small">{state.error}</span>}
     </form>
   );

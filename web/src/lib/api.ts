@@ -207,7 +207,29 @@ export interface DeviceDetail {
   assignedAt: string | null;
   /** App dono do aparelho (configurado zerado): controle total. false = só monitorado; null = app sem a informação. */
   deviceOwner: boolean | null;
+  /** Número do chip digitado no painel (quando o chip não traz o número). */
+  phoneNumber: string | null;
 }
+
+/** Chip ativo, como o app informa (0.5.11+): o número vem nulo quando o chip não traz. */
+export type Sim = { slot: number; carrier: string | null; number: string | null };
+
+/** Consumo de dados (0.5.11+): por dia (31 dias, mais antigo primeiro) em bytes de dados móveis (m) e Wi-Fi (w). */
+export type DataUsage = {
+  at: number;
+  today: string;
+  days: { d: string; m: number; w: number }[];
+  /** Apps que mais gastaram desde o dia 1º. */
+  apps: { pkg: string | null; label: string; m: number; w: number }[];
+};
+
+/** Expediente da gravação da rota (dias 0 = domingo; minutos desde a meia-noite, no fuso da operação). */
+export type RouteSchedule = { on: boolean; days: number[]; start: number; end: number; tz: string };
+
+/** Ponto da rota: [t ms, lat, lon, precisão m, velocidade m/s]. */
+export type RoutePointTuple = [number, number, number, number | null, number | null];
+
+export type DeviceRoute = { days: { date: string; points: number }[]; schedule: RouteSchedule; date: string | null; points: RoutePointTuple[] | null };
 
 export type CommandType = "reboot" | "lock" | "message" | "screenshot" | "reload" | "install_app" | "uninstall_app";
 

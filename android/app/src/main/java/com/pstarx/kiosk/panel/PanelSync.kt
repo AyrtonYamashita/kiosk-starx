@@ -32,6 +32,8 @@ object PanelSync {
 
     private fun cycle(ctx: Context, reason: String) {
         lastCycleAt = SystemClock.elapsedRealtime()
+        // começo/fim do expediente da rota, mesmo sem rede
+        runCatching { com.pstarx.kiosk.device.RouteRecorder.refresh(ctx) }
         val store = PanelStore.get(ctx)
         try {
             val s = store.state

@@ -11,6 +11,7 @@ import { kioskFor, readerFor } from "../rollout.js";
 import { latestArtifacts, type Artifact } from "./apps.js";
 import { CommandResult, commandsForDevice, recordResults } from "./commands.js";
 import type { Waker } from "../wake.js";
+import { ingestRoute, RoutePoint, routeSchedule } from "../routeHistory.js";
 
 const KIOSK_PACKAGE = "com.pstarx.kiosk";
 
@@ -61,6 +62,8 @@ const Checkin = z.object({
   applyResult: z
     .object({ hash: z.string().max(64), ok: z.boolean(), error: z.string().max(500).nullable().optional(), warnings: z.array(z.string().max(300)).max(50).optional() })
     .optional(),
+  /** Pontos da rota gravados desde o último envio confirmado (só celulares, no expediente). */
+  route: z.array(RoutePoint).max(2000).optional(),
 });
 
 function hardwareFields(info: z.infer<typeof Info> | undefined) {
@@ -315,7 +318,7 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
     // configuração do painel: vai só quando o aparelho ainda não aplicou a versão atual
     const row = (
       await db.query(
-        `SELECT p.config AS profile_config, p.managed_apps, d.config_overrides, d.config_nonce, d.failed_hash, d.applied_hash, d.app_version_code, d.pilot, ${OPS_READER_ON_SQL} AS ops_reader_on
+        `SELECT p.config AS profile_config, p.managed_apps, d.config_overrides, d.config_nonce, d.failed_hash, d.applied_hash, d.app_version_code, d.pilot, d.kind, ${OPS_READER_ON_SQL} AS ops_reader_on
          FROM devices d LEFT JOIN profiles p ON p.id = d.profile_id WHERE d.id = $1`,
         [device.id],
       )
@@ -324,6 +327,11 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
     const reported = b.applyResult?.ok ? b.applyResult.hash : (b.panelConfigHash ?? row.applied_hash);
     // falhou com este mesmo hash: não reenvia em loop (o painel mostra o erro; reaplicar gera hash novo)
     const sendDesired = desired && desired.hash !== reported && desired.hash !== row.failed_hash;
+    // histórico de rotas: só celulares, no expediente da empresa (o app grava; o servidor confere de novo)
+    const schedule = row.kind === "phone" ? await routeSchedule(db, device.tenant_id, config.timeZone) : null;
+    const route = b.route?.length
+      ? await ingestRoute(db, device.tenant_id, device.id, b.route, schedule ?? { on: false, days: [], start: 0, end: 0, tz: config.timeZone })
+      : null;
     return {
       desired: sendDesired ? { hash: desired.hash, config: desired.config } : null,
       commands: await commandsForDevice(db, device.id),
@@ -332,6 +340,9 @@ export async function deviceRoutes(app: FastifyInstance, opts: { db: Db; config:
       serverTime: new Date().toISOString(),
       name,
       checkinIntervalSec: config.checkinIntervalSec,
+      // expediente da gravação da rota (null = não grava) e até onde os pontos enviados foram aceitos
+      route: schedule,
+      routeUpTo: route?.upTo ?? null,
       appsHash,
       configRevision,
       // leitura do SSW: o app só lê a tela e manda eventos quando ligada (no coletor ou pela chave geral)

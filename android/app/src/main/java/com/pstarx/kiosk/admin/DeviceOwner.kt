@@ -16,6 +16,8 @@ object DeviceOwner {
     /** Permissões de runtime que o app usa (serial/IMEI, SSID). Device Owner concede sem interação. */
     private val SELF_PERMISSIONS = buildList {
         add(Manifest.permission.READ_PHONE_STATE)
+        // número da linha do chip (painel → Aparelho)
+        add(Manifest.permission.READ_PHONE_NUMBERS)
         add(Manifest.permission.ACCESS_FINE_LOCATION)
         add(Manifest.permission.ACCESS_COARSE_LOCATION)
         // localização também com outro app na frente (modo app único)

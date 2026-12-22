@@ -6,6 +6,7 @@ import { reapplyErasures } from "./privacy.js";
   - cargas com mais de `operationIdentifiedDays`: o usuário do SSW sai (fica NULL); os números da carga ficam
   - capturas de tela com mais de `screenshotDays`
   - comandos com mais de `commandDays`
+  - pontos do histórico de rotas com mais de `routeDays`
   - trilha de login/ações com mais de `authEventDays`; registros sem conta (tentativas com usuário inexistente,
     bloqueios por IP) com mais de `authUnknownDays`
   - usuários do painel desativados há mais de `adminDisabledDays`: usuário e e-mail anonimizados, senha inutilizada,
@@ -19,6 +20,8 @@ export interface RetentionOptions {
   authEventDays: number;
   authUnknownDays: number;
   adminDisabledDays: number;
+  /** Histórico de rotas dos celulares (device_route_points). */
+  routeDays: number;
   /** Com o segredo, reaplica anonimizações a pedido do titular depois de restaurar um backup antigo. */
   erasureSecret?: string;
 }
@@ -30,6 +33,7 @@ export interface RetentionResult {
   authEvents: number;
   adminsAnonymized: number;
   erasuresReapplied: number;
+  routePoints: number;
 }
 
 const ANON_PREFIX = "removido-";
@@ -86,7 +90,18 @@ export async function applyRetention(db: Db, o: RetentionOptions): Promise<Reten
 
   const erasuresReapplied = o.erasureSecret ? await reapplyErasures(db, o.erasureSecret) : 0;
 
-  return { operationsAnonymized, screenshots, commands, authEvents, adminsAnonymized, erasuresReapplied };
+  // histórico de rotas: em lotes (um dia de vários celulares pode ter dezenas de milhares de pontos)
+  let routePoints = 0;
+  for (;;) {
+    const n = await count(
+      "DELETE FROM device_route_points WHERE ctid IN (SELECT ctid FROM device_route_points WHERE at < now() - make_interval(days => $1) LIMIT 20000)",
+      [o.routeDays],
+    );
+    routePoints += n;
+    if (n < 20000) break;
+  }
+
+  return { operationsAnonymized, screenshots, commands, authEvents, adminsAnonymized, erasuresReapplied, routePoints };
 }
 
 /** Roda pouco depois de a API subir e depois a cada 6 horas. Devolve a função que para. */

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
-import { api, ApiError, apiAnon, apiLogin, apiMfa, apiRevokeToken, MFA_COOKIE, MFA_INFO_COOKIE, SESSION_COOKIE, TRUST_COOKIE, type CommandType, type Enrollment, type OpsDetail } from "./api";
+import { api, ApiError, apiAnon, apiLogin, apiMfa, apiRevokeToken, MFA_COOKIE, MFA_INFO_COOKIE, SESSION_COOKIE, TRUST_COOKIE, type CommandType, type DeviceRoute, type Enrollment, type OpsDetail, type RouteSchedule } from "./api";
 import { TZ } from "./format";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -106,6 +106,54 @@ export async function setAssignee(_: FormState, form: FormData): Promise<FormSta
     revalidatePath(`/devices/${id}`);
     revalidatePath("/");
     return { ok: assignee ? `Responsável: ${assignee}.` : "Aparelho sem responsável." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Número do chip digitado no painel (vazio = nenhum; vale o que o chip informar). */
+export async function setPhoneNumber(_: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  const phoneNumber = String(form.get("phoneNumber") ?? "").trim();
+  try {
+    await api(`/v1/admin/devices/${id}`, { method: "PATCH", body: { phoneNumber } });
+    revalidatePath(`/devices/${id}`);
+    return { ok: phoneNumber ? `Número: ${phoneNumber}.` : "Número apagado." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Histórico de rotas: dias com rota e, com a data (AAAA-MM-DD), os pontos do dia. */
+export async function getDeviceRoute(id: string, date: string | null): Promise<DeviceRoute | { error: string }> {
+  try {
+    return await api<DeviceRoute>(`/v1/admin/devices/${encodeURIComponent(id)}/route${date ? `?date=${encodeURIComponent(date)}` : ""}`);
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Expediente da gravação da rota (todos os celulares da empresa). */
+export async function setRouteSchedule(_: FormState, form: FormData): Promise<FormState> {
+  const hm = (v: FormDataEntryValue | null) => {
+    const [h, m] = String(v ?? "").split(":").map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
+  };
+  const start = hm(form.get("start"));
+  let end = hm(form.get("end"));
+  // "00:00" no fim = até a meia-noite
+  if (end === 0 && start > 0) end = 1440;
+  const body: Omit<RouteSchedule, "tz"> = {
+    on: form.get("on") === "1",
+    days: form.getAll("days").map(Number).filter((d) => d >= 0 && d <= 6),
+    start,
+    end,
+  };
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return { error: "Informe o horário de início e de fim." };
+  try {
+    await api("/v1/admin/route-settings", { method: "PUT", body });
+    revalidatePath("/devices/[id]", "page");
+    return { ok: body.on ? "Expediente da rota salvo." : "Histórico de rotas desligado." };
   } catch (e) {
     return { error: message(e) };
   }
