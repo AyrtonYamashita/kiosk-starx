@@ -90,26 +90,40 @@ export function logMailer(log: { warn: (o: object, m: string) => void }): Mailer
 export function otpEmail(o: { code: string; ttlMin: number; ip: string; browser: string }) {
   const code = formatCode(o.code);
   const text = [
-    `Seu código de acesso ao painel StarX Kiosk: ${code}`,
+    `Seu código de acesso ao painel Sentinel MDM: ${code}`,
     "",
     `Ele vale por ${o.ttlMin} minutos e só pode ser usado uma vez.`,
     `Pedido de: ${o.ip} · ${o.browser}`,
     "",
     "Se não foi você, ignore este e-mail e troque sua senha: alguém acertou a senha da sua conta.",
+    "",
+    "Este é um e-mail automático, não responda.",
   ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#FAFAFA;font-family:Outfit,Arial,sans-serif;color:#141414">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px"><tr><td align="center">
-    <table role="presentation" width="420" cellpadding="0" cellspacing="0" style="max-width:420px;background:#FFFFFF;border:1px solid #DDDDDD;border-radius:10px">
-      <tr><td style="padding:24px 24px 8px;font-size:18px;font-weight:600">Código de acesso</td></tr>
-      <tr><td style="padding:0 24px;font-size:13px;color:#595959">Use este código para concluir a entrada no painel StarX Kiosk.</td></tr>
-      <tr><td style="padding:20px 24px">
-        <div style="font-family:'IBM Plex Mono',Consolas,monospace;font-size:28px;font-weight:600;letter-spacing:4px;color:#003659;background:#EEF7FF;border:1px solid #98CEFF;border-radius:8px;padding:14px;text-align:center">${code}</div>
+  // Desenho do quadro Proto-Email-codigo (Sentinel MDM). E-mail não carrega SVG nem script: a marca vai em texto e
+  // não há botão de copiar (o código fica selecionável). Fontes do sistema como reserva da Google Sans.
+  const sans = "'Google Sans',Arial,Helvetica,sans-serif";
+  const mono = "'Google Sans Code',Consolas,'Courier New',monospace";
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;background:#EEEEEE;font-family:${sans};color:#131313">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEEEEE;padding:32px 12px"><tr><td align="center">
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#F7F7F7;border:1px solid #D3D9DA;border-radius:8px">
+      <tr><td style="padding:32px 32px 0;font-size:20px;font-weight:700;letter-spacing:-0.01em">Sentinel <span style="color:#18645C">MDM</span></td></tr>
+      <tr><td style="padding:20px 32px 0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-0.01em">Código de acesso</td></tr>
+      <tr><td style="padding:6px 32px 0;font-size:15px;line-height:1.5;color:#4A5557">Use este código para concluir a entrada no painel Sentinel MDM.</td></tr>
+      <tr><td style="padding:20px 32px 0">
+        <div style="padding:22px 16px;border-radius:8px;background:#D3F0EA;border:1.5px solid #0B6F5F;text-align:center;font-family:${mono};font-size:40px;line-height:48px;font-weight:700;letter-spacing:0.14em;color:#131313">${code}</div>
       </td></tr>
-      <tr><td style="padding:0 24px 8px;font-size:12px;color:#595959">Vale por ${o.ttlMin} minutos e só pode ser usado uma vez.</td></tr>
-      <tr><td style="padding:0 24px 20px;font-size:11px;color:#8C8C8C">Pedido de ${escapeHtml(o.ip)} · ${escapeHtml(o.browser)}.<br>Se não foi você, ignore este e-mail e troque sua senha: alguém acertou a senha da sua conta.</td></tr>
+      <tr><td style="padding:20px 32px 0;font-size:14px;line-height:1.5;text-align:center">Vale por <b>${o.ttlMin} minutos</b> e só pode ser usado uma vez.</td></tr>
+      <tr><td style="padding:20px 32px 0">
+        <div style="padding:12px 14px;border-radius:6px;background:#E4E7E8;font-size:13px;line-height:1.5;color:#4A5557">Pedido de <span style="font-family:${mono};color:#131313">${escapeHtml(o.ip)} · ${escapeHtml(o.browser)}</span></div>
+      </td></tr>
+      <tr><td style="padding:20px 32px 32px;font-size:14px;line-height:1.55">Se não foi você, ignore este e-mail e <b>troque sua senha</b>: alguém acertou a senha da sua conta.</td></tr>
     </table>
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px"><tr>
+      <td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#4A5557">Este é um e-mail automático, não responda. Sentinel MDM</td>
+    </tr></table>
   </td></tr></table></body></html>`;
-  return { subject: `Código de acesso: ${code}`, text, html };
+  return { subject: `Seu código de acesso: ${code}`, text, html };
 }
 
 function escapeHtml(s: string) {

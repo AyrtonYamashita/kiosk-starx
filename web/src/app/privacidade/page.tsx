@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { StarxLogo } from "@/components/brand/Logo";
+import { Logo } from "@/ds";
 import { privacyConfig } from "@/lib/privacy";
+import s from "./privacy.module.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade · Starx Kiosk",
-  description: "Como o Starx Kiosk trata dados pessoais, com quem compartilha e como exercer seus direitos.",
+  title: "Política de Privacidade · Sentinel MDM",
+  description: "Como o Sentinel MDM trata dados pessoais, com quem compartilha e como exercer seus direitos.",
 };
 
 const fmtDate = (iso: string) => {
@@ -21,28 +22,28 @@ export default function PrivacyPage() {
   const c = privacyConfig();
   if (!c) notFound();
   const contact = (
-    <a href={`mailto:${c.email}`} className="mono">
+    <a href={`mailto:${c.email}`} className={s.mono}>
       {c.email}
     </a>
   );
 
   return (
-    <main className="policy">
-      <header className="policy-head">
-        <Link href="/login" aria-label="Starx Kiosk">
-          <StarxLogo size={30} />
+    <main className={s.page}>
+      <header className={s.head}>
+        <Link href="/login" aria-label="Sentinel MDM, ir para o login" className={s.home}>
+          <Logo height={30} />
         </Link>
       </header>
 
-      <article className="card policy-body">
+      <article className={s.body}>
         <h1>Política de Privacidade</h1>
-        <p className="muted small">
+        <p className={s.meta}>
           Versão 1.0{c.effectiveDate ? ` · vigente desde ${fmtDate(c.effectiveDate)}` : ""}
         </p>
 
         <h2>1. Quem somos</h2>
         <p>
-          O Starx Kiosk é um serviço por assinatura para empresas de logística. Ele gerencia coletores de dados (modo quiosque, apps e atualizações) e
+          O Sentinel MDM é um serviço por assinatura para empresas de logística. Ele gerencia coletores de dados (modo quiosque, apps e atualizações) e
           permite acompanhar a operação de descarga em tempo real. É fornecido por <strong>{c.company}</strong>, CNPJ {c.cnpj}
           {c.address ? `, ${c.address}` : ""} (&quot;nós&quot;).
         </p>
@@ -54,13 +55,13 @@ export default function PrivacyPage() {
             cobrança e a segurança da plataforma. As seções 3 a 9 tratam disso.
           </li>
           <li>
-            <strong>Como operador</strong>: tratamos os dados que cada empresa cliente coloca no Starx Kiosk (dos colaboradores que usam os coletores
+            <strong>Como operador</strong>: tratamos os dados que cada empresa cliente coloca no Sentinel MDM (dos colaboradores que usam os coletores
             e dos usuários do painel) em nome dela e segundo as instruções dela. Nesses casos, a empresa cliente é a controladora. A seção 10 explica.
           </li>
         </ul>
 
         <h2>3. Dados que tratamos como controlador</h2>
-        <div className="table-wrap">
+        <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Tabela">
           <table>
             <thead>
               <tr>
@@ -96,7 +97,7 @@ export default function PrivacyPage() {
 
         <h2>4. Com quem compartilhamos</h2>
         <p>Usamos fornecedores que tratam dados em nosso nome, apenas para prestar o serviço:</p>
-        <div className="table-wrap">
+        <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Tabela">
           <table>
             <thead>
               <tr>
@@ -187,7 +188,7 @@ export default function PrivacyPage() {
 
         <h2>10. Dados que tratamos em nome das empresas clientes</h2>
         <p>
-          Se você é colaborador de uma empresa que usa o Starx Kiosk, ou usuário do painel dessa empresa, quem decide sobre seus dados é a sua empresa. Por
+          Se você é colaborador de uma empresa que usa o Sentinel MDM, ou usuário do painel dessa empresa, quem decide sobre seus dados é a sua empresa. Por
           exemplo: leitura da tela do sistema SSW no coletor, cargas e volumes bipados, indicadores de andamento, última localização do coletor (se ligada),
           imagens de tela pedidas pelo suporte, dados do aparelho e da sua conta no painel.
         </p>
@@ -198,7 +199,7 @@ export default function PrivacyPage() {
         </ul>
 
         <h2>11. Crianças e adolescentes</h2>
-        <p>O Starx Kiosk é um serviço para empresas e não é direcionado a menores de 18 anos.</p>
+        <p>O Sentinel MDM é um serviço para empresas e não é direcionado a menores de 18 anos.</p>
 
         <h2>12. Alterações</h2>
         <p>Mudanças relevantes serão informadas nesta página e, para os clientes, também por e-mail. As versões anteriores ficam disponíveis mediante pedido.</p>

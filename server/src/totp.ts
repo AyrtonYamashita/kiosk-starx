@@ -81,7 +81,7 @@ export function verifyTotp(secretB32: string, code: string, lastStep: number | n
 }
 
 /** otpauth://totp/StarX%20Kiosk:usuario?secret=...&issuer=StarX%20Kiosk (o QR Code dos apps). */
-export function otpauthUri(secretB32: string, account: string, issuer = "StarX Kiosk"): string {
+export function otpauthUri(secretB32: string, account: string, issuer = "Sentinel MDM"): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   const q = new URLSearchParams({ secret: secretB32, issuer, algorithm: "SHA1", digits: String(TOTP_DIGITS), period: String(TOTP_STEP_SEC) });
   return `otpauth://totp/${label}?${q.toString()}`;

@@ -2,6 +2,8 @@
 <!-- Espelho dos tokens do brand Starx (starx-kiosk-brand/assets/android/values/colors_starx.xml) e de ui/Theme.kt,
      para o tema XML (diálogos do sistema, cursor, seleção) e os ícones. Modo claro; superfícies escuras do kiosk embaixo. -->
 <resources>
+    <!-- Sentinel MDM: fundo do ícone do app -->
+    <color name="sentinel_black">#131313</color>
     <color name="starx_blue">#0284C7</color>
     <color name="starx_blue_deep">#0369A1</color>
     <color name="starx_blue_soft">#16B4F8</color>

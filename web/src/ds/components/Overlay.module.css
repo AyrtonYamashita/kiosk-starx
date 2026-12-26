@@ -1,0 +1,496 @@
+/* Menu, dropdown, popover, tooltip, modal, painel lateral e folha inferior (DS-Sobreposicao).
+   Só o que flutua tem sombra. Regra concêntrica: caixa de 8 = 4 de recuo + 4 de raio interno. */
+.floating {
+  z-index: var(--z-popover);
+  padding: var(--space-1);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--elevation-2);
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, top)
+  );
+}
+.floating[data-state="open"] {
+  animation: popIn var(--duration-toggle) var(--ease);
+}
+.floating[data-state="closed"] {
+  animation: popOut var(--duration-toggle) var(--ease);
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes popOut {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.menu {
+  min-width: 220px;
+  max-height: var(--radix-dropdown-menu-content-available-height, 70vh);
+  overflow-y: auto;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-4);
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  outline: 0;
+  user-select: none;
+}
+@media (max-width: 1024px) {
+  .item {
+    height: 44px;
+  }
+}
+.item > svg {
+  flex: none;
+}
+.itemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item[data-highlighted] {
+  background: var(--hover);
+}
+.item[data-state="checked"] {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+.item[data-disabled] {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.itemDanger {
+  color: var(--danger-ink);
+}
+.itemDanger[data-highlighted] {
+  background: var(--danger-soft);
+}
+.spacer {
+  width: 16px;
+  flex: none;
+}
+.separator {
+  height: 1px;
+  margin: var(--space-1) 6px;
+  background: var(--border);
+}
+.menuLabel {
+  padding: 6px 10px 4px;
+  font: 600 11px/16px var(--family-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.popover {
+  width: min(280px, calc(100vw - 24px));
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.popoverTitle {
+  font: 600 14px/20px var(--family-sans);
+}
+.popoverText {
+  font: 400 13px/19px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.tooltip {
+  z-index: var(--z-tooltip);
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: var(--radius-4);
+  background: var(--text);
+  color: var(--bg);
+  font: 500 12px/16px var(--family-sans);
+}
+.tooltip[data-state="delayed-open"],
+.tooltip[data-state="instant-open"] {
+  animation: fadeIn var(--duration-hover) var(--ease);
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* camada escura */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--scrim);
+}
+.scrim[data-state="open"] {
+  animation: fadeIn var(--duration-toggle) var(--ease);
+}
+.scrim[data-state="closed"] {
+  animation: fadeOut var(--duration-toggle) var(--ease);
+}
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+/* modal: caixa dentro de caixa */
+.modal {
+  position: fixed;
+  z-index: var(--z-modal);
+  left: 50%;
+  top: 50%;
+  width: min(var(--modal-w, 480px), calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  padding: var(--space-1);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface-sunken);
+  box-shadow: var(--elevation-3);
+  transform: translate(-50%, -50%);
+  outline: 0;
+}
+.modal[data-state="open"] {
+  animation: modalIn var(--duration-toggle) var(--ease);
+}
+.modal[data-state="closed"] {
+  animation: modalOut var(--duration-toggle) var(--ease);
+}
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+}
+@keyframes modalOut {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+}
+.sm {
+  --modal-w: 380px;
+}
+.lg {
+  --modal-w: 640px;
+}
+.inner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-4);
+  background: var(--surface-raised);
+  overflow-y: auto;
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+.toneIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-4);
+}
+.tone-danger {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+.tone-warning {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.tone-info {
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+.tone-primary {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+.tone-success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+.title {
+  font: 600 16px/22px var(--family-sans);
+  color: var(--text);
+}
+.description {
+  margin-top: var(--space-1);
+  font: 400 13px/19px var(--family-sans);
+  color: var(--text-muted);
+}
+.close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+@media (max-width: 1024px) {
+  .close {
+    width: 44px;
+    height: 44px;
+    margin: -12px -12px 0 0;
+  }
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font: var(--type-body);
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* painel lateral (direita), flutuando a 12 px das bordas como o menu lateral */
+.drawer {
+  position: fixed;
+  z-index: var(--z-drawer);
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(var(--drawer-w, 420px), calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--elevation-2);
+  outline: 0;
+}
+.drawer[data-state="open"] {
+  animation: slideIn var(--duration-panel) var(--ease);
+}
+.drawer[data-state="closed"] {
+  animation: slideOut var(--duration-panel) var(--ease);
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(calc(100% + 12px));
+  }
+}
+@keyframes slideOut {
+  to {
+    transform: translateX(calc(100% + 12px));
+  }
+}
+.drawerScrim {
+  z-index: var(--z-drawer);
+}
+.drawerHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--border);
+}
+.drawerTitle {
+  font: 600 15px/22px var(--family-sans);
+}
+.drawerHead .close {
+  margin: 0;
+}
+.drawerBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.drawerFoot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-hairline) solid var(--border);
+}
+
+/* folha inferior */
+.sheet {
+  position: fixed;
+  z-index: var(--z-modal);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3)
+    calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8) var(--radius-8) 0 0;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--elevation-2);
+  outline: 0;
+}
+.sheet[data-state="open"] {
+  animation: sheetIn var(--duration-panel) var(--ease);
+}
+.sheet[data-state="closed"] {
+  animation: sheetOut var(--duration-panel) var(--ease);
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheetOut {
+  to {
+    transform: translateY(100%);
+  }
+}
+.handle {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: var(--radius-2);
+  background: var(--border-control);
+}
+.sheetTitle {
+  padding: 0 var(--space-1) 6px;
+  font: 600 15px/22px var(--family-sans);
+}
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.sheetItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: transparent;
+  color: var(--text);
+  font: 400 14px/20px var(--family-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheetItem:hover {
+  background: var(--hover);
+}
+.sheetItem:focus-visible {
+  outline-offset: -2px;
+}
+.sheetItemTile {
+  min-height: 56px;
+  gap: 12px;
+  padding: 0 8px;
+  font: 500 15px/22px var(--family-sans);
+}
+.sheetTile {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-4);
+  background: var(--surface-sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheetChevron {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* no mobile, modal e painel lateral viram folha inferior */
+@media (max-width: 767px) {
+  .modal,
+  .drawer {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 90dvh;
+    transform: none;
+    border-radius: var(--radius-8) var(--radius-8) 0 0;
+    border: 0;
+    border-top: var(--border-hairline) solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal {
+    padding: var(--space-1) var(--space-1)
+      calc(var(--space-1) + env(safe-area-inset-bottom));
+  }
+  .modal[data-state="open"],
+  .drawer[data-state="open"] {
+    animation: sheetIn var(--duration-panel) var(--ease);
+  }
+  .modal[data-state="closed"],
+  .drawer[data-state="closed"] {
+    animation: sheetOut var(--duration-panel) var(--ease);
+  }
+  .footer,
+  .drawerFoot {
+    flex-direction: column-reverse;
+  }
+  .footer > *,
+  .drawerFoot > * {
+    width: 100%;
+  }
+}

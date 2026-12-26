@@ -52,6 +52,10 @@ object OpsReader {
     /** Chamado (na thread principal) quando a carga aberta termina: o que esperou por ela (recarregar, atualizar) sai. */
     @Volatile var onBusyEnd: (() -> Unit)? = null
 
+    /** Chamado (na thread principal) ao abrir (true) e fechar (false) o alerta de erro: a tela pinta a barra de status. */
+    @Volatile var onAlertShown: ((Boolean) -> Unit)? = null
+    private fun alertShown(on: Boolean) = android.os.Handler(android.os.Looper.getMainLooper()).post { onAlertShown?.invoke(on) }
+
     /** Chamado (na thread principal) quando chega um leitor novo da API: a tela injeta de novo na página aberta. */
     @Volatile var onScriptChanged: (() -> Unit)? = null
 
@@ -128,6 +132,7 @@ object OpsReader {
     /** Página fora do SSW (erro, outro site): para o rastreador, é como sair da tela. */
     fun onLeftSsw() {
         ErrorAlarm.stop()
+        alertShown(false)
         if (!running) return
         val at = System.currentTimeMillis()
         logic.execute { safely { emit(tracker.onSnapshot(clock.now(at), Snapshot("outra"))) } }
@@ -162,14 +167,36 @@ object OpsReader {
             if (!running || !pageIsSsw()) return
             Log.i(TAG, "alerta de erro na bipagem: ${kind.take(30)}")
             ErrorAlarm.start(app)
+            alertShown(true)
             ScanShots.capture(app, scanId.take(40))
         }
 
-        /** Alerta fechado ("Entendi" ou a página saiu). */
+        /** Alerta fechado (a página saiu, ou um leitor anterior ao "Confirmar leitura"). */
         @JavascriptInterface
         fun alertEnd() {
             ErrorAlarm.stop()
+            alertShown(false)
         }
+
+        /** "Confirmar leitura" no alerta (leitor 2026-12-25+): para o alarme e registra a confirmação no erro. */
+        @JavascriptInterface
+        fun alertAck(scanId: String) {
+            val at = System.currentTimeMillis()
+            ErrorAlarm.stop()
+            alertShown(false)
+            if (!running || !pageIsSsw() || scanId.isBlank()) return
+            logic.execute { safely { emit(tracker.onScanAck(clock.now(at), scanId.take(40))) } }
+        }
+
+        /** Tema do aparelho para as telas do leitor ("dark" ou "light"): o WebView antigo dos coletores não informa. */
+        @JavascriptInterface
+        fun theme(): String = if (isDark()) "dark" else "light"
+    }
+
+    private fun isDark(): Boolean {
+        if (!::app.isInitialized) return false
+        val night = app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        return night == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
     /** Endereços do SSW (https). Na versão de testes, também o servidor da máquina de desenvolvimento no emulador. */

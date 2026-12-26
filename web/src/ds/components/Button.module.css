@@ -1,0 +1,143 @@
+/* Botões (DS-Botoes-campos): primário, secundário, terciário e destrutivo; 32, 40 e 48 px */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-6);
+  font: var(--type-ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-hover) var(--ease),
+    border-color var(--duration-hover) var(--ease),
+    color var(--duration-hover) var(--ease),
+    transform var(--duration-press) var(--ease);
+}
+.button:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+.button:disabled,
+.button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.button > svg {
+  flex: none;
+}
+
+.sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-size: 13px;
+}
+.lg {
+  height: var(--control-h-lg);
+  padding: 0 var(--space-5);
+  font-size: 15px;
+}
+.block {
+  width: 100%;
+}
+.iconOnly {
+  padding: 0;
+  width: var(--control-h);
+}
+.iconOnly.sm {
+  width: var(--control-h-sm);
+}
+.iconOnly.lg {
+  width: var(--control-h-lg);
+}
+
+/* alvo de toque de 44 px no tablet e no mobile, mesmo no botão pequeno */
+@media (max-width: 1024px) {
+  .sm::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--oncy);
+}
+.primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--primary-hover);
+}
+.primary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--primary-active);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--text);
+  border: var(--border-hairline) solid var(--border-control);
+}
+.secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+.secondary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--border);
+}
+
+.tertiary {
+  background: transparent;
+  color: var(--primary-ink);
+}
+.tertiary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--primary-soft);
+}
+.tertiary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--primary-soft) 70%, var(--primary-ink));
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.danger:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--danger-hover);
+}
+.danger:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--danger-active);
+}
+
+.primary:disabled,
+.danger:disabled,
+.primary[aria-disabled="true"],
+.danger[aria-disabled="true"] {
+  background: var(--surface-sunken);
+  color: var(--text-disabled);
+}
+.secondary:disabled,
+.secondary[aria-disabled="true"] {
+  color: var(--text-disabled);
+  border-color: var(--border);
+}
+.tertiary:disabled,
+.tertiary[aria-disabled="true"] {
+  color: var(--text-disabled);
+}
+
+/* carregando: o texto some mas a largura fica, o loader entra no centro */
+.loading {
+  cursor: progress;
+}
+.loading > :not(.spinner) {
+  visibility: hidden;
+}
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}

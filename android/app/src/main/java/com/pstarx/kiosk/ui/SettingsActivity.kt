@@ -381,7 +381,7 @@ class SettingsActivity : Activity() {
     private fun advanced() {
         val meta = kiosk.store.meta
         section("Sobre")
-        add(Ui.note(this, "StarX Kiosk ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+        add(Ui.note(this, "Sentinel MDM ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
             "Device Owner: ${if (kiosk.isDeviceOwner) "sim" else "não"}\n" +
             "Configuração: rev ${meta.revision}, ${meta.updatedAt ?: "nunca salva"}${meta.source?.let { ", origem $it" } ?: ""}", Theme.INK).apply {
                 typeface = Theme.typeface(this@SettingsActivity, Theme.Font.MONO, 400)

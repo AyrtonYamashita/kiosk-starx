@@ -4,7 +4,7 @@
 
 **`{Nome da empresa}`** — Aviso sobre os dados tratados nos coletores
 
-**O que é**: os coletores que você usa no trabalho têm o sistema StarX Kiosk, fornecido por `{razão social do fornecedor}`, que trata dados em nosso nome.
+**O que é**: os coletores que você usa no trabalho têm o sistema Sentinel MDM, fornecido por `{razão social do fornecedor}`, que trata dados em nosso nome.
 
 **O que registramos e por quê**:
 - **Quem está em cada coletor e o andamento das descargas**: seu usuário do SSW, a função, a placa, os volumes lidos e os horários. Usamos para coordenar a operação em tempo real.

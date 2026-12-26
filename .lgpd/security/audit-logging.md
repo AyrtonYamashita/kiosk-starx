@@ -1,4 +1,4 @@
-# Trilha de auditoria — StarX Kiosk (F8, 2026-11-22)
+# Trilha de auditoria — Sentinel MDM (F8, 2026-11-22)
 
 A LGPD **não** exige hash chain. Exige segurança (Art. 46) e demonstração de responsabilidade (Art. 6º, X). Proposta proporcional ao porte atual (1 usuário no painel, uma VPS).
 

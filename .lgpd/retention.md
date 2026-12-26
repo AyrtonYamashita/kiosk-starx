@@ -1,4 +1,4 @@
-# Retenção, bloqueio e eliminação — StarX Kiosk (F9, 2026-11-22)
+# Retenção, bloqueio e eliminação — Sentinel MDM (F9, 2026-11-22)
 
 **Status**: proposta técnica. Os prazos marcados como "decisão jurídica" dependem do advogado trabalhista/consumerista da empresa. Arts. 15 e 16 LGPD: terminada a finalidade, elimina-se; conserva-se só nas hipóteses do Art. 16, minimizado e bloqueado.
 

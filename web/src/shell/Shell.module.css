@@ -1,0 +1,439 @@
+/* Moldura do Sentinel MDM: menu lateral (Nav-Desktop), barra inferior (Nav-Mobile). */
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--type-body);
+  font-family: var(--family-sans);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- menu lateral */
+
+.sideSlot {
+  flex: none;
+  width: var(--nav-expanded);
+  transition: width var(--duration-panel) var(--ease);
+}
+.app[data-nav="collapsed"] .sideSlot {
+  width: var(--nav-collapsed);
+}
+
+.side {
+  position: sticky;
+  top: 12px;
+  width: 100%;
+  height: calc(100dvh - 24px);
+  padding: 4px;
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.brandRow {
+  flex: none;
+  height: 51px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+}
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  border-radius: var(--radius-4);
+}
+.brandLink:focus-visible,
+.item:focus-visible,
+.iconBtn:focus-visible,
+.tab:focus-visible,
+.plus:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.collapse {
+  margin-left: auto;
+}
+
+.iconBtn {
+  padding: 0;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--duration-hover) var(--ease);
+}
+.iconBtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.items {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+}
+
+.groupLabel {
+  flex: none;
+  height: 32px;
+  padding: 0 12px 6px;
+  display: flex;
+  align-items: flex-end;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.item {
+  flex: none;
+  position: relative;
+  height: 40px;
+  border-radius: var(--radius-4);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-hover) var(--ease),
+    color var(--duration-hover) var(--ease);
+}
+.item:hover {
+  background: var(--hover);
+  color: var(--text);
+  text-decoration: none;
+}
+.item[aria-current="page"] {
+  background: var(--secondary);
+  color: var(--on-secondary);
+}
+.item svg {
+  flex: none;
+}
+.itemLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sep {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border);
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.user {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px 6px 8px;
+}
+.userText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.userName {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.userRole {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.logout {
+  margin-left: auto;
+}
+
+/* recolhido (72 px, desktop recolhido ou tablet): só ícones, nome em tooltip, separador entre os grupos.
+   Consulta pelo tamanho do espaço do menu, então vale igual nos dois casos sem depender do JavaScript. */
+.sideSlot {
+  container: side / inline-size;
+}
+.symbol {
+  display: none;
+}
+@container side (max-width: 120px) {
+  .side:not(.overlay) .brandRow {
+    flex-direction: column;
+    height: auto;
+    padding: 10px 0 4px;
+    gap: 6px;
+  }
+  .side:not(.overlay) .logo {
+    display: none;
+  }
+  .side:not(.overlay) .symbol {
+    display: block;
+  }
+  .side:not(.overlay) .collapse {
+    margin: 0;
+  }
+  .side:not(.overlay) .groupLabel {
+    display: none;
+  }
+  .side:not(.overlay) .group + .group::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: 6px 8px;
+    background: var(--border);
+  }
+  .side:not(.overlay) .item {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+  }
+  .side:not(.overlay) .itemLabel,
+  .side:not(.overlay) .userText {
+    display: none;
+  }
+  .side:not(.overlay) .count {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  .side:not(.overlay) .user {
+    flex-direction: column;
+    height: auto;
+    padding: 6px 0;
+    gap: 6px;
+  }
+  .side:not(.overlay) .logout {
+    margin: 0;
+  }
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---------------------------------------------------------------- tablet: recolhido, abre por cima */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background: var(--scrim);
+  animation: fade var(--duration-panel) linear both;
+}
+.overlay {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  bottom: 12px;
+  height: auto;
+  width: var(--nav-expanded);
+  z-index: calc(var(--z-drawer) + 1);
+  box-shadow: var(--elevation-3);
+  animation: slide var(--duration-panel) var(--ease) both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .app .sideSlot {
+    width: var(--nav-collapsed);
+  }
+  .desktopOnly {
+    display: none;
+  }
+}
+@media (min-width: 1025px) {
+  .tabletOnly {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- celular: barra inferior */
+
+.bottom {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app {
+    padding: 0;
+    gap: 0;
+  }
+  .sideSlot {
+    display: none;
+  }
+  .main {
+    padding-bottom: calc(var(--bottom-bar) + env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .bottom {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 0 4px env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: var(--border-hairline) solid var(--border);
+  }
+}
+.tabCell {
+  height: var(--bottom-bar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tab {
+  position: relative;
+  width: 64px;
+  height: 52px;
+  border-radius: var(--radius-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.tab:hover {
+  text-decoration: none;
+  color: var(--text);
+}
+.tab[aria-current="page"] {
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+.plus {
+  padding: 0;
+  width: 56px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-6);
+  background: var(--primary);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-hover) var(--ease),
+    transform var(--duration-press) var(--ease);
+}
+.plus:hover {
+  background: var(--primary-hover);
+}
+.plus:active {
+  transform: scale(0.97);
+}
+.plus svg {
+  stroke-width: 2.4;
+}
+
+/* ---------------------------------------------------------------- suporte (plataforma dentro de uma empresa) */
+
+.acting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--radius-6);
+  background: var(--warning-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+}
+.acting > span {
+  flex: 1;
+  min-width: 220px;
+}
+@media (max-width: 767px) {
+  .acting {
+    border-radius: 0;
+  }
+}

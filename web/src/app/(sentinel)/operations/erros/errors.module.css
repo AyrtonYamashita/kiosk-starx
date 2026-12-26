@@ -1,0 +1,336 @@
+/* Erros de bipagem (Proto-Erros): erros por tipo, filtros aplicados em chips e o histórico; celular em cards. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--success);
+}
+.liveWarn {
+  color: var(--warning-ink);
+}
+.liveBad {
+  color: var(--danger-ink);
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.h2 {
+  margin: 0;
+  font: 600 17px/24px var(--family-sans);
+  color: var(--text);
+}
+.sectionSub {
+  margin: 0;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  background: var(--surface);
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* erros por tipo */
+.typeMsg {
+  font-weight: 500;
+  color: var(--text);
+}
+.colSev {
+  width: 104px;
+}
+.colCount {
+  width: 120px;
+}
+.colShare {
+  width: 30%;
+  min-width: 200px;
+}
+.colLast {
+  width: 112px;
+}
+.share {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shareTrack {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.shareFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.sev1 {
+  background: var(--success);
+}
+.sev2 {
+  background: var(--warning);
+}
+.sev3 {
+  background: var(--severity-3);
+}
+.sev4 {
+  background: var(--danger);
+}
+.sharePct {
+  width: 40px;
+  text-align: right;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.applied {
+  align-items: center;
+}
+
+/* histórico */
+.colWhen {
+  width: 112px;
+}
+.colCode {
+  width: 160px;
+}
+.colUser {
+  width: 16%;
+  max-width: 200px;
+}
+.colPlate,
+.colDevice {
+  width: 104px;
+}
+.msg {
+  display: block;
+}
+.shot {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font: 500 12px/16px var(--family-sans);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.confirmed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font: 500 12px/16px var(--family-sans);
+  color: var(--success-ink);
+}
+.link {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  font: 500 13px/18px var(--family-mono);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:focus-visible,
+.shot:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-2, 2px);
+}
+
+/* erro que acabou de chegar */
+.fresh {
+  animation: arrive 2.4s var(--ease) both;
+}
+@keyframes arrive {
+  from {
+    background-color: var(--danger-soft);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+}
+:global(html[data-reduce-motion]) .fresh {
+  animation: none;
+}
+
+.pager {
+  margin-top: 12px;
+}
+
+/* celular */
+.quick {
+  display: none;
+}
+.chipBars {
+  display: inline-flex;
+}
+.mobileCount {
+  display: none;
+  margin: 0 0 8px;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.cardMsg {
+  font: 600 16px/22px var(--family-sans);
+  color: var(--text);
+}
+.cardWhen {
+  flex: none;
+  font: 500 13px/22px var(--family-mono);
+  color: var(--text-muted);
+}
+.cardCode {
+  font: 400 14px/20px var(--family-mono);
+  color: var(--text-muted);
+}
+.cardUser {
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.cardLinks {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+  margin: 6px 0 0;
+  padding-top: 12px;
+  border-top: var(--border-hairline) solid var(--border);
+}
+.cardLinks dt {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.cardLinks dd {
+  margin: 0;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+/* painel de filtros */
+.periods {
+  flex-wrap: wrap;
+}
+.dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sevOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* tablet: só o essencial */
+@media (max-width: 1100px) {
+  .colLast,
+  .colUser,
+  .colDevice {
+    display: none;
+  }
+  .colShare {
+    min-width: 140px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .live {
+    display: none;
+  }
+  .quick {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -12px;
+    padding: 2px 12px;
+    scrollbar-width: none;
+  }
+  .quick > * {
+    flex: none;
+  }
+  .types,
+  .history .sectionHead,
+  .frame {
+    display: none;
+  }
+  .applied:has(> :only-child) {
+    display: none;
+  }
+  .mobileCount {
+    display: block;
+  }
+  .cards {
+    display: flex;
+  }
+}

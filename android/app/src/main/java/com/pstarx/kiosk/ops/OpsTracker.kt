@@ -219,6 +219,10 @@ class OpsTracker(private val newId: () -> String = { UUID.randomUUID().toString(
         pendingEnd = PendingEnd(reason, now + END_CONFIRM_MS)
     }
 
+    /** "Confirmar leitura" no alerta de erro grave (app 0.5.12+): a API grava no erro daquela bipagem, com quem estava logado. */
+    fun onScanAck(now: Long, scanId: String): List<JSONObject> =
+        listOf(event(now, "scan_ack").put("scanId", scanId).put("user", user ?: JSONObject.NULL))
+
     /** Chamado a cada segundo: prazos (confirmação, ausência) e sinal de vida. */
     fun tick(now: Long): List<JSONObject> {
         val out = mutableListOf<JSONObject>()

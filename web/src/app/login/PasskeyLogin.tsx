@@ -1,13 +1,13 @@
 "use client";
 
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { AnimateIcon } from "@animate-ui/react/icons";
-import { KeyRound } from "@/components/animate-ui/icons/key-round";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Icon } from "@/ds";
 import { passkeyLoginFinish, passkeyLoginOptions } from "@/lib/actions";
-import { getAssertion, passkeyError } from "@/lib/passkey-client";
 import { useClientValue } from "@/lib/client";
+import { getAssertion, passkeyError } from "@/lib/passkey-client";
+import s from "./login.module.css";
 
 /** "Entrar com passkey": sem usuário, senha nem código (a passkey já é o aparelho + biometria/PIN). */
 export function PasskeyLogin() {
@@ -36,18 +36,21 @@ export function PasskeyLogin() {
   }
 
   return (
-    <div className="stack" style={{ gap: 10 }}>
-      <div className="row muted small" style={{ gap: 10 }}>
-        <span style={{ flex: 1, borderTop: "1px solid var(--rule)" }} />
+    <>
+      <div className={s.or} aria-hidden>
+        <span />
         ou
-        <span style={{ flex: 1, borderTop: "1px solid var(--rule)" }} />
+        <span />
       </div>
-      <AnimateIcon animateOnHover animateOnTap asChild>
-        <button type="button" onClick={go} disabled={busy} style={{ justifyContent: "center" }}>
-          <KeyRound size={20} strokeWidth={1.75} aria-hidden /> {busy ? "Aguardando a biometria…" : "Entrar com passkey"}
-        </button>
-      </AnimateIcon>
-      {error && <div className="alert error">{error}</div>}
-    </div>
+      <Button variant="secondary" size="lg" block icon="chave" onClick={go} loading={busy}>
+        {busy ? "Aguardando confirmação…" : "Entrar com passkey"}
+      </Button>
+      {error && (
+        <p className={`${s.alert} ${s.alertDanger}`} role="alert">
+          <Icon name="erro" size={18} />
+          {error}
+        </p>
+      )}
+    </>
   );
 }

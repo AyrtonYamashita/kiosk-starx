@@ -80,8 +80,21 @@ const DevicePatch = z
       .regex(/^[0-9+()\-. ]*$/, "só números, espaços, +, -, ( e )")
       .nullable()
       .optional(),
+    // linhas por gaveta do chip ("0", "1"): número digitado e franquia em MB; substitui tudo (null = nenhuma)
+    lines: z
+      .record(
+        z.string().regex(/^[0-9]$/),
+        z.object({
+          number: z.string().trim().max(32).regex(/^[0-9+()\-. ]*$/, "só números, espaços, +, -, ( e )").nullable(),
+          planMb: z.number().int().positive().max(10_000_000).nullable(),
+        }),
+      )
+      .nullable()
+      .optional(),
   })
-  .refine((b) => b.name !== undefined || b.pilot !== undefined || b.kind !== undefined || b.assignee !== undefined || b.phoneNumber !== undefined);
+  .refine(
+    (b) => b.name !== undefined || b.pilot !== undefined || b.kind !== undefined || b.assignee !== undefined || b.phoneNumber !== undefined || b.lines !== undefined,
+  );
 const CreateCode = z.object({
   name: z.string().trim().min(1).max(80),
   kind: DeviceKind.optional(),
@@ -390,6 +403,7 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
         `SELECT d.*, e.name AS enrollment_name, d.last_seen_at > now() - make_interval(secs => $2) AS online,
                 p.name AS profile_name, p.config AS profile_config, p.managed_apps,
                 (SELECT ssw_user FROM ops_device_state s WHERE s.device_id = d.id) AS ssw_user,
+                (SELECT branch FROM ops_device_state s WHERE s.device_id = d.id) AS ssw_branch,
                 ${OPS_READER_ON_SQL} AS ops_reader_on
          FROM devices d LEFT JOIN enrollment_codes e ON e.id = d.enrollment_code_id LEFT JOIN profiles p ON p.id = d.profile_id
          WHERE d.id = $1 AND d.tenant_id = $3`,
@@ -433,11 +447,14 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
         opsReader: d.ops_reader_on === true,
         pilot: d.pilot === true,
         sswUser: d.ssw_user ?? null,
+        // unidade (filial do SSW) em que o coletor está operando
+        sswBranch: d.ssw_branch ?? null,
         transferredAt: d.transferred_at,
         kind: d.kind,
         assignee: d.assignee,
         assignedAt: d.assigned_at,
         phoneNumber: d.phone_number,
+        simLines: d.sim_lines ?? null,
         deviceOwner: typeof d.info?.app?.isDeviceOwner === "boolean" ? d.info.app.isDeviceOwner : null,
       };
     });
@@ -494,6 +511,24 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       if (body.data.phoneNumber !== undefined) {
         const phone = body.data.phoneNumber?.replace(/\s+/g, " ").trim() || null;
         const p = await db.query("UPDATE devices SET phone_number = $3 WHERE id = $1 AND tenant_id = $2", [id, tenantOf(req), phone]);
+        if (!p.rowCount) return reply.code(404).send({ error: "not_found" });
+        if (name === undefined && pilot === undefined && kind === undefined && !setAssignee && body.data.lines === undefined) return { ok: true };
+      }
+      if (body.data.lines !== undefined) {
+        // limpa os vazios; o número da primeira linha vira o phone_number (o campo antigo, que as listas mostram)
+        const lines: Record<string, { number: string | null; planMb: number | null }> = {};
+        for (const [slot, l] of Object.entries(body.data.lines ?? {})) {
+          const number = l.number?.replace(/\s+/g, " ").trim() || null;
+          if (number || l.planMb) lines[slot] = { number, planMb: l.planMb };
+        }
+        const slots = Object.keys(lines).sort();
+        const first = slots.length ? lines[slots[0]].number : null;
+        const p = await db.query("UPDATE devices SET sim_lines = $3, phone_number = $4 WHERE id = $1 AND tenant_id = $2", [
+          id,
+          tenantOf(req),
+          slots.length ? JSON.stringify(lines) : null,
+          first,
+        ]);
         if (!p.rowCount) return reply.code(404).send({ error: "not_found" });
         if (name === undefined && pilot === undefined && kind === undefined && !setAssignee) return { ok: true };
       }

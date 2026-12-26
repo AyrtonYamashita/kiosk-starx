@@ -1,6 +1,6 @@
 # LGPD Privacy Engineering Status
 
-**Projeto**: StarX Kiosk (app Android Device Owner `com.pstarx.kiosk` + API Fastify/Postgres na VPS + painel Next.js na Vercel)
+**Projeto**: Sentinel MDM (app Android Device Owner `com.pstarx.kiosk` + API Fastify/Postgres na VPS + painel Next.js na Vercel)
 **Modelo de negócio**: **serviço por assinatura** para empresas de logística (nenhum cliente formalizado em 2026-11-22)
 **Papéis**:
 - **Operador** (Art. 39) dos dados dos colaboradores e usuários de cada cliente: papel principal;

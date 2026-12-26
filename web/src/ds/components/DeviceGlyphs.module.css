@@ -1,0 +1,53 @@
+/* Indicadores de aparelho (Proto-Painel): cor do texto por padrão, âmbar no sinal fraco, vermelho na bateria baixa,
+   verde ao carregar, apagado sem sinal. */
+.glyph {
+  flex: none;
+  display: block;
+  color: var(--text);
+}
+.weak {
+  color: var(--warning-ink);
+}
+.low {
+  color: var(--danger-ink);
+}
+.charging {
+  color: var(--success-ink);
+}
+.off {
+  color: var(--text-muted);
+}
+.kiosk {
+  color: var(--primary-ink);
+}
+
+.reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--family-mono);
+  font-size: 12px;
+}
+.pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.readingOff {
+  color: var(--text-muted);
+}
+.readingWeak {
+  color: var(--warning-ink);
+}
+.readingLow {
+  color: var(--danger-ink);
+}
+.readingCharging {
+  color: var(--success-ink);
+}

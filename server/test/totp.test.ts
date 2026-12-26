@@ -38,7 +38,7 @@ const verify = (token: string, method: string, code: string) => t.api("POST", "/
 async function enable(): Promise<string> {
   const setup = await t.api("POST", "/v1/admin/mfa/totp/setup", { password: PW }, t.adminToken);
   expect(setup.status).toBe(200);
-  expect(setup.json.uri).toMatch(/^otpauth:\/\/totp\/StarX%20Kiosk%3Aadmin%40pstarx\.com\?secret=[A-Z2-7]+&issuer=StarX\+Kiosk/);
+  expect(setup.json.uri).toMatch(/^otpauth:\/\/totp\/Sentinel%20MDM%3Aadmin%40pstarx\.com\?secret=[A-Z2-7]+&issuer=Sentinel\+MDM/);
   const ok = await t.api("POST", "/v1/admin/mfa/totp/confirm", { code: totpAt(setup.json.secret, currentStep()) }, t.adminToken);
   expect(ok.status).toBe(200);
   return setup.json.secret;

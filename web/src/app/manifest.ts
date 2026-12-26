@@ -4,16 +4,16 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Starx Kiosk",
-    short_name: "Starx Kiosk",
-    description: "Painel dos aparelhos StarX Kiosk",
+    name: "Sentinel MDM",
+    short_name: "Sentinel MDM",
+    description: "Painel dos aparelhos do Sentinel MDM",
     lang: "pt-BR",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#FCFCFC",
-    theme_color: "#0284C7",
+    background_color: "#EEEEEE",
+    theme_color: "#131313",
     icons: [
       { src: "/icon1.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon2.png", sizes: "512x512", type: "image/png", purpose: "any" },

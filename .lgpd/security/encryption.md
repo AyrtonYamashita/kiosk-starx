@@ -1,4 +1,4 @@
-# Criptografia e gestão de chaves — StarX Kiosk (F7, 2026-11-22)
+# Criptografia e gestão de chaves — Sentinel MDM (F7, 2026-11-22)
 
 Art. 46 LGPD: a lei exige medidas aptas a proteger os dados, mas **não** fixa algoritmos ou versões. Os parâmetros abaixo são **referência de engenharia**.
 

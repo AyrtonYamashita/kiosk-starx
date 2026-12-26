@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   // muda a cada versão do leitor: uma versão nova substitui a antiga já injetada na página
-  var VERSION = "2026-11-27.4";
+  var VERSION = "2026-12-25.1";
   if (window.__starxOps) {
     if (window.__starxOps.version === VERSION) {
       window.__starxOps.scan(true);
@@ -278,21 +278,22 @@
 
   // ------------------------------------------------------------ telas do kiosk por cima do SSW (leitor 2026-11-25, app 0.5.6)
   // Só com o app que tem a ponte nova (StarXOps.alert, app 0.5.6+); nos apps anteriores nada muda:
-  //  - alerta de tela cheia em erros que pedem atenção na hora (ALERTS): vermelho, ícone, a mensagem com os dados em
-  //    negrito, quem/qual placa/hora. O app toca um alarme alto, vibra no máximo e tira uma captura da tela com o
-  //    alerta, guardada no registro do erro. Leituras ficam bloqueadas até o toque em "Entendi", que fecha também a
-  //    janela de erro do SSW.
+  //  - alerta de tela cheia em erros que pedem atenção na hora (ALERTS), no visual do Sentinel MDM (leitor 2026-12-25):
+  //    fundo na cor de erro do tema (90%, a bipagem aparece fraca por trás), ícone com ondas, a mensagem do SSW num
+  //    cartão com CTRC, placa e quem carrega em negrito, o código bipado, data, hora e quem está no coletor. O app toca
+  //    o alarme, vibra e tira uma captura da tela com o alerta, guardada no registro do erro. Leituras ficam bloqueadas
+  //    até o toque em "Confirmar leitura", que registra a confirmação no erro (StarXOps.alertAck, app 0.5.12+), fecha a
+  //    janela de erro do SSW e volta o cursor ao campo do código.
   // (A confirmação de Concluir/Interromper do leitor 2026-11-25.1 saiu no 2026-11-27.1: travava o botão do SSW.)
   // CSS só com o que o WebView antigo dos coletores entende (Chrome ~70): nada de inset, min()/max(), gap em flex,
   // :has(). O leitor 2026-11-25.1 usava inset:0 e o alerta ficava fora da tela (a captura saía sem ele).
-  // Visual: identidade do StarX Kiosk (tokens, raio 4 px, Space Grotesk/Inter/IBM Plex Mono servidas pelo app, sem
-  // internet: /__starx/fonts/ no próprio endereço do SSW).
+  // Fontes: Google Sans e Google Sans Code servidas pelo app (app 0.5.12+), sem internet: /__starx/fonts/ no próprio
+  // endereço do SSW. Nos apps anteriores o pedido dá 404 e vale a fonte do sistema.
+  // Tema: o do aparelho (StarXOps.theme, app 0.5.12+); sem a ponte, a preferência do navegador (claro no WebView antigo).
   var FONT_BASE = "/__starx/fonts/";
   var FONTS =
-    '@font-face{font-family:"StarX Inter";src:url("' + FONT_BASE + 'inter.ttf") format("truetype");font-weight:100 900;font-display:block}' +
-    '@font-face{font-family:"StarX Grotesk";src:url("' + FONT_BASE + 'spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:block}' +
-    '@font-face{font-family:"StarX Mono";src:url("' + FONT_BASE + 'plexmono-regular.ttf") format("truetype");font-weight:400;font-display:block}' +
-    '@font-face{font-family:"StarX Mono";src:url("' + FONT_BASE + 'plexmono-medium.ttf") format("truetype");font-weight:500 900;font-display:block}';
+    '@font-face{font-family:"Sentinel Sans";src:url("' + FONT_BASE + 'googlesans.woff2") format("woff2");font-weight:400 700;font-display:block}' +
+    '@font-face{font-family:"Sentinel Mono";src:url("' + FONT_BASE + 'googlesanscode.woff2") format("woff2");font-weight:300 800;font-display:block}';
   /** As fontes ficam no documento (@font-face dentro de shadow DOM não vale no Chromium). */
   function loadFonts() {
     if (!bridge.alert || byId("starx-fonts")) return;
@@ -301,13 +302,15 @@
     st.textContent = FONTS;
     (document.head || document.documentElement).appendChild(st);
   }
+  // tokens do Sentinel MDM (sentinelmdm/sentinel-mdm-design/tokens.json): claro e, com .dark, escuro
   var TOKENS =
-    ":host{all:initial;--surface:#FFFFFF;--line:#E2E8F0;--soft:#516074;--mid:#334155;--ink:#0A1A2F;" +
-    "--blue:#1560D4;--blue-deep:#0C4399;--blue-tint:#EEF4FD;--blue-edge:#DCE9FC;" +
-    "--good:#15803D;--good-tint:#ECFDF3;--warn:#B45309;--warn-tint:#FFF7E6;--warn-edge:#FDE68A;--bad:#B91C1C;--bad-tint:#FEF1F1;--bad-edge:#FECACA;" +
-    "--radius:4px;--shadow-float:0 6px 20px rgb(10 26 47 / .16);" +
-    "--font-sans:'StarX Inter',Inter,Roboto,system-ui,sans-serif;--font-display:'StarX Grotesk','Space Grotesk','StarX Inter',Roboto,sans-serif;" +
-    "--font-mono:'StarX Mono','IBM Plex Mono','Roboto Mono',ui-monospace,monospace}";
+    ":host{all:initial}" +
+    ".ov{--err:#DA0000;--onerr:#FFFFFF;--errt:#B80000;--sf2:#FFFFFF;--ink:#131313;--t2:#4A5557;--bd:#D3D9DA;" +
+    "--veil:rgba(218,0,0,.9);--radius:8px;" +
+    "--font-sans:'Sentinel Sans','Google Sans',Roboto,system-ui,sans-serif;" +
+    "--font-mono:'Sentinel Mono','Google Sans Code','Roboto Mono',ui-monospace,monospace}" +
+    ".ov.dark{--err:#FF5C4D;--onerr:#131313;--errt:#FF7A6D;--sf2:#232627;--ink:#EEEEEE;--t2:#A9B1B3;--bd:#333839;" +
+    "--veil:rgba(255,92,77,.9)}";
 
   function el(tag, cls, txt) {
     var e = document.createElement(tag);
@@ -342,6 +345,17 @@
       } catch (e) {}
     }, 150);
   }
+  /** Tema do aparelho: pela ponte (app 0.5.12+) ou pela preferência do navegador. */
+  function darkTheme() {
+    try {
+      if (bridge.theme) return bridge.theme() === "dark";
+    } catch (e) {}
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
 
   // ---- alerta de erro
   var ALERTS = [
@@ -350,10 +364,18 @@
       // "Este volume é do CTRC CGB379473-3, em carregamento na placa CNP por alissonm."
       re: /^(este volume [eé] do ctrc\s+)([^\s,]+)(,?\s+em carregamento na placa\s+)([^\s,]+?)(?:(\s+por\s+)([^\s,]+?))?(\.?)$/i,
       title: "Volume de outra carga",
+      // a frase do alerta, com os dados em negrito; o trecho de um dado que faltar sai inteiro
+      parts: function (m) {
+        return [
+          ["Este volume é do CTRC ", m[2]],
+          [" em carregamento na placa ", m[4]],
+          [" por ", m[6]],
+        ];
+      },
     },
   ];
   var ALERT_ARM_MS = 900;
-  var al = { host: null, fit: null };
+  var al = { host: null, fit: null, id: null };
   var FIT_MIN = 0.35;
 
   /**
@@ -383,36 +405,54 @@
     } catch (e) {}
   }
   var ALERT_CSS =
-    ".ov{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2147483647;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;" +
-    "padding:14px 14px 12px;overflow:auto;color:#fff;text-align:center;font-family:var(--font-sans);-webkit-font-smoothing:antialiased;" +
-    "background:rgba(200,16,16,.72);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;" +
-    "animation:flash .45s ease-in-out 6 alternate}" +
-    "@keyframes flash{from{background:rgba(200,16,16,.72)}to{background:rgba(130,8,8,.84)}}" +
-    ".mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;width:100%;max-width:440px}" +
-    ".ico{flex:none;width:96px;height:96px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;" +
-    "box-shadow:0 0 0 8px rgba(255,255,255,.22);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both,shake .45s .5s ease-in-out 2}" +
-    ".ico svg{width:72%;height:72%}" +
-    "@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}" +
-    "@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}" +
-    ".title,.msg,.who{text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}" +
-    ".title{margin:0;font-family:var(--font-display);font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em;text-transform:uppercase}" +
-    ".msg{margin:0;font-size:18px;line-height:1.4;font-weight:400}.msg b{font-weight:800;white-space:nowrap}" +
-    ".facts{width:100%;box-sizing:border-box;margin:0;padding:4px 14px;border-radius:var(--radius);background:rgba(0,0,0,.24);text-align:left}" +
-    ".facts div{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:14px}" +
-    ".facts dt{margin-right:12px}" +
+    ".ov{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2147483647;box-sizing:border-box;" +
+    "display:flex;flex-direction:column;align-items:center;padding:24px 20px 20px;overflow:auto;background:var(--veil);" +
+    "color:var(--onerr);text-align:center;font-family:var(--font-sans);-webkit-font-smoothing:antialiased;" +
+    "-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}" +
+    ".mid{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:440px}" +
+    // ícone: círculo onerr com o triângulo na cor de erro e duas ondas saindo por trás
+    ".ico{position:relative;flex:none;width:96px;height:96px;margin:8px 0 24px}" +
+    ".wave{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;background:var(--onerr);opacity:0;" +
+    "animation:wave 2s cubic-bezier(.2,.6,.3,1) infinite}" +
+    ".wave.w2{animation-delay:1s}" +
+    "@keyframes wave{0%{transform:scale(1);opacity:.4}100%{transform:scale(1.9);opacity:0}}" +
+    ".disc{position:relative;width:100%;height:100%;border-radius:50%;background:var(--onerr);display:flex;align-items:center;" +
+    "justify-content:center;animation:shake .52s ease-in-out 1}" +
+    ".disc svg{width:56px;height:56px}" +
+    "@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}15%{transform:translateX(-6px) rotate(-6deg)}" +
+    "35%{transform:translateX(5px) rotate(5deg)}55%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(2px) rotate(2deg)}}" +
+    ".kicker{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase}" +
+    ".title{margin:0 0 20px;font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.01em}" +
+    ".card{width:100%;box-sizing:border-box;padding:16px;border-radius:var(--radius);background:var(--sf2);color:var(--ink);text-align:left}" +
+    ".lbl{margin:0 0 8px;font-family:var(--font-mono);font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.08em;" +
+    "text-transform:uppercase;color:var(--errt)}" +
+    ".msg{margin:0;font-size:19px;line-height:1.4;font-weight:400}.msg b{font-weight:700;white-space:nowrap}" +
+    ".row{display:flex;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}" +
+    ".cell{flex:1;min-width:0}.cell+.cell{margin-left:16px}" +
+    ".k{display:block;margin:0 0 2px;font-size:13px;line-height:1.3;color:var(--t2)}" +
+    ".v{display:block;margin:0;font-size:16px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:break-word}" +
+    ".v.mono{font-family:var(--font-mono);font-weight:700;letter-spacing:.02em}" +
+    "button{flex:none;display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;height:60px;" +
+    "margin-top:16px;padding:0 16px;border:0;border-radius:var(--radius);background:var(--onerr);color:var(--err);" +
+    "font-family:var(--font-sans);font-size:18px;line-height:1;font-weight:700;cursor:pointer}" +
+    "button svg{width:22px;height:22px;margin-right:8px;flex:none}" +
+    "button:disabled{opacity:.6}button:active{transform:scale(.98)}" +
+    "button:focus{outline:none}button:focus-visible{outline:3px solid var(--onerr);outline-offset:3px}" +
+    // entrada: título, cartão e botão sobem com fade, escalonados
+    ".rise{animation:rise .32s cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:.09s}.d2{animation-delay:.18s}" +
+    "@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}" +
     // tela baixa: o ícone encolhe (sem min(), que o WebView antigo dos coletores não entende)
-    "@media (max-height:520px){.ico{width:80px;height:80px}}" +
-    ".facts dt{opacity:.85}.facts dd{margin:0;font-family:var(--font-mono);font-size:16px;font-weight:500;text-align:right;word-break:break-all}" +
-    ".who{font-size:13px;opacity:.92}.who b{font-family:var(--font-mono);font-weight:500}" +
-    "button{flex:none;width:100%;max-width:440px;min-height:56px;margin-top:10px;border:0;border-radius:var(--radius);background:#fff;color:#b10f0f;" +
-    "font:700 20px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 6px 18px rgba(0,0,0,.25)}" +
-    "button:disabled{opacity:.55}button:active{transform:scale(.98)}";
-  // caminhão com um volume e um X: o volume é de outra carga/placa
+    "@media (max-height:600px){.ico{width:72px;height:72px;margin:0 0 16px}.disc svg{width:42px;height:42px}.title{font-size:26px;margin-bottom:14px}}" +
+    "@media (prefers-reduced-motion:reduce){.wave,.disc,.rise{animation:none}}";
+  // triângulo de alerta na cor de erro, com o "!" na cor onerr
   var ALERT_ICON =
-    '<svg viewBox="0 0 96 96" fill="none" stroke="#c81010" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
-    '<path d="M6 40h46v28H6z"/><path d="M52 50h16l10 10v8H52z"/><circle cx="20" cy="72" r="7" fill="#fff"/><circle cx="66" cy="72" r="7" fill="#fff"/>' +
-    '<rect x="18" y="48" width="18" height="14" rx="2"/>' +
-    '<circle cx="72" cy="24" r="16" fill="#c81010" stroke="none"/><path d="M65 17l14 14M79 17 65 31" stroke="#fff" stroke-width="5"/></svg>';
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M10.3 3.9 1.9 18.1A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0z" style="fill:var(--err)"/>' +
+    '<path d="M12 9v4.5" style="stroke:var(--onerr);fill:none" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="17" r="1.3" style="fill:var(--onerr)"/></svg>';
+  var CHECK_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+    '<path d="M4.5 12.5l5 5 10-11"/></svg>';
 
   function ruleFor(err) {
     for (var i = 0; i < ALERTS.length; i++) {
@@ -421,21 +461,30 @@
     }
     return null;
   }
-  /** A mensagem do SSW como apareceu, com os dados (CTRC, placa, quem) em negrito. */
+  /** A frase do alerta com os dados (CTRC, placa, quem) em negrito; sem a regra, a mensagem do SSW como veio. */
   function alertMessage(hit, err) {
     var p = el("p", "msg");
-    var m = hit.m;
-    if (!m || m.length < 2) {
+    p.id = "starx-alert-msg";
+    var parts = hit.rule.parts && hit.m ? hit.rule.parts(hit.m) : null;
+    if (!parts) {
       p.textContent = err;
       return p;
     }
-    for (var i = 1; i < m.length; i++) {
-      if (!m[i]) continue;
-      // grupos pares: os dados; ímpares: o texto em volta
-      if (i % 2 === 0) p.appendChild(el("b", null, m[i]));
-      else p.appendChild(document.createTextNode(m[i]));
+    for (var i = 0; i < parts.length; i++) {
+      var v = parts[i][1];
+      if (!v) continue;
+      p.appendChild(document.createTextNode(parts[i][0]));
+      p.appendChild(el("b", null, v));
     }
+    p.appendChild(document.createTextNode("."));
     return p;
+  }
+  /** Um dado do cartão: rótulo em cima, valor embaixo. */
+  function fact(label, value, mono) {
+    var c = el("div", "cell");
+    c.appendChild(el("span", "k", label));
+    c.appendChild(el("span", mono ? "v mono" : "v", value));
+    return c;
   }
 
   /** Abre o alerta para a mensagem do SSW, se ela for de um tipo que pede (ALERTS). */
@@ -447,38 +496,51 @@
     loadFonts();
     var now = new Date();
     var sh = shadowHost("starx-alert", ALERT_CSS);
-    var ov = el("div", "ov");
+    var ov = el("div", darkTheme() ? "ov dark" : "ov");
     ov.setAttribute("role", "alertdialog");
     ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-labelledby", "starx-alert-title");
+    ov.setAttribute("aria-describedby", "starx-alert-msg");
     var mid = el("div", "mid");
     var ico = el("div", "ico");
-    ico.innerHTML = ALERT_ICON;
+    ico.appendChild(el("span", "wave"));
+    ico.appendChild(el("span", "wave w2"));
+    var disc = el("span", "disc");
+    disc.innerHTML = ALERT_ICON;
+    ico.appendChild(disc);
     mid.appendChild(ico);
-    mid.appendChild(el("h1", "title", hit.rule.title));
-    mid.appendChild(alertMessage(hit, err));
+    var head = el("div", "rise");
+    head.appendChild(el("p", "kicker", "Erro de leitura"));
+    var h = el("h1", "title", hit.rule.title);
+    h.id = "starx-alert-title";
+    head.appendChild(h);
+    mid.appendChild(head);
+    // a mensagem do sistema é lida pelo leitor de tela ao abrir
+    var card = el("div", "card rise d1");
+    card.setAttribute("role", "alert");
+    card.appendChild(el("p", "lbl", "Mensagem do sistema"));
+    card.appendChild(alertMessage(hit, err));
+    var row;
     if (code) {
-      var dl = el("dl", "facts");
-      var row = el("div");
-      row.appendChild(el("dt", null, "Código bipado"));
-      row.appendChild(el("dd", null, code));
-      dl.appendChild(row);
-      mid.appendChild(dl);
+      row = el("div", "row");
+      row.appendChild(fact("Código bipado", code, true));
+      card.appendChild(row);
     }
-    // quem, em qual carga e quando: ficam na captura da tela
-    var who = el("div", "who");
-    var parts = [
-      ["", (s && s.user) || "—"],
-      ["placa ", (s && (s.realPlate || s.plate)) || "—"],
-      ["", two(now.getDate()) + "/" + two(now.getMonth() + 1) + " " + two(now.getHours()) + ":" + two(now.getMinutes()) + ":" + two(now.getSeconds())],
-    ];
-    for (var j = 0; j < parts.length; j++) {
-      if (j) who.appendChild(document.createTextNode(" · "));
-      if (parts[j][0]) who.appendChild(document.createTextNode(parts[j][0]));
-      who.appendChild(el("b", null, parts[j][1]));
+    // data e hora da leitura e quem está no coletor: ficam na captura da tela
+    row = el("div", "row");
+    row.appendChild(fact("Data", two(now.getDate()) + "/" + two(now.getMonth() + 1) + "/" + now.getFullYear()));
+    row.appendChild(fact("Hora", two(now.getHours()) + ":" + two(now.getMinutes()) + ":" + two(now.getSeconds())));
+    card.appendChild(row);
+    if (s && s.user) {
+      row = el("div", "row");
+      row.appendChild(fact("Usuário no aparelho", s.user));
+      card.appendChild(row);
     }
-    mid.appendChild(who);
-    var ok = el("button", null, "Entendi");
+    mid.appendChild(card);
+    var ok = el("button", "rise d2");
     ok.type = "button";
+    ok.innerHTML = CHECK_ICON;
+    ok.appendChild(document.createTextNode("Confirmar leitura"));
     ok.disabled = true;
     ok.addEventListener("click", function () {
       if (!ok.disabled) closeAlert(true);
@@ -492,9 +554,15 @@
     fitPage();
     var host = sh.host;
     al.host = host;
-    // um toque que já vinha (o dedo na tela) não fecha o alerta sem ele ser lido
+    al.id = id;
+    // um toque que já vinha (o dedo na tela) não fecha o alerta sem ele ser lido; depois, o foco vai para o botão
+    // (as teclas do leitor de código continuam bloqueadas: só o toque confirma)
     setTimeout(function () {
-      if (al.host === host) ok.disabled = false;
+      if (al.host !== host) return;
+      ok.disabled = false;
+      try {
+        ok.focus();
+      } catch (e) {}
     }, ALERT_ARM_MS);
     // alarme, vibração e captura: depois de o alerta aparecer na tela (e as fontes carregarem, para a captura)
     var fire = function () {
@@ -519,15 +587,21 @@
     } catch (e) {}
     setTimeout(once, 400);
   }
-  /** Fecha o alerta; pelo "Entendi", fecha também a janela de erro do SSW e volta o cursor ao campo do código. */
+  /**
+   * Fecha o alerta. Pelo "Confirmar leitura": registra a confirmação no erro (app 0.5.12+; antes, só para o alarme),
+   * fecha também a janela de erro do SSW e volta o cursor ao campo do código.
+   */
   function closeAlert(byUser) {
     if (!al.host) return;
     var host = al.host;
+    var id = al.id;
     al.host = null;
+    al.id = null;
     if (host.parentNode) host.parentNode.removeChild(host);
     unfitPage();
     try {
-      bridge.alertEnd();
+      if (byUser && bridge.alertAck && id) bridge.alertAck(id);
+      else bridge.alertEnd();
     } catch (e) {}
     if (!byUser) return;
     var btn = byId("btn_errormsg_fechar");

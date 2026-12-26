@@ -1,4 +1,4 @@
-# Plano de produto LGPD — StarX Kiosk como serviço por assinatura
+# Plano de produto LGPD — Sentinel MDM como serviço por assinatura
 
 **Data**: 2026-11-22. Cada item é para aprovação antes de codar (entregas pequenas e testáveis). A coluna "Quem precisa" mostra se é obrigação **sua** (operador/fornecedor) ou um recurso para o **cliente** cumprir a parte dele.
 

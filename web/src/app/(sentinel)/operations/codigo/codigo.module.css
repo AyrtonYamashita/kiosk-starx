@@ -1,0 +1,339 @@
+/* Consultar carga (Proto-Consultar): campo e botão, buscas recentes, cargas encontradas e o histórico do código. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+  max-width: 1100px;
+}
+
+.form {
+  display: flex;
+  gap: 8px;
+  max-width: 760px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+}
+.inputText {
+  font-family: var(--family-mono);
+}
+.inputText::placeholder {
+  font-family: var(--family-sans);
+}
+.submit {
+  height: 48px;
+  min-width: 108px;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recentHead {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 32px;
+}
+.recentTitle {
+  margin: 0;
+  font: 600 13px/18px var(--family-sans);
+  color: var(--text);
+}
+.recentNote {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.clear {
+  flex: none;
+}
+.recentEmpty {
+  margin: 0;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.recentList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recentItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  font: 400 13px/18px var(--family-mono);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--duration-hover) var(--ease), border-color var(--duration-hover) var(--ease);
+}
+.recentItem :global(svg) {
+  color: var(--text-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .recentItem:hover {
+    background: var(--surface-raised);
+    border-color: var(--text-muted);
+  }
+}
+.recentItem:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* resultado */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.resultHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.resultTitle {
+  margin: 0;
+  font: 600 17px/24px var(--family-sans);
+  color: var(--text);
+}
+.resultSub {
+  margin: 0;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.group + .group {
+  padding-top: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.plate {
+  font: 600 20px/28px var(--family-mono);
+  color: var(--text);
+}
+.cardSub {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.facts dt {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.tab {
+  font-variant-numeric: tabular-nums;
+}
+.open {
+  align-self: flex-start;
+}
+
+.hitsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.hitsTitle {
+  margin: 0;
+  font: 600 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.hitsCount {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  background: var(--surface);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.colWhen {
+  width: 168px;
+}
+.colCode {
+  width: 168px;
+}
+.colState {
+  width: 136px;
+}
+.colPos {
+  width: 96px;
+}
+.msg {
+  display: block;
+}
+.link,
+.shot {
+  font: 500 13px/18px var(--family-mono);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font: 500 12px/16px var(--family-sans);
+}
+.link:focus-visible,
+.shot:focus-visible,
+.newSearch:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-2, 2px);
+}
+.newSearch {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 14px/20px var(--family-sans);
+  color: var(--primary-ink);
+  text-decoration: none;
+}
+
+.hitCards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.hitCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.hitTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.hitWhen,
+.hitCode {
+  font: 400 13px/18px var(--family-mono);
+  color: var(--text-muted);
+}
+.hitCode {
+  font-size: 14px;
+  color: var(--text);
+}
+.hitPos {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+
+@media (max-width: 1100px) {
+  .colPos {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .submit {
+    display: none;
+  }
+  .clear {
+    margin-left: auto;
+  }
+  .wide {
+    display: none;
+  }
+  .recentList {
+    flex-direction: column;
+    gap: 0;
+  }
+  .recentItem {
+    width: 100%;
+    height: 44px;
+    border: 0;
+    border-bottom: var(--border-hairline) solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 4px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .open {
+    align-self: stretch;
+  }
+  .frame {
+    display: none;
+  }
+  .hitCards {
+    display: flex;
+  }
+}

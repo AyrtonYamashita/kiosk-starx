@@ -1,12 +1,12 @@
-# Encarregado / canal de privacidade — fornecedor do StarX Kiosk
+# Encarregado / canal de privacidade — fornecedor do Sentinel MDM
 
-**Agente**: fornecedor do StarX Kiosk (MEI; razão social/CNPJ a preencher). **Atualizado**: 2026-11-22.
+**Agente**: fornecedor do Sentinel MDM (MEI; razão social/CNPJ a preencher). **Atualizado**: 2026-11-22.
 
 ## Enquadramento
 - MEI é microempresa para fins da Res. CD/ANPD nº 2/2022 → **ATPP** (agente de tratamento de pequeno porte).
 - **ATPP de baixo risco**: dispensado de Encarregado formal, **mas obrigado a manter canal de comunicação** com os titulares (Art. 11, § 1º).
 - **Ressalva**: a dispensa **não vale** para ATPP que realiza tratamento de **alto risco** (Arts. 3º e 4º).
-  - O StarX Kiosk processa, em nome dos clientes, monitoramento individual de colaboradores: impacto significativo em direitos (critério geral), mais definição de perfil de desempenho (critério específico provável).
+  - O Sentinel MDM processa, em nome dos clientes, monitoramento individual de colaboradores: impacto significativo em direitos (critério geral), mais definição de perfil de desempenho (critério específico provável).
   - Volume atual pequeno (sem larga escala). **Decisão jurídica pendente.**
 
 ## Recomendação

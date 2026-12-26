@@ -13,4 +13,4 @@ Checklist de 12 cláusulas (boa prática, não lista legal taxativa): ver `dpa-t
 
 **Contagem**: 4 operadores avaliados · 0 com DPA confirmado · 0 controladores independentes que exijam cláusula de compartilhamento · 4 pendências contratuais (em `gaps.md`).
 
-**Cenário multiempresa** (`docs/multiempresa.md`): se o StarX Kiosk for oferecido a outras empresas, quem mantém a plataforma passa a ser **operador** de cada cliente. Será preciso um DPA (este template) entre a plataforma e cada cliente, e os operadores acima passam a ser **sub-operadores** (cláusula 6).
+**Cenário multiempresa** (`docs/multiempresa.md`): se o Sentinel MDM for oferecido a outras empresas, quem mantém a plataforma passa a ser **operador** de cada cliente. Será preciso um DPA (este template) entre a plataforma e cada cliente, e os operadores acima passam a ser **sub-operadores** (cláusula 6).

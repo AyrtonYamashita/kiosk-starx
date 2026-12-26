@@ -146,7 +146,7 @@ export function loadConfig(): Config {
     authRequire2fa: (process.env.AUTH_REQUIRE_2FA ?? "false") === "true",
     authSecret: authSecret(),
     resendApiKey: process.env.RESEND_API_KEY || undefined,
-    mailFrom: process.env.MAIL_FROM ?? "StarX Kiosk <no-reply@pstarx.com>",
+    mailFrom: process.env.MAIL_FROM ?? "Sentinel MDM <no-reply@pstarx.com>",
     otpTtlMin: Number(process.env.OTP_TTL_MIN ?? 10),
     trustDays: Number(process.env.TRUST_DAYS ?? 30),
     webauthnRpId: process.env.WEBAUTHN_RP_ID ?? "localhost",

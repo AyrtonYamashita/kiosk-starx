@@ -1,0 +1,2 @@
+.wrap { position: relative; display: inline-flex; justify-content: flex-end; max-width: 100%; }
+.item { display: inline-flex; align-items: center; gap: inherit; min-width: 0; }

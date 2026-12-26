@@ -103,6 +103,27 @@ describe("tela ao vivo", () => {
     expect(new Date(c.operation.etaAt).getTime() - (t0 + 30_000)).toBeCloseTo(40_000, -2);
   });
 
+  it("card traz os volumes por faixa de 5 min da última hora (gráfico do Ao vivo)", async () => {
+    const now = Date.now();
+    const scan = (sid: string, ageMs: number) => ({ scan: { id: sid, code: "789" + sid, kind: "lido", ageMs } });
+    await send([
+      { id: id(), at: now - 1000, type: "session", user: "ayrton", domain: "ALT", branch: "OTI" },
+      { id: id(), at: now - 900, type: "op_start", fn: "coleta", plate: "MIN1A11", total: tot(10) },
+      // 2 bipagens há uns 3 min, 1 agora e um erro (não conta volume)
+      { id: id(), at: now, type: "progress", fn: "coleta", plate: "MIN1A11", read: tot(1), extra: scan("a", 3 * 60_000) },
+      { id: id(), at: now, type: "progress", fn: "coleta", plate: "MIN1A11", read: tot(2), extra: scan("b", 3 * 60_000 + 500) },
+      { id: id(), at: now, type: "progress", fn: "coleta", plate: "MIN1A11", read: tot(3), extra: scan("c", 0) },
+      { id: id(), at: now, type: "progress", fn: "coleta", plate: "MIN1A11", read: tot(3), extra: { scan: { id: "d", code: "789d", kind: "erro", ageMs: 0, error: "Volume já bipado" } } },
+    ]);
+    const { cards } = (await t.api("GET", "/v1/admin/ops/cards")).json;
+    const r = cards.find((x: { deviceId: string }) => x.deviceId === deviceId).operation.recentScans;
+    expect(r.counts).toHaveLength(12);
+    expect(r.counts.reduce((s: number, n: number) => s + n, 0)).toBe(3);
+    expect(r.counts[11]).toBeGreaterThanOrEqual(1);
+    // começa numa faixa de 5 min, 55 min antes da faixa atual
+    expect(new Date(r.start).getTime() % 300_000).toBe(0);
+  });
+
   it("ingresso: só com sessão, uso único; a tela recebe o estado e cada mudança em menos de 1 s", async () => {
     expect((await t.app.inject({ method: "POST", url: "/v1/admin/ops/stream-ticket" })).statusCode).toBe(401);
     expect((await openStream("ingresso-falso")).res.status).toBe(401);

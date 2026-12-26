@@ -1,0 +1,47 @@
+/* Rolagem sem barra, com fade e indicador nas bordas que têm mais conteúdo */
+@property --sf-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --sf-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.wrap { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.box {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  --sf-top: 0px;
+  --sf-bottom: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sf-top), #000 calc(100% - var(--sf-bottom)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sf-top), #000 calc(100% - var(--sf-bottom)), transparent 100%);
+  transition: --sf-top var(--duration-panel) var(--ease), --sf-bottom var(--duration-panel) var(--ease);
+}
+.box::-webkit-scrollbar { display: none; }
+.fadeTop { --sf-top: 48px; }
+.fadeBottom { --sf-bottom: 56px; }
+
+.cue {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  box-shadow: var(--elevation-2);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, var(--cue-shift, 4px));
+  transition: opacity var(--duration-panel) var(--ease), transform var(--duration-panel) var(--ease), color var(--duration-hover) var(--ease);
+}
+.cue:hover { color: var(--text); }
+.cue[data-show] { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.cueTop { top: 8px; --cue-shift: -4px; }
+.cueBottom { bottom: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .box, .cue { transition: none; }
+}

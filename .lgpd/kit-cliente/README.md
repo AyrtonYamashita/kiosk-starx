@@ -1,4 +1,4 @@
-# Kit LGPD para clientes do StarX Kiosk
+# Kit LGPD para clientes do Sentinel MDM
 
 O cliente (empresa que usa os coletores com os seus colaboradores) é o **controlador** e tem estes deveres. O fornecedor entrega os modelos prontos. Isso reduz a barreira de venda e protege os dois lados. **Todos os modelos precisam da revisão do jurídico do cliente.**
 

@@ -1,10 +1,10 @@
-# Mapa de Dados Pessoais — StarX Kiosk
+# Mapa de Dados Pessoais — Sentinel MDM
 
 **Versão**: v1 | **Status**: Preliminar com bases propostas (L3) — pendente validação jurídica | **Data**: 2026-11-22
 **Responsável técnico / Encarregado**: Encarregado pendente (L4)
 **Fonte**: `.lgpd/discovery.md` (código) + contagens agregadas de produção em 2026-11-22 (sem dados pessoais): 15 coletores, 11 usuários do SSW distintos, 68 cargas desde 18/11/2026, 4.440 bipagens, 1 usuário do painel, 14 coletores com localização.
 
-**Papéis**: cada **cliente** do StarX Kiosk (empresa que usa os coletores) é o **controlador** destas atividades; o **fornecedor** (MEI que vende a assinatura) é o **operador** (Art. 39). Este mapa descreve o serviço prestado; ver `ROPA.md` §II.
+**Papéis**: cada **cliente** do Sentinel MDM (empresa que usa os coletores) é o **controlador** destas atividades; o **fornecedor** (MEI que vende a assinatura) é o **operador** (Art. 39). Este mapa descreve o serviço prestado; ver `ROPA.md` §II.
 
 ## 1. Atividades de tratamento
 

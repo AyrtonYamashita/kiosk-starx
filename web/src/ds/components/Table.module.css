@@ -1,0 +1,206 @@
+/* Tabela, paginação e ordenação (DS-Dados, Proto-Cargas) */
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  overflow: auto;
+  max-width: 100%;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.caption {
+  text-align: left;
+  padding: 0;
+}
+.th {
+  height: 40px;
+  padding: 0 var(--space-2);
+  background: var(--surface-sunken);
+  font: 600 12px/16px var(--family-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 0;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.td {
+  height: var(--row-h, 48px);
+  padding: 0 var(--space-2);
+  border-top: var(--border-hairline) solid var(--border);
+  border-bottom: 0;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text);
+  vertical-align: middle;
+}
+.th:first-child,
+.td:first-child {
+  padding-left: var(--space-4);
+}
+.th:last-child,
+.td:last-child {
+  padding-right: var(--space-4);
+}
+.compact {
+  --row-h: 40px;
+}
+.comfortable {
+  --row-h: 56px;
+}
+.num {
+  text-align: right;
+}
+.mono {
+  font-family: var(--family-mono);
+  font-size: 13px;
+}
+.strong {
+  font-weight: 500;
+}
+.muted {
+  color: var(--text-muted);
+}
+.truncate {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shrink {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.tr {
+  position: relative;
+  transition: background-color var(--duration-hover) var(--ease);
+}
+.interactive:hover {
+  background: var(--hover);
+  cursor: pointer;
+}
+.selected,
+.selected:hover {
+  background: var(--primary-soft);
+}
+.selected > .td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary-ink);
+}
+/* link que cobre a linha inteira: a linha toda leva ao detalhe, o teclado foca o link */
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rowLink:focus-visible {
+  outline: 0;
+}
+.rowLink:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-4);
+}
+/* botões e caixas dentro da linha ficam por cima do link */
+.td :where(button, label, a:not(.rowLink)) {
+  position: relative;
+  z-index: 1;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-1) * -1);
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-4);
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.sort:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.sortActive {
+  color: var(--text);
+}
+.num .sort {
+  flex-direction: row-reverse;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.range {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page {
+  margin: 0;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-6);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/18px var(--family-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-hover) var(--ease);
+}
+@media (max-width: 1024px) {
+  .page {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+.page:hover:not([aria-current="page"]):not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+.page[aria-current="page"] {
+  background: var(--primary);
+  color: var(--oncy);
+  font-weight: 600;
+}
+.arrow {
+  border: var(--border-hairline) solid var(--border-control);
+}
+.page[aria-disabled="true"] {
+  color: var(--text-disabled);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+.gap {
+  min-width: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}

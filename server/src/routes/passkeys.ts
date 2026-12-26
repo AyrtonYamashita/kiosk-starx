@@ -167,7 +167,7 @@ export async function passkeyAccountRoutes(app: FastifyInstance, opts: { db: Db;
     const existing = (await db.query("SELECT credential_id, transports FROM webauthn_credentials WHERE admin_id = $1", [req.admin!.id])).rows;
     if (existing.length >= MAX_PASSKEYS) return reply.code(400).send({ error: "too_many", message: `limite de ${MAX_PASSKEYS} passkeys por conta` });
     const options = await generateRegistrationOptions({
-      rpName: "StarX Kiosk",
+      rpName: "Sentinel MDM",
       rpID: config.webauthnRpId,
       userName: req.admin!.email ?? req.admin!.username,
       userDisplayName: req.admin!.username,

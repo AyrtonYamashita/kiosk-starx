@@ -94,7 +94,7 @@ export type LoginResult =
       retryAfterSec: number;
       trustDays: number;
     }
-  | { error: string };
+  | { error: string; retryAfterSec?: number };
 
 export async function apiLogin(username: string, password: string, trustToken?: string): Promise<LoginResult> {
   try {
@@ -105,7 +105,7 @@ export async function apiLogin(username: string, password: string, trustToken?: 
       cache: "no-store",
     });
     const json = await res.json().catch(() => null);
-    if (res.status === 429) return { error: json?.message ?? "Muitas tentativas. Tente de novo mais tarde." };
+    if (res.status === 429) return { error: json?.message ?? "Muitas tentativas. Tente de novo mais tarde.", retryAfterSec: Number(json?.retryAfterSec) || undefined };
     if (!res.ok) return { error: json?.message ?? "Não foi possível entrar." };
     return json;
   } catch {
@@ -200,6 +200,8 @@ export interface DeviceDetail {
   pilot: boolean;
   /** Usuário logado no SSW agora (última leitura). */
   sswUser: string | null;
+  /** Unidade (filial do SSW) em que o coletor está operando. */
+  sswBranch: string | null;
   /** Coletor de carga (lê o SSW) ou celular de funcionário (só gestão do aparelho). */
   kind: DeviceKind;
   /** Quem está com o aparelho (atribuído no painel) e desde quando. */
@@ -209,6 +211,8 @@ export interface DeviceDetail {
   deviceOwner: boolean | null;
   /** Número do chip digitado no painel (quando o chip não traz o número). */
   phoneNumber: string | null;
+  /** Franquia de dados da linha, em MB, digitada no painel (null = sem franquia). */
+  simLines: Record<string, SimLine> | null;
 }
 
 /** Chip ativo, como o app informa (0.5.11+): o número vem nulo quando o chip não traz. */
@@ -221,7 +225,12 @@ export type DataUsage = {
   days: { d: string; m: number; w: number }[];
   /** Apps que mais gastaram desde o dia 1º. */
   apps: { pkg: string | null; label: string; m: number; w: number }[];
+  /** Com dois chips (0.5.12+): dados móveis de cada chip por dia, pela gaveta. */
+  sims?: { slot: number; days: { d: string; m: number }[] }[];
 };
+
+/** Linha digitada no painel, por gaveta do chip: número (quando o chip não informa) e franquia em MB. */
+export type SimLine = { number: string | null; planMb: number | null };
 
 /** Expediente da gravação da rota (dias 0 = domingo; minutos desde a meia-noite, no fuso da operação). */
 export type RouteSchedule = { on: boolean; days: number[]; start: number; end: number; tz: string };
@@ -484,6 +493,8 @@ export interface OpsCard {
     /** bipagens recusadas pelo SSW nesta carga e a mais recente */
     scanErrors: number;
     lastError: { at: string; code: string; message: string | null } | null;
+    /** bipagens por minuto nos últimos 15 min (counts[0] começa em start; o último é o minuto atual) */
+    recentScans?: { start: string; counts: number[] };
   };
   /** Sem carga aberta: a última encerrada nas últimas 2 h, com o motivo (ex.: tela apagada). */
   lastEnded: null | { id: string; fnLabel: string; plate: string; endedAt: string; endReason: string | null; endDetail: string | null };
@@ -594,6 +605,8 @@ export interface OpsHistory {
   }[];
   next: string | null;
   users: string[];
+  /** unidades (filiais) das cargas dos últimos 180 dias */
+  branches?: string[];
   functions: { value: string; label: string }[];
 }
 
@@ -605,8 +618,12 @@ export interface OpsScanErrors {
     message: string | null;
     /** tipo de erro: a mensagem normalizada (números viram #) */
     type: string | null;
+    /** gravidade (1 a 4) pela mensagem do SSW */
+    severity: 1 | 2 | 3 | 4;
     /** captura da tela com o alerta de erro grave (app 0.5.6+) */
     shotId: string | null;
+    /** "Confirmar leitura" no alerta do coletor (app 0.5.12+): quando e quem estava logado no SSW */
+    confirmed?: { at: string; by: string | null } | null;
     readQty: number | null;
     device: { id: string; name: string };
     operation: null | { id: string; fn: string; fnLabel: string; plate: string; realPlate: string | null; user: string | null; branch: string | null };
@@ -617,7 +634,7 @@ export interface OpsScanErrors {
   page: number | null;
   size: number;
   /** tipos de erro no período (com os outros filtros), do mais frequente para o menos */
-  types: { type: string | null; message: string | null; count: number; lastAt: string }[];
+  types: { type: string | null; message: string | null; severity: 1 | 2 | 3 | 4; count: number; lastAt: string }[];
   users: string[];
   devices: { id: string; name: string }[];
 }

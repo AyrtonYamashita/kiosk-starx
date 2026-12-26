@@ -182,7 +182,17 @@ describe("Consultar carga por CTRC", () => {
       expect(r.json.results.map((x: { error: string }) => x.error)).toEqual(["Este volume é do CTRC CGB389898-9, em carregamento na placa P9X"]);
       expect(r.json.results[0].operation.id).toBe(op.id);
     }
-    // só números continua sendo busca por código de barras
-    expect((await t.api("GET", "/v1/admin/ops/scans?code=389898")).json.results).toEqual([]);
+    // o número do CTRC sozinho (inteiro, com traço ou o começo) e "CTRC 123" também acham
+    for (const q of ["389898", "3898989", "389898-9", "CTRC CGB389898-9"]) {
+      const r = (await t.api("GET", `/v1/admin/ops/scans?code=${encodeURIComponent(q)}`)).json;
+      expect(r.results.map((x: { error: string }) => x.error)).toEqual(["Este volume é do CTRC CGB389898-9, em carregamento na placa P9X"]);
+    }
+    await scan(op.id, new Date(op.started.getTime() + 3 * MIN), "erro", "CTRC 4821937 não pertence a este manifesto");
+    for (const q of ["4821937", "CTRC 4821937", "ctrc4821937"]) {
+      const r = (await t.api("GET", `/v1/admin/ops/scans?code=${encodeURIComponent(q)}`)).json;
+      expect(r.results.map((x: { error: string }) => x.error)).toEqual(["CTRC 4821937 não pertence a este manifesto"]);
+    }
+    // mensagens sem número de CTRC não entram por acaso
+    expect((await t.api("GET", "/v1/admin/ops/scans?code=CTRC")).json.results).toEqual([]);
   });
 });

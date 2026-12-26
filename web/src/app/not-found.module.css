@@ -1,0 +1,186 @@
+/* 404 (Proto-404): tudo centrado; com sessão dentro da moldura, sem sessão com o logo no topo. */
+
+.page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 32px;
+}
+.bare {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.top {
+  display: flex;
+  padding: 0 8px 16px;
+}
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ilustração: cores do tema */
+.art {
+  --nf-bg: #d3f0ea;
+  --nf-deep: #18645c;
+  --nf-ink: #131313;
+  --nf-cream: #f6f1e6;
+  --nf-shoe: #131313;
+  display: block;
+  width: min(520px, 100%);
+  height: auto;
+  border-radius: var(--radius-8);
+}
+:global([data-theme="dark"]) .art {
+  --nf-bg: #123a33;
+  --nf-deep: #2a8f80;
+  --nf-ink: #eeeeee;
+  --nf-cream: #e9e3d3;
+  --nf-shoe: #0a0a0a;
+}
+
+.code {
+  margin: 16px 0 0;
+  font: 700 72px/1 var(--family-mono);
+  letter-spacing: 0.02em;
+  color: var(--primary-ink);
+}
+.title {
+  margin: 20px 0 0;
+  font: 600 28px/36px var(--family-sans);
+  color: var(--text);
+  text-wrap: balance;
+}
+.text {
+  margin: 16px 0 0;
+  font: 400 16px/24px var(--family-sans);
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.asked {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.askedLabel {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.path {
+  max-width: 100%;
+  padding: 8px 12px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  font: 400 14px/20px var(--family-mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.actions {
+  margin-top: 28px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* figuras que flutuam, giram e piscam (a mesma coreografia do protótipo) */
+.fl {
+  animation: fl 4s ease-in-out infinite;
+}
+.fl2 {
+  animation: fl 5.2s ease-in-out infinite reverse;
+}
+@keyframes fl {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.sp {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sp 14s linear infinite;
+}
+@keyframes sp {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dsh {
+  stroke-dasharray: 8 7;
+  animation: dsh 1.6s linear infinite;
+}
+@keyframes dsh {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+.hd {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hd 4.5s ease-in-out infinite;
+}
+@keyframes hd {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+.pu {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pu 2.6s ease-in-out infinite;
+}
+@keyframes pu {
+  50% {
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl,
+  .fl2,
+  .sp,
+  .dsh,
+  .hd,
+  .pu {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 16px 16px 24px;
+  }
+  .code {
+    font-size: 56px;
+    margin-top: 12px;
+  }
+  .title {
+    font-size: 22px;
+    line-height: 28px;
+    margin-top: 16px;
+  }
+  .text {
+    font-size: 15px;
+    line-height: 22px;
+    margin-top: 12px;
+  }
+  .actions {
+    align-self: stretch;
+    flex-direction: column;
+  }
+}
