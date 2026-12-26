@@ -68,6 +68,55 @@ class KioskActivity : Activity() {
     /** Piloto da leitura do SSW ligado/desligado no painel: liga ou para o leitor sem recarregar o site. */
     private val onPanelChange: () -> Unit = { applyOps() }
     /** Leitor novo da API: entra na página aberta, mas só depois da carga aberta terminar (não muda nada no meio dela). */
+    /**
+     * Alerta de erro do leitor aberto: a barra de status do Android (quando aparece) fica na cor de erro do Sentinel
+     * (err: #DA0000 claro, #FF5C4D escuro), com o texto na cor onerr (branco no claro, escuro no escuro). Volta ao fechar.
+     */
+    private var savedBar: Pair<Int, Boolean>? = null
+    private val onAlertShown: (Boolean) -> Unit = { on -> paintStatusBar(on) }
+
+    private fun paintStatusBar(on: Boolean) {
+        val w = window ?: return
+        if (on) {
+            if (savedBar == null) {
+                @Suppress("DEPRECATION")
+                savedBar = w.statusBarColor to lightStatusBar()
+            }
+            val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            @Suppress("DEPRECATION")
+            w.statusBarColor = Color.parseColor(if (dark) "#FF5C4D" else "#DA0000")
+            // ícones claros (onerr branco) no tema claro; escuros (onerr #131313) no escuro
+            setLightStatusBar(dark)
+        } else {
+            val saved = savedBar ?: return
+            savedBar = null
+            @Suppress("DEPRECATION")
+            w.statusBarColor = saved.first
+            setLightStatusBar(saved.second)
+        }
+    }
+
+    /** Ícones escuros na barra de status (fundo claro). */
+    private fun lightStatusBar(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) {
+            (window.insetsController?.systemBarsAppearance ?: 0) and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR != 0
+        }
+
+    private fun setLightStatusBar(light: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.setSystemBarsAppearance(if (light) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
+        } else {
+            @Suppress("DEPRECATION")
+            val v = window.decorView
+            @Suppress("DEPRECATION")
+            v.systemUiVisibility = if (light) v.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else v.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        }
+    }
+
     private val onReaderChange: () -> Unit = { if (OpsReader.isBusy()) readerPending = true else webView?.let { injectReader(it) } }
     private var readerPending = false
     /** Mudança que recarregaria a página (configuração nova, "recarregar" do painel) esperando a carga aberta terminar. */
@@ -94,6 +143,7 @@ class KioskActivity : Activity() {
         PanelStore.get(this).addListener(onPanelChange)
         OpsReader.onScriptChanged = onReaderChange
         OpsReader.onBusyEnd = onBusyEnd
+        OpsReader.onAlertShown = onAlertShown
     }
 
     override fun onDestroy() {
@@ -101,6 +151,7 @@ class KioskActivity : Activity() {
         PanelStore.get(this).removeListener(onPanelChange)
         if (OpsReader.onScriptChanged === onReaderChange) OpsReader.onScriptChanged = null
         if (OpsReader.onBusyEnd === onBusyEnd) OpsReader.onBusyEnd = null
+        if (OpsReader.onAlertShown === onAlertShown) OpsReader.onAlertShown = null
         OpsReader.stop()
         gate?.stop()
         gate = null

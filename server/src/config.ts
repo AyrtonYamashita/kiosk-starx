@@ -56,6 +56,8 @@ export interface Config {
     authEventDays: number;
     authUnknownDays: number;
     adminDisabledDays: number;
+    /** pontos do histórico de rotas */
+    routeDays: number;
   };
   /** Atrás do Caddy: usa X-Forwarded-For para o IP do aparelho. */
   trustProxy: boolean;
@@ -144,7 +146,7 @@ export function loadConfig(): Config {
     authRequire2fa: (process.env.AUTH_REQUIRE_2FA ?? "false") === "true",
     authSecret: authSecret(),
     resendApiKey: process.env.RESEND_API_KEY || undefined,
-    mailFrom: process.env.MAIL_FROM ?? "StarX Kiosk <no-reply@pstarx.com>",
+    mailFrom: process.env.MAIL_FROM ?? "Sentinel MDM <no-reply@pstarx.com>",
     otpTtlMin: Number(process.env.OTP_TTL_MIN ?? 10),
     trustDays: Number(process.env.TRUST_DAYS ?? 30),
     webauthnRpId: process.env.WEBAUTHN_RP_ID ?? "localhost",
@@ -164,6 +166,7 @@ export function loadConfig(): Config {
       authEventDays: days("AUTH_EVENT_RETENTION_DAYS", 365),
       authUnknownDays: days("AUTH_UNKNOWN_RETENTION_DAYS", 30),
       adminDisabledDays: days("ADMIN_DISABLED_ANONYMIZE_DAYS", 365),
+      routeDays: days("ROUTE_RETENTION_DAYS", 30),
     },
     trustProxy: (process.env.TRUST_PROXY ?? "true") === "true",
     logLevel: process.env.LOG_LEVEL ?? "info",

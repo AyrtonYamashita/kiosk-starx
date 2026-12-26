@@ -40,6 +40,9 @@ class DeviceInfo(private val context: Context) {
         put("uptimeMs", SystemClock.elapsedRealtime())
         // última posição conhecida (null se desligado no perfil ou ainda sem posição)
         put("location", LocationTracker.snapshot() ?: JSONObject.NULL)
+        // chips (operadora e número) e consumo de dados móveis/Wi-Fi
+        put("telephony", safe("telephony") { JSONObject().put("sims", Telephony.sims(context)) } ?: JSONObject.NULL)
+        put("usage", safe("usage") { DataUsage.snapshot(context) } ?: JSONObject.NULL)
         put("app", app())
         if (includeApps) put("apps", apps())
     }

@@ -1,0 +1,259 @@
+/* Cargas (Proto-Cargas): filtros aplicados em chips, tabela com barra de volumes; tablet só o essencial; celular em cards. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+.applied {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+.quick {
+  display: none;
+}
+.order {
+  margin-left: auto;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  background: var(--surface);
+}
+.colWhen {
+  width: 116px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.colPlate {
+  width: 96px;
+}
+.colFn {
+  width: 188px;
+}
+.colDevice {
+  width: 100px;
+}
+.colVol {
+  width: 120px;
+}
+.colValue {
+  width: 112px;
+}
+.colDur {
+  width: 84px;
+}
+.colState {
+  width: 156px;
+}
+.colAction {
+  width: 1%;
+}
+/* links dentro da linha ficam acima do link que cobre a linha */
+.device,
+.follow {
+  position: relative;
+  z-index: 1;
+}
+.device {
+  white-space: nowrap;
+  font: 500 13px/18px var(--family-mono);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vol {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100px;
+}
+.volWide {
+  width: 100%;
+}
+.volText {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.volText strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.volTrack {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.volFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.info {
+  background: var(--info);
+}
+.success {
+  background: var(--success);
+}
+.warning {
+  background: var(--warning);
+}
+.danger {
+  background: var(--danger);
+}
+
+.cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardTitle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.cardTitle:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
+  border-radius: var(--radius-4);
+}
+.cardPlate {
+  font: 600 17px/24px var(--family-mono);
+}
+.cardWhen {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.cardRow,
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 400 14px/20px var(--family-sans);
+}
+.cardRow {
+  padding-bottom: 12px;
+  border-bottom: var(--border-hairline) solid var(--border);
+}
+.cardFoot {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pagerText {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.pagerButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* tablet: só as colunas essenciais (o resto está no detalhe) */
+@media (max-width: 1100px) {
+  .colFn,
+  .colDevice,
+  .colValue,
+  .colDur,
+  .colAction {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .applied:empty,
+  .quickOnly {
+    display: none;
+  }
+  .quick {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -12px;
+    padding: 2px 12px;
+    scrollbar-width: none;
+  }
+  .quick > * {
+    flex: none;
+  }
+  .order {
+    margin-left: 0;
+  }
+  .frame {
+    display: none;
+  }
+  .cards {
+    display: flex;
+  }
+  .pagerButtons {
+    width: 100%;
+  }
+  .pagerButtons > * {
+    flex: 1;
+  }
+}
+

@@ -1,15 +1,15 @@
-# Política de Privacidade — StarX Kiosk
+# Política de Privacidade — Sentinel MDM
 
 > **Minuta v1 (2026-11-22). Não publicar antes da revisão jurídica.** Página prevista: `/privacidade` (pública, sem login). Campos `{}` a preencher. Ao final, as divergências entre o texto e o sistema atual.
 
 **Versão 1.0** · vigente desde `{data de publicação}`
 
 ## 1. Quem somos
-O StarX Kiosk é um serviço por assinatura para empresas de logística. Ele gerencia coletores de dados (modo quiosque, apps e atualizações) e permite acompanhar a operação de descarga em tempo real. É fornecido por **`{razão social}`**, CNPJ **`{nº}`**, `{endereço}` ("nós").
+O Sentinel MDM é um serviço por assinatura para empresas de logística. Ele gerencia coletores de dados (modo quiosque, apps e atualizações) e permite acompanhar a operação de descarga em tempo real. É fornecido por **`{razão social}`**, CNPJ **`{nº}`**, `{endereço}` ("nós").
 
 ## 2. Dois papéis diferentes
 - **Como controlador**: tratamos os dados do nosso próprio negócio, como os contatos das empresas que contratam o serviço, a cobrança e a segurança da plataforma. As seções 3 a 9 tratam disso.
-- **Como operador**: tratamos os dados que **cada empresa cliente** coloca no StarX Kiosk (dados dos colaboradores que usam os coletores e dos usuários do painel) **em nome dela e segundo as instruções dela**. Nesses casos, a empresa cliente é a controladora e decide para que os dados são usados. A seção 10 explica.
+- **Como operador**: tratamos os dados que **cada empresa cliente** coloca no Sentinel MDM (dados dos colaboradores que usam os coletores e dos usuários do painel) **em nome dela e segundo as instruções dela**. Nesses casos, a empresa cliente é a controladora e decide para que os dados são usados. A seção 10 explica.
 
 ## 3. Dados que tratamos como controlador, para quê e com qual base legal
 
@@ -62,13 +62,13 @@ Pelo Art. 18 da LGPD você pode pedir, de graça:
 Você também pode reclamar à ANPD (www.gov.br/anpd).
 
 ## 10. Dados que tratamos em nome das empresas clientes
-Se você é **colaborador** de uma empresa que usa o StarX Kiosk, ou **usuário do painel** dessa empresa, quem decide sobre seus dados é a **sua empresa**. Por exemplo: leitura da tela do sistema SSW no coletor, cargas e volumes bipados, indicadores de andamento, última localização do coletor (se ligada), imagens de tela pedidas pelo suporte, dados do aparelho e da sua conta no painel.
+Se você é **colaborador** de uma empresa que usa o Sentinel MDM, ou **usuário do painel** dessa empresa, quem decide sobre seus dados é a **sua empresa**. Por exemplo: leitura da tela do sistema SSW no coletor, cargas e volumes bipados, indicadores de andamento, última localização do coletor (se ligada), imagens de tela pedidas pelo suporte, dados do aparelho e da sua conta no painel.
 - Para saber as finalidades, a base legal, os prazos ou para exercer seus direitos, **procure o canal de privacidade da sua empresa**.
 - Se o pedido chegar a nós, **encaminhamos à sua empresa** em até 2 dias úteis.
 - Tratamos esses dados só para prestar o serviço contratado, com as proteções da seção 7. Não os usamos para fins próprios.
 
 ## 11. Crianças e adolescentes
-O StarX Kiosk é um serviço para empresas e não é direcionado a menores de 18 anos.
+O Sentinel MDM é um serviço para empresas e não é direcionado a menores de 18 anos.
 
 ## 12. Alterações
 Mudanças relevantes serão informadas nesta página e, para os clientes, também por e-mail. As versões anteriores ficam disponíveis mediante pedido.

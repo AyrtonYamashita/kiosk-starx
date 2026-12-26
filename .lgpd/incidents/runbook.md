@@ -1,4 +1,4 @@
-# Runbook de incidente de segurança com dados pessoais — StarX Kiosk
+# Runbook de incidente de segurança com dados pessoais — Sentinel MDM
 
 **Modo**: preparatório (2026-11-22). **Regime**: controlador padrão → **3 dias úteis** para comunicar à ANPD e aos titulares (Res. CD/ANPD nº 15/2024, Arts. 6º e 9º), contados da ciência de que o incidente afetou dados pessoais.
 **Encarregado**: **PENDENTE**. Sem ele, ninguém está formalmente designado para conduzir a comunicação. Resolver antes de precisar (`encarregado.md`).
@@ -7,7 +7,7 @@
 | Papel | Nome | Contato |
 |---|---|---|
 | Encarregado | PENDENTE | |
-| Responsável técnico (StarX Kiosk) | | |
+| Responsável técnico (Sentinel MDM) | | |
 | Jurídico | | |
 | Provedor da VPS (suporte/abuso) | | |
 | Vercel / Cloudflare / Resend | | portais de suporte |
@@ -16,7 +16,7 @@
 - Anotar **data e hora com fuso** em que se soube que **dados pessoais** foram afetados (`log.md`).
 - Acionar Encarregado, responsável técnico e jurídico.
 
-## Fase 2 — T+0 a T+4h: contenção e preservação (específico do StarX Kiosk)
+## Fase 2 — T+0 a T+4h: contenção e preservação (específico do Sentinel MDM)
 **Preservar primeiro, depois mexer**: antes de reiniciar ou trocar algo, copiar as evidências para fora da VPS:
 - `docker compose logs api > incidente-api-<data>.log`;
 - `docker compose logs postgres`;

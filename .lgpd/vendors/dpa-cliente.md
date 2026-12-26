@@ -1,16 +1,16 @@
-# Acordo de Tratamento de Dados Pessoais — StarX Kiosk (minuta para clientes)
+# Acordo de Tratamento de Dados Pessoais — Sentinel MDM (minuta para clientes)
 
-> ⚠️ **Minuta técnica para revisão jurídica antes de usar.** Preenchida com o funcionamento real do StarX Kiosk (2026-11-22). Os itens entre `{}` dependem do contrato comercial. A LGPD não impõe formulário fixo para este acordo; as 12 cláusulas seguem boas práticas (Arts. 39, 42, 46 e 48), salvo as Cláusulas-Padrão de transferência internacional (Res. CD/ANPD nº 19/2024), que se usam sem alteração.
+> ⚠️ **Minuta técnica para revisão jurídica antes de usar.** Preenchida com o funcionamento real do Sentinel MDM (2026-11-22). Os itens entre `{}` dependem do contrato comercial. A LGPD não impõe formulário fixo para este acordo; as 12 cláusulas seguem boas práticas (Arts. 39, 42, 46 e 48), salvo as Cláusulas-Padrão de transferência internacional (Res. CD/ANPD nº 19/2024), que se usam sem alteração.
 
 **Anexo ao Contrato de Assinatura nº `{nº}`**, entre:
 - **CONTROLADOR (Cliente)**: `{razão social}`, CNPJ `{nº}`;
-- **OPERADOR (Fornecedor)**: `{razão social do MEI}`, CNPJ `{nº}`, que fornece o serviço StarX Kiosk.
+- **OPERADOR (Fornecedor)**: `{razão social do MEI}`, CNPJ `{nº}`, que fornece o serviço Sentinel MDM.
 
 ## Cláusula 1 — Papéis
-O Cliente decide usar o StarX Kiosk com os seus colaboradores e define as finalidades: é o **Controlador**. O Fornecedor trata os dados **em nome do Cliente e segundo as suas instruções** (Art. 39): é o **Operador**. Não usa os dados para finalidades próprias, não os vende e não os usa para treinar modelos nem para estatística própria, salvo de forma **anonimizada** e com autorização escrita do Cliente.
+O Cliente decide usar o Sentinel MDM com os seus colaboradores e define as finalidades: é o **Controlador**. O Fornecedor trata os dados **em nome do Cliente e segundo as suas instruções** (Art. 39): é o **Operador**. Não usa os dados para finalidades próprias, não os vende e não os usa para treinar modelos nem para estatística própria, salvo de forma **anonimizada** e com autorização escrita do Cliente.
 
 ## Cláusula 2 — Objeto e escopo
-O Fornecedor trata dados pessoais apenas para prestar o serviço StarX Kiosk:
+O Fornecedor trata dados pessoais apenas para prestar o serviço Sentinel MDM:
 - gestão dos coletores (modo kiosk, apps, comandos);
 - leitura da tela do SSW para o acompanhamento ao vivo das cargas;
 - indicadores e histórico de cargas e bipagens;

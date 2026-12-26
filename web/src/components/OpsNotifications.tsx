@@ -1,7 +1,8 @@
 "use client";
 
-import { useToast, type ToastInput } from "@/components/Toasts";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useToast, type ToastTone } from "@/ds";
 import { opsOperationEnd, pushEventsGet } from "@/lib/actions";
 import { setAlertEvents, useAlertEvents, usePanelAlertsOn, type AlertEvent } from "@/lib/panelAlerts";
 import type { OpsCard } from "@/lib/api";
@@ -10,14 +11,7 @@ import { useOpsStream } from "@/lib/useOpsStream";
 type Kind = "login" | "start" | "done" | "stopped" | "error";
 type Toast = { kind: Kind; title: string; text: string; href?: string; key?: string };
 
-const TONE: Record<Kind, ToastInput["tone"]> = { login: "blue", start: "ok", done: "ok", stopped: "warn", error: "danger" };
-const LABEL: Record<Kind, string> = {
-  login: "login no SSW",
-  start: "carga iniciada",
-  done: "carga concluída",
-  stopped: "carga encerrada",
-  error: "erro na bipagem",
-};
+const TONE: Record<Kind, ToastTone> = { login: "info", start: "success", done: "success", stopped: "warning", error: "danger" };
 
 type Op = NonNullable<OpsCard["operation"]>;
 
@@ -89,6 +83,9 @@ const EVENT_OF: Record<Kind, AlertEvent> = { login: "start", start: "start", don
  */
 export function OpsNotifications() {
   const toast = useToast();
+  const router = useRouter();
+  // a mesma chave atualiza o aviso que ainda está na tela (contagem de erros da mesma carga, por exemplo)
+  const byKey = useRef(new Map<string, number>());
   const on = usePanelAlertsOn();
   const events = useAlertEvents();
   // a escolha mais recente fica num ref: o canal ao vivo chama o callback sem re-render
@@ -104,7 +101,25 @@ export function OpsNotifications() {
     // ainda sem a escolha do servidor: não avisa (melhor perder um aviso que avisar algo desligado)
     if (!enabled || !chosen) return;
     const ok = items.filter((t) => chosen.includes(EVENT_OF[t.kind]));
-    if (ok.length) toast(ok.map((t) => ({ tone: TONE[t.kind], label: LABEL[t.kind], title: t.title, text: t.text, href: t.href, key: t.key, actionLabel: "Acompanhar operação" })));
+    for (const t of ok) {
+      const input = {
+        tone: TONE[t.kind],
+        title: t.title,
+        message: t.text,
+        action: t.href ? { label: "Acompanhar operação", onClick: () => router.push(t.href!) } : undefined,
+      };
+      const prev = t.key ? byKey.current.get(t.key) : undefined;
+      if (prev !== undefined) {
+        toast.update(prev, input);
+        continue;
+      }
+      const id = toast.show(input);
+      if (!t.key) continue;
+      const key = t.key;
+      byKey.current.set(key, id);
+      // depois do tempo de vida o aviso já saiu da tela: a mesma chave abre outro
+      if (input.tone !== "danger") window.setTimeout(() => byKey.current.get(key) === id && byKey.current.delete(key), 9000);
+    }
   };
 
   useOpsStream({

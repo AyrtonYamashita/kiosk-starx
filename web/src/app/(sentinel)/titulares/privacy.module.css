@@ -1,0 +1,318 @@
+/* Privacidade (Proto-Privacidade): três direitos em cartões e a lista de pessoas; no celular, cartões por pessoa. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+
+/* cabeçalho do celular (voltar + título) fica escondido no desktop */
+.mobileHead,
+.mobileSub {
+  display: none;
+}
+
+/* direitos */
+.rights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+.rightIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-8);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  flex: none;
+}
+.rightText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rightTitle {
+  font: 600 15px/22px var(--family-sans);
+  color: var(--text);
+}
+.rightBody {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+
+/* lista */
+.card {
+  min-width: 0;
+}
+.cardTitle {
+  margin: 0;
+  padding: 16px 16px 12px;
+  font: 600 18px/26px var(--family-sans);
+  color: var(--text);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 0 16px 16px;
+}
+.search {
+  width: min(380px, 100%);
+}
+.count {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.empty {
+  padding: 0 16px 16px;
+}
+.frame {
+  margin: 0 16px 16px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  overflow: auto;
+}
+.colNum {
+  width: 104px;
+}
+.colDate {
+  width: 152px;
+}
+.colActions {
+  width: 1%;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.user {
+  font: 500 14px/20px var(--family-mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+.list .user {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+/* cartões do celular */
+.list {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 16px;
+  flex-direction: column;
+  gap: 12px;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+.facts > div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+.facts dt {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  font: 600 13px/18px var(--family-sans);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.facts dd.plain {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.itemActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* confirmação */
+.change {
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+}
+.change > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 12px;
+}
+.change > div + div {
+  border-top: var(--border-hairline) solid var(--border);
+}
+.change dt {
+  font: 400 13px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+.change dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: 400 13px/20px var(--family-sans);
+  color: var(--text);
+}
+.change dd svg {
+  color: var(--text-muted);
+}
+.mono {
+  font-family: var(--family-mono);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.before {
+  margin: 0 0 12px;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.before a {
+  color: var(--primary-ink);
+  font-weight: 500;
+}
+
+@media (max-width: 1023px) {
+  .colFirst {
+    display: none;
+  }
+  .frame .gapTablet {
+    padding-left: 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .desktopHead {
+    display: none;
+  }
+  .mobileHead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mobileTitle {
+    margin: 0;
+    font: 600 22px/28px var(--family-sans);
+    color: var(--text);
+  }
+  .mobileSub {
+    display: block;
+    margin: -4px 0 0;
+    font: 400 13px/18px var(--family-sans);
+    color: var(--text-muted);
+  }
+  /* no celular os direitos viram uma lista curta, só com o título */
+  .rights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .right {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: var(--radius-8);
+    gap: 10px;
+  }
+  .rightIcon {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+  .rightBody {
+    display: none;
+  }
+  /* no celular a lista não tem moldura: busca e cartões direto na página (o título fica para leitores de tela) */
+  .page .card {
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .cardTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tools {
+    padding: 0 0 12px;
+    gap: 8px;
+  }
+  .list,
+  .empty {
+    padding: 0;
+  }
+  .search {
+    width: 100%;
+  }
+  .frame {
+    display: none;
+  }
+  .list {
+    display: flex;
+  }
+  .change > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/* respiro entre os números (à direita) e a primeira data (à esquerda) */
+.frame .gap {
+  padding-left: 32px;
+}

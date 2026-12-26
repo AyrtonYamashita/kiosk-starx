@@ -360,7 +360,7 @@ export async function uploadRoutes(app: FastifyInstance, opts: { db: Db; config:
       return reply.code(400).send({ error: "invalid_apk", message: e instanceof ApkError ? e.message : "não é um APK válido" });
     }
     if (apk.packageName !== KIOSK_PACKAGE) {
-      return reply.code(400).send({ error: "not_kiosk", message: `este APK é ${apk.packageName}, não o StarX Kiosk (${KIOSK_PACKAGE}). Apps comuns vão no repositório abaixo.` });
+      return reply.code(400).send({ error: "not_kiosk", message: `este APK é ${apk.packageName}, não o Sentinel MDM (${KIOSK_PACKAGE}). Apps comuns vão no repositório abaixo.` });
     }
     const checksum = certChecksum(apk.signingCertSha256);
     // comparada com a mais nova já enviada (publicada ou não)
@@ -416,7 +416,7 @@ export async function uploadRoutes(app: FastifyInstance, opts: { db: Db; config:
     if (apk.packageName === "com.pstarx.kiosk") {
       return reply.code(400).send({
         error: "kiosk_app",
-        message: "o próprio StarX Kiosk não entra no repositório: envie em \"App do kiosk\", no alto desta página",
+        message: "o próprio Sentinel MDM não entra no repositório: envie em \"App do kiosk\", no alto desta página",
       });
     }
     const sha = crypto.createHash("sha256").update(buf).digest("hex");

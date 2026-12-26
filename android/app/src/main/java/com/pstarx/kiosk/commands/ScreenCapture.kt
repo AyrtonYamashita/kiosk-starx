@@ -63,7 +63,7 @@ object ScreenCapture {
     /** Bloqueante (fila de comandos). */
     fun captureAndUpload(ctx: Context, commandId: String): Commands.Outcome {
         val activity = resumed?.get()
-            ?: return Commands.Outcome(false, "a tela atual não é do StarX Kiosk (app de terceiros na frente ou tela desligada): só dá para capturar a tela do kiosk")
+            ?: return Commands.Outcome(false, "a tela atual não é do Sentinel MDM (app de terceiros na frente ou tela desligada): só dá para capturar a tela do kiosk")
         val shot = jpeg(activity) ?: return Commands.Outcome(false, "o Android não entregou a imagem da tela")
         val jpeg = shot.jpeg
         val (w, h) = shot.width to shot.height

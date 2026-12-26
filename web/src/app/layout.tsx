@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google";
+import { Google_Sans, Google_Sans_Code } from "next/font/google";
 import { ThemeProvider } from "@/components/brand/ThemeProvider";
-import "./globals.css";
+import "@/ds/index.css";
+import { A11Y_SCRIPT } from "@/lib/a11yPrefs";
 
-// títulos e logotipo: Space Grotesk · interface: Inter · dado de máquina: IBM Plex Mono
-// (o build da Vercel baixa e serve as fontes do próprio domínio)
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space-grotesk", display: "swap" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// Sentinel MDM: Google Sans na interface e Google Sans Code nos dados técnicos (variáveis, 400 a 700)
+const googleSans = Google_Sans({ subsets: ["latin"], variable: "--font-google-sans", display: "swap" });
+const googleSansCode = Google_Sans_Code({ subsets: ["latin"], variable: "--font-google-sans-code", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Starx Kiosk",
-  description: "Painel dos aparelhos StarX Kiosk",
+  title: "Sentinel MDM",
+  description: "Painel dos aparelhos do Sentinel MDM",
   robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const fonts = [googleSans, googleSansCode].map((f) => f.variable).join(" ");
   return (
-    <html lang="pt-BR" className={`${spaceGrotesk.variable} ${inter.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={fonts} suppressHydrationWarning>
+      <head>
+        {/* preferências de acessibilidade deste navegador, antes de pintar (Minha conta > Acessibilidade) */}
+        <script dangerouslySetInnerHTML={{ __html: A11Y_SCRIPT }} />
+      </head>
       <body>
         <ThemeProvider>
           {children}

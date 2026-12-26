@@ -1,0 +1,32 @@
+/* Loader do símbolo: valores do quadro DS-Loader */
+.hex {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: draw var(--duration-loader) var(--ease) infinite;
+}
+.lens,
+.dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.7);
+  animation: pulse calc(var(--duration-loader) / 2) var(--ease) infinite alternate;
+}
+
+@keyframes draw {
+  0% { stroke-dashoffset: 100; }
+  50% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+@keyframes pulse {
+  from { transform: scale(0.7); }
+  to { transform: scale(1); }
+}
+
+/* parado e completo com movimento reduzido (do sistema ou de Minha conta) */
+@media (prefers-reduced-motion: reduce) {
+  .hex { animation: none; stroke-dashoffset: 0; }
+  .lens, .dot { animation: none; transform: none; }
+}
+:global([data-motion="reduced"]) .hex { stroke-dashoffset: 0; }
+:global([data-motion="reduced"]) .lens,
+:global([data-motion="reduced"]) .dot { transform: none; }

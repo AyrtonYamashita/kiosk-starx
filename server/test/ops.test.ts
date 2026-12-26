@@ -285,6 +285,19 @@ describe("carga de manifesto, diagnóstico da tela e leitor entregue pela API (0
     expect((await t.api("GET", "/v1/admin/ops/operations?errors=with")).json.operations).toHaveLength(1);
     expect((await t.api("GET", "/v1/admin/ops/operations?errors=without")).json.operations).toHaveLength(0);
     expect((await t.api("GET", "/v1/admin/ops/operations?errors=talvez")).status).toBe(400);
+    // situações (várias), unidade, coletor e parte do usuário (tela Cargas)
+    const list = async (q: string) => (await t.api("GET", "/v1/admin/ops/operations?" + q)).json;
+    expect((await list("status=open,divergent")).operations).toHaveLength(1);
+    expect((await list("status=complete,stopped")).operations).toHaveLength(0);
+    expect((await t.api("GET", "/v1/admin/ops/operations?status=open,xyz")).status).toBe(400);
+    expect((await list("branch=CGB")).operations).toHaveLength(1);
+    expect((await list("branch=VGR")).operations).toHaveLength(0);
+    expect((await list("")).branches).toEqual(["CGB"]);
+    expect((await list("who=YRT")).operations).toHaveLength(1);
+    expect((await list("who=zzz")).operations).toHaveLength(0);
+    const devName = (await t.db.query("SELECT name FROM devices WHERE id = $1", [deviceId])).rows[0].name as string;
+    expect((await list("device=" + encodeURIComponent(devName.slice(1, 4).toLowerCase()))).operations).toHaveLength(1);
+    expect((await list("device=%25%25nao-existe")).operations).toHaveLength(0);
 
     const detail = (await t.api("GET", `/v1/admin/ops/devices/${deviceId}`)).json;
     expect(detail.operation.scanErrors).toBe(3);
@@ -313,6 +326,19 @@ describe("carga de manifesto, diagnóstico da tela e leitor entregue pela API (0
     expect((await t.api("GET", `/v1/admin/ops/scan-errors?device=${deviceId}`)).json.errors).toHaveLength(3);
     expect((await t.api("GET", "/v1/admin/ops/scan-errors?from=2020-01-01&to=2020-01-31")).json.errors).toHaveLength(0);
     expect((await t.api("GET", "/v1/admin/ops/scan-errors?from=ontem")).status).toBe(400);
+    // gravidade (1 a 4) pela mensagem; filtro por gravidade e busca por parte do colaborador e do coletor
+    expect(all.errors[0].severity).toBe(1);
+    expect(all.types.map((t: { severity: number }) => t.severity)).toEqual([1, 2]);
+    const errs = async (q: string) => (await t.api("GET", "/v1/admin/ops/scan-errors?" + q)).json;
+    expect((await errs("sev=1")).errors).toHaveLength(2);
+    expect((await errs("sev=2")).errors.map((e: { code: string }) => e.code)).toEqual(["99999999999"]);
+    expect((await errs("sev=3,4")).errors).toHaveLength(0);
+    expect((await errs("sev=3,4")).types).toHaveLength(2); // o resumo ignora a gravidade escolhida
+    expect((await t.api("GET", "/v1/admin/ops/scan-errors?sev=5")).status).toBe(400);
+    expect((await errs("who=YRT")).errors).toHaveLength(3);
+    expect((await errs("who=zzz")).errors).toHaveLength(0);
+    expect((await errs("dev=" + encodeURIComponent(devName.slice(1, 4).toLowerCase()))).errors).toHaveLength(3);
+    expect((await errs("dev=%25nao-existe")).errors).toHaveLength(0);
 
     // tipo desconhecido e mensagem longa demais continuam recusados
     expect((await send([{ id: id(), at: at(7), type: "progress", ...base, read: tot(0), extra: sc("1", "xpto", "d") }])).status).toBe(400);
@@ -502,6 +528,24 @@ describe("eventos do leitor do SSW: abuso", () => {
     expect(img.headers["content-type"]).toBe("image/jpeg");
     expect(img.rawPayload.equals(jpeg)).toBe(true);
     expect((await t.api("GET", "/v1/admin/ops/shots/00000000-0000-4000-8000-000000000000")).status).toBe(404);
+  });
+
+  it("confirmação do alerta: grava no próprio erro, a primeira vale", async () => {
+    const msg = "Este volume é do CTRC CGB379400-3, em carregamento na placa QBX por rita.alves.";
+    const ackAt = Date.now() - 500;
+    const sent = await send([
+      { id: id(), at: Date.now() - 3000, type: "session", user: "pedro" },
+      { id: id(), at: Date.now() - 2000, type: "op_start", fn: "coleta", plate: "ACK1", total: tot(5), read: tot(0) },
+      { id: id(), at: Date.now() - 1000, type: "progress", fn: "coleta", plate: "ACK1", read: tot(0), extra: { scan: { id: "ackscan01", code: "12345678901234", kind: "erro", ageMs: 10, error: msg } } },
+      { id: id(), at: ackAt, type: "scan_ack", scanId: "ackscan01", user: "pedro" },
+    ]);
+    expect(sent.json).toMatchObject({ accepted: 4 });
+    // uma segunda confirmação (repetida) não troca a primeira; sem usuário, vale o logado no SSW
+    expect((await send([{ id: id(), at: Date.now(), type: "scan_ack", scanId: "ackscan01", user: "outro" }])).json).toMatchObject({ accepted: 1 });
+    const errs = (await t.api("GET", "/v1/admin/ops/scan-errors?plate=ACK1")).json.errors;
+    expect(errs[0].confirmed).toEqual({ at: new Date(ackAt).toISOString(), by: "pedro" });
+    // bipagem desconhecida: aceita e não faz nada
+    expect((await send([{ id: id(), at: Date.now(), type: "scan_ack", scanId: "naoexiste" }])).json).toMatchObject({ accepted: 1 });
   });
 
   it("limite de envios por coletor", async () => {

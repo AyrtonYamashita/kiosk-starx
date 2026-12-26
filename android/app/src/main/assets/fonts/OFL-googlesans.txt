@@ -1,0 +1,4 @@
+Google Sans e Google Sans Code (googlesans-latin.woff2, googlesanscode-latin.woff2)
+Subconjunto latino distribuído pelo Google Fonts, sob a SIL Open Font License, versão 1.1.
+Texto da licença: https://openfontlicense.org (o mesmo de OFL-inter.txt, com o aviso de direitos autorais
+dos autores do Google Sans).

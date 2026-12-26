@@ -1,0 +1,305 @@
+/* Colaboradores (Proto-Colaboradores): tabela ordenável pelos cabeçalhos; tablet só o essencial; celular em cards. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+.search {
+  width: 240px;
+}
+
+.legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-bottom: -4px;
+}
+.bands,
+.trendNote {
+  margin: 0;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.bands span {
+  font-weight: 600;
+}
+
+.good {
+  color: var(--success-ink);
+}
+.warn {
+  color: var(--warning-ink);
+}
+.bad {
+  color: var(--danger-ink);
+}
+.flat,
+.muted {
+  color: var(--text-muted);
+}
+.muted {
+  font: 400 13px/18px var(--family-sans);
+}
+
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  background: var(--surface);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.tab {
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  min-width: 160px;
+  font-weight: 500;
+}
+.colLogin {
+  width: 136px;
+}
+.colLoads {
+  width: 88px;
+}
+.colTotal {
+  width: 176px;
+}
+.colScore {
+  width: 236px;
+}
+.colTrend {
+  width: 140px;
+}
+.colDevice {
+  width: 148px;
+}
+.colLoad {
+  width: 132px;
+}
+
+.total {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.total strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.score {
+  display: inline-grid;
+  grid-template-columns: 100px 44px auto;
+  align-items: center;
+  gap: 10px;
+}
+.scoreWide {
+  display: grid;
+  grid-template-columns: 1fr 48px 64px;
+  width: 100%;
+}
+.scoreTrack {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.scoreFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.fill_good {
+  background: var(--success);
+}
+.fill_warn {
+  background: var(--warning);
+}
+.fill_bad {
+  background: var(--danger);
+}
+.scoreN {
+  text-align: right;
+  font: 500 14px/20px var(--family-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.scoreBand {
+  font: 500 13px/18px var(--family-sans);
+}
+
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 14px/20px var(--family-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trend.flat {
+  font-weight: 400;
+}
+
+.link {
+  position: relative;
+  white-space: nowrap;
+  font: 500 13px/18px var(--family-mono);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.link:focus-visible,
+.load:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-2, 2px);
+}
+.load {
+  display: inline-flex;
+  flex-direction: column;
+  text-decoration: none;
+}
+.loadSub {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* celular */
+.mobileTools {
+  display: none;
+}
+.cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardWho {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cardName {
+  font: 600 17px/24px var(--family-sans);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cardSub {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.cardFacts,
+.cardLinks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+.cardFacts {
+  padding-top: 12px;
+  border-top: var(--border-hairline) solid var(--border);
+}
+.cardFacts strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.cardLinks {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.cardLinks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+/* tablet: só o essencial (coletor e última carga ficam no detalhe e nos cards) */
+@media (max-width: 1100px) {
+  .colDevice,
+  .colLoad,
+  .colLogin {
+    display: none;
+  }
+  .search {
+    width: 200px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .legend {
+    margin: 0;
+  }
+  .trendNote {
+    display: none;
+  }
+  .mobileTools {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mobileTools .search {
+    width: 100%;
+  }
+  .sortRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sortLabel {
+    flex: none;
+    font: 400 14px/20px var(--family-sans);
+    color: var(--text-muted);
+  }
+  .sortChips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-right: -12px;
+    padding: 2px 12px 2px 0;
+  }
+  .sortChips > * {
+    flex: none;
+  }
+  .mobileCount {
+    margin: 0;
+    font: 400 13px/18px var(--family-sans);
+    color: var(--text-muted);
+  }
+  .frame {
+    display: none;
+  }
+  .cards {
+    display: flex;
+  }
+}

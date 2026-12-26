@@ -1,6 +1,6 @@
 # LIA — Localização dos coletores (A004)
 
-> **Modelo para o cliente** (controlador). O fornecedor do StarX Kiosk é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
+> **Modelo para o cliente** (controlador). O fornecedor do Sentinel MDM é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
 
 ## Identificação
 - **Atividade**: A004 Localização dos coletores

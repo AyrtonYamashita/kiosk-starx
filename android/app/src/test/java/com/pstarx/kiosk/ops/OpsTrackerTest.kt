@@ -243,4 +243,15 @@ class OpsTrackerTest {
         assertEquals("bipagem", t.onPower(at(50.0), null)[0].getString("screen"))
         assertEquals("desligado", t.onPower(at(60.0), "desligado")[0].getString("screen"))
     }
+
+    @Test
+    fun `confirmação do alerta - evento com a bipagem e quem está logado`() {
+        t.onSnapshot(at(0.0), bip(0))
+        val ack = t.onScanAck(at(5.0), "abc123def")
+        assertEquals(1, ack.size)
+        assertEquals("scan_ack", ack[0].getString("type"))
+        assertEquals("abc123def", ack[0].getString("scanId"))
+        assertEquals("maria", ack[0].getString("user"))
+        assertEquals(at(5.0), ack[0].getLong("at"))
+    }
 }

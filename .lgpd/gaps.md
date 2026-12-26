@@ -1,6 +1,6 @@
-# Gap analysis — StarX Kiosk (L1, 2026-11-22; revisto para fornecedor por assinatura)
+# Gap analysis — Sentinel MDM (L1, 2026-11-22; revisto para fornecedor por assinatura)
 
-> **Leitura atual**: o usuário vende o StarX Kiosk por assinatura (MEI/ATPP, operador dos dados dos clientes). As ações de **engenharia** abaixo estão priorizadas em `roadmap-produto.md`. As ações **jurídicas/organizacionais** se dividem em **do fornecedor** (contratos com sub-operadores, acordo com o cliente, canal de privacidade, política própria) e **do cliente** (base legal, aviso aos colaboradores, Encarregado, RIPD; modelos em `kit-cliente/`). A matriz abaixo é o diagnóstico original, mantido como registro.
+> **Leitura atual**: o usuário vende o Sentinel MDM por assinatura (MEI/ATPP, operador dos dados dos clientes). As ações de **engenharia** abaixo estão priorizadas em `roadmap-produto.md`. As ações **jurídicas/organizacionais** se dividem em **do fornecedor** (contratos com sub-operadores, acordo com o cliente, canal de privacidade, política própria) e **do cliente** (base legal, aviso aos colaboradores, Encarregado, RIPD; modelos em `kit-cliente/`). A matriz abaixo é o diagnóstico original, mantido como registro.
 
 Base: `.lgpd/discovery.md`. Regime: controlador padrão (não ATPP).
 Legenda: `OK (no código)` · `PARCIAL` · `GAP` · `VALIDAÇÃO EXTERNA NECESSÁRIA`.

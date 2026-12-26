@@ -1,6 +1,6 @@
-# Bases Legais por Atividade de Tratamento — StarX Kiosk
+# Bases Legais por Atividade de Tratamento — Sentinel MDM
 
-> **Modelo para o cliente** (controlador). O fornecedor do StarX Kiosk é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
+> **Modelo para o cliente** (controlador). O fornecedor do Sentinel MDM é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
 
 **Última atualização**: 2026-11-22 | **Status**: **proposta técnica, pendente de validação jurídica**
 **Controlador**: `{cliente: razão social}`. Titulares principais: colaboradores com vínculo de emprego.

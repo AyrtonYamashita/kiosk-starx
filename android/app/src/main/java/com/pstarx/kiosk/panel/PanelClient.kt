@@ -97,6 +97,8 @@ class PanelClient(context: Context) {
         // configuração do painel: o que já está aplicado e o resultado da última aplicação (uma vez)
         body.put("panelConfigHash", s.appliedHash ?: JSONObject.NULL)
         s.pendingApplyResult?.let { body.put("applyResult", it) }
+        // histórico de rotas: os pontos ainda não confirmados
+        com.pstarx.kiosk.device.RouteRecorder.pending(ctx)?.let { body.put("route", it) }
         return try {
             val (status, json) = post("$url/v1/device/checkin", body, token)
             when (status) {
@@ -108,6 +110,9 @@ class PanelClient(context: Context) {
                         configRevision = if (json.isNull("configRevision")) null else json.optInt("configRevision"),
                     )
                     store.setOpsReader(json.optBoolean("opsReader", false))
+                    // histórico de rotas: o que o painel guardou sai da fila; o expediente pode ter mudado
+                    if (!json.isNull("routeUpTo")) com.pstarx.kiosk.device.RouteRecorder.ack(ctx, json.optLong("routeUpTo"))
+                    com.pstarx.kiosk.device.RouteRecorder.onSchedule(ctx, json.optJSONObject("route"))
                     // leitor do SSW entregue pela API: baixa quando muda (a tela injeta o novo na página aberta)
                     json.optJSONObject("reader")?.let { OpsReader.onReaderInfo(ctx, it.optString("sha256").ifBlank { null }) }
                     if (s.pendingApplyResult != null) store.clearApplyResult()

@@ -1,4 +1,4 @@
-# Discovery técnico — StarX Kiosk (L1, 2026-11-22)
+# Discovery técnico — Sentinel MDM (L1, 2026-11-22)
 
 Fatos observados no repositório (commit `3a5d170`, ramo `painel-v2`). Este documento **não** é parecer jurídico. O que depende de contrato, processo humano ou configuração fora do repositório está marcado como **validação externa**.
 

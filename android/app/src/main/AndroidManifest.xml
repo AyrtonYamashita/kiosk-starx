@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- informações do aparelho: serial/IMEI (Device Owner concede a si mesmo) e SSID do Wi-Fi (exige localização) -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- número da linha do chip (Telephony.sims) -->
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- localização para o painel também com outro app na frente (Device Owner concede) -->

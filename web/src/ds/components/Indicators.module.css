@@ -1,0 +1,180 @@
+/* Badges, indicadores de estado, gravidade, progresso e avatar (DS-Dados, DS-Acessibilidade) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-4);
+  font: 600 12px/16px var(--family-sans);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.badge > svg {
+  flex: none;
+}
+.success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+.info {
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+.warning {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.danger {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+.primary {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+.neutral {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.statusCompact {
+  gap: 6px;
+}
+.statusText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.statusTitle {
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.statusCompact .statusTitle {
+  font-size: 13px;
+}
+.statusSub {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+.online {
+  color: var(--success-ink);
+}
+.offline {
+  color: var(--text-muted);
+}
+.idle {
+  color: var(--warning-ink);
+}
+.error {
+  color: var(--danger-ink);
+}
+.status > svg {
+  flex: none;
+}
+
+/* gravidade: 4 barras horizontais da mesma altura; a quantidade preenchida é o nível */
+.bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  flex: none;
+}
+.bars > span {
+  width: 10px;
+  height: 6px;
+  border-radius: 2px;
+  /* casa vazia: só o contorno (contorno interno, a borda é zerada no reset global) */
+  box-shadow: inset 0 0 0 1px var(--text-muted);
+  opacity: 0.5;
+}
+.lvl1 > span:nth-child(-n + 1),
+.lvl2 > span:nth-child(-n + 2),
+.lvl3 > span:nth-child(-n + 3),
+.lvl4 > span:nth-child(-n + 4) {
+  box-shadow: none;
+  opacity: 1;
+}
+.lvl1 > span:nth-child(-n + 1) {
+  background: var(--success);
+}
+.lvl2 > span:nth-child(-n + 2) {
+  background: var(--warning);
+}
+.lvl3 > span:nth-child(-n + 3) {
+  background: var(--severity-3);
+}
+.lvl4 > span:nth-child(-n + 4) {
+  background: var(--danger);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text);
+}
+.progressValue {
+  font: 400 12px/18px var(--family-mono);
+  color: var(--text-muted);
+}
+.track {
+  height: 8px;
+  border-radius: var(--radius-2);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: var(--radius-2);
+  background: var(--primary);
+  transition: width var(--duration-panel) var(--ease);
+}
+.fill.success {
+  background: var(--success);
+}
+.fill.warning {
+  background: var(--warning);
+}
+.fill.danger {
+  background: var(--danger);
+}
+.fill.info {
+  background: var(--info);
+}
+.trackSm {
+  height: 6px;
+}
+
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-4);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font: 600 15px/1 var(--family-sans);
+  text-transform: uppercase;
+}
+.avatarSm {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}

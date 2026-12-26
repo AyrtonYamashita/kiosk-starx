@@ -1,0 +1,401 @@
+/* Usuários (Proto-Usuarios): Contas, Bloqueios e Sessões lado a lado, e Auditoria; no celular, abas e cartões. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+}
+.cardHead,
+.auditHead {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 16px 16px 12px;
+}
+.auditHead {
+  align-items: center;
+  justify-content: space-between;
+}
+.cardHeadText {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cardTitle {
+  margin: 0;
+  font: 600 18px/26px var(--family-sans);
+  color: var(--text);
+}
+.cardCount {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.cardBody {
+  padding: 0 16px 16px;
+}
+.frame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  overflow: auto;
+}
+
+/* tabela de contas */
+.colRole {
+  width: 150px;
+}
+.colState {
+  width: 150px;
+}
+.colLogin {
+  width: 170px;
+}
+.colSessions {
+  width: 96px;
+}
+.colAction {
+  width: 1%;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.whoText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.whoName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.whoSub {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* bloqueios e sessões */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.sideHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: var(--border-hairline) solid var(--border);
+}
+.sideHint {
+  margin: 0;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 0 4px;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+.empty svg {
+  color: var(--success-ink);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  min-width: 0;
+}
+.item + .item {
+  border-top: var(--border-hairline) solid var(--border);
+}
+.itemIcon,
+.lockIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-4);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+.lockIcon {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.itemText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.itemTitle {
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.itemMono {
+  font: 600 14px/20px var(--family-mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.itemSub {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.mono {
+  font-family: var(--family-mono);
+  font-size: 0.95em;
+}
+.thisOne {
+  flex: none;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+
+/* auditoria */
+.auditTools {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.search {
+  width: 260px;
+  max-width: 100%;
+}
+.auditTable table {
+  table-layout: fixed;
+}
+.colWhen {
+  width: 150px;
+}
+.colEvent {
+  width: 210px;
+}
+.colAccount {
+  width: 160px;
+}
+.colIp {
+  width: 140px;
+}
+.colSev {
+  width: 120px;
+}
+.auditCards {
+  display: none;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+.auditCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+}
+.auditCard + .auditCard {
+  border-top: var(--border-hairline) solid var(--border);
+}
+.auditCardTop,
+.auditCardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auditCardMeta {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.auditFoot {
+  padding: 0 16px 12px;
+}
+
+/* gavetas */
+.drawerForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drawerRow {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 0;
+  border-top: var(--border-hairline) solid var(--border);
+  border-bottom: var(--border-hairline) solid var(--border);
+}
+.drawerRowText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.drawerSwitch {
+  padding-bottom: 14px;
+  border-bottom: var(--border-hairline) solid var(--border);
+}
+.drawerFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* celular */
+.tabs {
+  align-self: stretch;
+}
+.tabs > * {
+  flex: 1;
+}
+.mobileCount {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.userCards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.userCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-hover) var(--ease);
+}
+.userCard:hover {
+  background: var(--hover);
+}
+.userCard:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.userCardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.userCardRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 400 14px/20px var(--family-sans);
+}
+.userCardFoot {
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.chevron {
+  flex: none;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1100px) {
+  .colLogin {
+    width: 140px;
+  }
+  .colSessions {
+    width: 80px;
+  }
+  .colIp {
+    width: 120px;
+  }
+  .colEvent {
+    width: 170px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .colIp,
+  .colSessions {
+    display: none;
+  }
+  .colWhen {
+    width: 140px;
+  }
+  .colRole {
+    width: 120px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .cardBody {
+    display: none;
+  }
+  .auditCards {
+    display: flex;
+  }
+  .auditHead {
+    padding-bottom: 4px;
+  }
+  .auditTools,
+  .search {
+    width: 100%;
+  }
+  .drawerRow {
+    flex-wrap: wrap;
+  }
+}
+.drawerWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: var(--border-hairline) solid var(--border);
+}

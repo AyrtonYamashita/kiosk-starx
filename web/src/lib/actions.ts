@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
-import { api, ApiError, apiAnon, apiLogin, apiMfa, apiRevokeToken, MFA_COOKIE, MFA_INFO_COOKIE, SESSION_COOKIE, TRUST_COOKIE, type CommandType, type Enrollment, type OpsDetail } from "./api";
+import { api, ApiError, apiAnon, apiLogin, apiMfa, apiRevokeToken, MFA_COOKIE, MFA_INFO_COOKIE, SESSION_COOKIE, TRUST_COOKIE, type CommandType, type DeviceRoute, type Enrollment, type OpsDetail, type RouteSchedule } from "./api";
 import { TZ } from "./format";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -19,16 +19,20 @@ function message(e: unknown): string {
 
 const cookieBase = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
 
-export async function login(_: FormState, form: FormData): Promise<FormState> {
+/** Login: erro de senha, ou bloqueio (retryAfterSec, contado a partir de "at", para a tela de bloqueio). */
+export type LoginState = { error?: string; retryAfterSec?: number; at?: number; username?: string } | undefined;
+
+export async function login(_: LoginState, form: FormData): Promise<LoginState> {
   const jar = await cookies();
-  const result = await apiLogin(String(form.get("username") ?? ""), String(form.get("password") ?? ""), jar.get(TRUST_COOKIE)?.value);
-  if ("error" in result) return { error: result.error };
+  const username = String(form.get("username") ?? "");
+  const result = await apiLogin(username, String(form.get("password") ?? ""), jar.get(TRUST_COOKIE)?.value);
+  if ("error" in result) return { error: result.error, retryAfterSec: result.retryAfterSec, at: Date.now(), username };
   if (result.mfaRequired) {
     // etapa 2: sessão provisória no cookie (10 min) e a tela do código
     jar.set(MFA_COOKIE, result.token, { ...cookieBase, expires: new Date(result.expiresAt) });
     jar.set(
       MFA_INFO_COOKIE,
-      JSON.stringify({ methods: result.methods, emailHint: result.emailHint, codeSent: result.codeSent, retryAfterSec: result.retryAfterSec, trustDays: result.trustDays, at: Date.now() }),
+      JSON.stringify({ methods: result.methods, emailHint: result.emailHint, codeSent: result.codeSent, retryAfterSec: result.retryAfterSec, trustDays: result.trustDays, at: Date.now(), who: username.slice(0, 120) }),
       { ...cookieBase, expires: new Date(result.expiresAt) },
     );
     redirect("/login/verify");
@@ -111,6 +115,81 @@ export async function setAssignee(_: FormState, form: FormData): Promise<FormSta
   }
 }
 
+/** Número do chip digitado no painel (vazio = nenhum; vale o que o chip informar). */
+export async function setPhoneNumber(_: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  const phoneNumber = String(form.get("phoneNumber") ?? "").trim();
+  try {
+    await api(`/v1/admin/devices/${id}`, { method: "PATCH", body: { phoneNumber } });
+    revalidatePath(`/devices/${id}`);
+    return { ok: phoneNumber ? `Número: ${phoneNumber}.` : "Número apagado." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Identidade do celular (aba Identidade da configuração): usuário, número e franquia de dados, de uma vez. */
+/**
+ * Identidade do celular (aba Identidade da configuração): usuário e, por chip ("slot" repetido), número e franquia em
+ * GB (aceita vírgula). Grava as linhas inteiras: o que ficar em branco sai.
+ */
+export async function setDeviceIdentity(_: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id"));
+  const assignee = String(form.get("assignee") ?? "").trim();
+  const lines: Record<string, { number: string | null; planMb: number | null }> = {};
+  for (const slot of form.getAll("slot").map(String)) {
+    const number = String(form.get(`number-${slot}`) ?? "").trim() || null;
+    const plan = String(form.get(`planGb-${slot}`) ?? "").trim().replace(",", ".");
+    const gb = plan ? Number(plan) : null;
+    if (gb !== null && !(gb > 0 && gb <= 10_000)) return { error: "Franquia inválida: use um número de GB maior que zero." };
+    if (number && !/^[0-9+()\-. ]*$/.test(number)) return { error: "Número de telefone: só números, espaços, +, -, ( e )." };
+    lines[slot] = { number, planMb: gb === null ? null : Math.round(gb * 1024) };
+  }
+  try {
+    await api(`/v1/admin/devices/${id}`, { method: "PATCH", body: { assignee, lines } });
+    revalidatePath(`/devices/${id}`);
+    revalidatePath("/");
+    return { ok: "Identidade salva." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Histórico de rotas: dias com rota e, com a data (AAAA-MM-DD), os pontos do dia. */
+export async function getDeviceRoute(id: string, date: string | null): Promise<DeviceRoute | { error: string }> {
+  try {
+    return await api<DeviceRoute>(`/v1/admin/devices/${encodeURIComponent(id)}/route${date ? `?date=${encodeURIComponent(date)}` : ""}`);
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+/** Expediente da gravação da rota (todos os celulares da empresa). */
+export async function setRouteSchedule(_: FormState, form: FormData): Promise<FormState> {
+  const hm = (v: FormDataEntryValue | null) => {
+    const [h, m] = String(v ?? "").split(":").map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
+  };
+  const start = hm(form.get("start"));
+  let end = hm(form.get("end"));
+  // "00:00" no fim = até a meia-noite
+  if (end === 0 && start > 0) end = 1440;
+  const body: Omit<RouteSchedule, "tz"> = {
+    on: form.get("on") === "1",
+    days: form.getAll("days").map(Number).filter((d) => d >= 0 && d <= 6),
+    start,
+    end,
+  };
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return { error: "Informe o horário de início e de fim." };
+  try {
+    await api("/v1/admin/route-settings", { method: "PUT", body });
+    revalidatePath("/devices/[id]", "page");
+    return { ok: body.on ? "Expediente da rota salvo." : "Histórico de rotas desligado." };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
 /** Marca/desmarca o coletor como piloto (recebe antes as versões publicadas para os pilotos). */
 export async function setPilot(_: FormState, form: FormData): Promise<FormState> {
   const id = String(form.get("id"));
@@ -133,7 +212,10 @@ export async function deleteDevice(form: FormData) {
 
 // ---------------------------------------------------------------- cadastro
 
-export async function createEnrollment(_: FormState, form: FormData): Promise<FormState> {
+export type EnrollState = { error?: string; ok?: string; code?: string; maxUses?: number | null; id?: string } | undefined;
+
+/** Cria um código de cadastro e devolve o código (a tela mostra o aviso e o código já entra na lista). */
+export async function createEnrollment(_: EnrollState, form: FormData): Promise<EnrollState> {
   const maxUses = String(form.get("maxUses") ?? "").trim();
   const expires = String(form.get("expiresInDays") ?? "").trim();
   const configText = String(form.get("initialConfig") ?? "").trim();
@@ -163,14 +245,18 @@ export async function createEnrollment(_: FormState, form: FormData): Promise<Fo
     return { error: message(e) };
   }
   revalidatePath("/enroll");
-  redirect(`/enroll/${created.id}`);
+  return { ok: "Código criado", code: created.code, maxUses: created.maxUses, id: created.id };
 }
 
-export async function revokeEnrollment(form: FormData) {
+export async function revokeEnrollment(_: FormState, form: FormData): Promise<FormState> {
   const id = String(form.get("id"));
-  await api(`/v1/admin/enrollments/${id}`, { method: "DELETE" });
+  try {
+    await api(`/v1/admin/enrollments/${id}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
   revalidatePath("/enroll");
-  revalidatePath(`/enroll/${id}`);
+  return { ok: "Código revogado" };
 }
 
 export type QrState = { error?: string; svg?: string; payload?: string } | undefined;
@@ -182,7 +268,16 @@ export async function generateQr(_: QrState, form: FormData): Promise<QrState> {
   try {
     const r = await api<{ payload: Record<string, unknown> }>(`/v1/admin/enrollments/${String(form.get("id"))}/qr`, {
       method: "POST",
-      body: { wifi: ssid ? { ssid, password: password || undefined, hidden: form.get("hidden") === "on" } : null },
+      body: {
+        wifi: ssid
+          ? {
+              ssid,
+              password: password || undefined,
+              hidden: form.get("hidden") === "on",
+              security: (["WPA", "WEP", "NONE"] as const).find((x) => x === form.get("security")),
+            }
+          : null,
+      },
     });
     const payload = JSON.stringify(r.payload);
     const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 2 });
@@ -229,10 +324,15 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   return { ok: "Perfil salvo. Os aparelhos com este perfil recebem a configuração no próximo contato (até 30 s)." };
 }
 
-export async function deleteProfile(form: FormData) {
-  await api(`/v1/admin/profiles/${String(form.get("id"))}`, { method: "DELETE" });
+/** Exclui o perfil; quem chama volta para a lista (os aparelhos dele ficam sem perfil, com a configuração que já têm). */
+export async function deleteProfile(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api(`/v1/admin/profiles/${String(form.get("id"))}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
   revalidatePath("/profiles");
-  redirect("/profiles");
+  return { ok: "Perfil excluído" };
 }
 
 export async function setDeviceConfig(_: FormState, form: FormData): Promise<FormState> {
@@ -866,4 +966,63 @@ export async function saveShifts(shifts: { name: string; start: number }[]): Pro
   }
   revalidatePath("/reports");
   return { ok: "Turnos salvos." };
+}
+
+// ---------------------------------------------------------------- Minha conta (Sentinel): resultados para os avisos
+
+/** Encerra uma sessão (minha, ou de qualquer usuário da empresa, se administrador). */
+export async function endMySession(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api(`/v1/admin/sessions/${String(form.get("id"))}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/account");
+  revalidatePath("/users");
+  return { ok: "Sessão encerrada" };
+}
+
+/** Encerra todas as minhas sessões menos esta (uma a uma, pela mesma rota de encerrar). */
+export async function endOtherSessions(_: FormState): Promise<FormState> {
+  try {
+    const { sessions } = await api<{ sessions: { id: string; current: boolean }[] }>("/v1/admin/sessions");
+    for (const s of sessions.filter((x) => !x.current)) await api(`/v1/admin/sessions/${s.id}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/account");
+  return { ok: "Outras sessões encerradas" };
+}
+
+/** Tira um navegador da lista de confiáveis (ele volta a pedir o segundo passo). */
+export async function forgetBrowser(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api(`/v1/admin/mfa/trusted-devices/${String(form.get("id"))}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/account");
+  return { ok: "Navegador removido" };
+}
+
+/** Remove uma passkey minha. */
+export async function deletePasskey(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api(`/v1/admin/passkeys/${String(form.get("id"))}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/account");
+  return { ok: "Passkey removida" };
+}
+
+/** Desbloqueia uma conta ou um IP antes do tempo (Usuários > Bloqueios ativos). */
+export async function unlockKey(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api("/v1/admin/security/unlock", { method: "POST", body: { kind: String(form.get("kind")), key: String(form.get("key")) } });
+  } catch (e) {
+    return { error: message(e) };
+  }
+  revalidatePath("/users");
+  return { ok: "Desbloqueado" };
 }

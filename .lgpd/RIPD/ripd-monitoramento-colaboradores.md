@@ -1,10 +1,10 @@
-# RIPD — Monitoramento de colaboradores pelo StarX Kiosk (modelo para o cliente)
+# RIPD — Monitoramento de colaboradores pelo Sentinel MDM (modelo para o cliente)
 
-> **Modelo**: o RIPD é documento **do controlador** (Art. 38), ou seja, do **cliente** que usa o StarX Kiosk com os seus colaboradores. Foi preparado pelo **fornecedor** (operador) com o funcionamento real do sistema em 2026-11-22 e com o uso de referência medido em produção (15 coletores, 11 colaboradores, 68 cargas e 4.440 bipagens entre 18 e 22/11/2026). O cliente ajusta ao seu caso, e o Encarregado dele dá o parecer.
+> **Modelo**: o RIPD é documento **do controlador** (Art. 38), ou seja, do **cliente** que usa o Sentinel MDM com os seus colaboradores. Foi preparado pelo **fornecedor** (operador) com o funcionamento real do sistema em 2026-11-22 e com o uso de referência medido em produção (15 coletores, 11 colaboradores, 68 cargas e 4.440 bipagens entre 18 e 22/11/2026). O cliente ajusta ao seu caso, e o Encarregado dele dá o parecer.
 
 ## 1. Identificação e natureza
 - **Controlador**: `{cliente: razão social, CNPJ}` | **Encarregado**: `{nome e contato}`
-- **Operador**: `{fornecedor: razão social do MEI}` (StarX Kiosk) | **Versão**: v0.9 (modelo) | **Data**: 2026-11-22
+- **Operador**: `{fornecedor: razão social do MEI}` (Sentinel MDM) | **Versão**: v0.9 (modelo) | **Data**: 2026-11-22
 - **Atividades cobertas** (`data-map.md`): A001 acompanhamento das operações · A002 indicadores e histórico · A003 bipagens · A004 localização dos coletores · A005 capturas de tela
 - **Classificação**: **alto risco provável** pelo teste cumulativo da Res. CD/ANPD nº 2/2022, Art. 4º:
   - **critério geral II**: possível afetação significativa de direitos (monitoramento individual e contínuo no trabalho, com uso potencial em avaliação e disciplina);
@@ -53,7 +53,7 @@
 | **Unawareness** | o colaborador não sabe que o coletor transmite o seu ritmo e a posição | — | **aviso no coletor (R4)** + aviso formal (`kit-cliente/aviso-colaboradores-modelo.md`) |
 | **Non-compliance / desvio de finalidade** | usar indicadores para punição automática, controle de jornada ou fora do trabalho | não há decisão automatizada | regra escrita: nenhuma punição só pelos números; localização não serve para controle de pausas |
 
-**IA**: o StarX Kiosk **não** usa IA, modelos de linguagem nem perfilamento automatizado além de médias aritméticas.
+**IA**: o Sentinel MDM **não** usa IA, modelos de linguagem nem perfilamento automatizado além de médias aritméticas.
 
 ## 6. Matriz de risco (probabilidade × impacto)
 

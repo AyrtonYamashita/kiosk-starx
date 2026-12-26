@@ -8,6 +8,7 @@ import { OPS_READER_ON_SQL } from "../ops.js";
 import { audit } from "../auth.js";
 import type { Waker } from "../wake.js";
 import { requireModule, tenantOf } from "../tenant.js";
+import { severityOf, severitySql } from "../scanSeverity.js";
 import { buildReport, DEFAULT_SHIFTS, REPORT_DAYS, type Shift } from "../opsReports.js";
 
 const ReportQuery = z.object({
@@ -43,14 +44,18 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     if (code.length < 3 || code.length > 80) return reply.code(400).send({ error: "invalid_code", message: "Digite pelo menos 3 caracteres do código." });
     const esc = (v: string) => v.replace(/[\\%_]/g, (c) => "\\" + c);
     const prefix = esc(code) + "%";
-    const ctrc = /[a-z]/i.test(code) && /\d{3}/.test(code) ? "%" + esc(code.replace(/[-\s]/g, "").toUpperCase()) + "%" : null;
+    // CTRC: o painel só o conhece pelas mensagens de erro do SSW ("Este volume é do CTRC CGB379400-3…", "CTRC 4821937 não
+    // pertence…"). Compara só letras e números: aceita "CGB379400-3", "cgb3794003", o número sozinho ("379400", também
+    // o começo dele) e "CTRC 4821937". O padrão só tem letras e dígitos (vem do código já limpo), seguro na expressão.
+    const n = code.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^CTRC/, "");
+    const ctrc = /^[A-Z]{0,4}\d{4,}$/.test(n) ? (/^\d/.test(n) ? `CTRC[A-Z]{0,4}${n}` : `CTRC${n}`) : null;
     const r = await db.query(
       `SELECT s.at, s.code, s.kind, s.read_qty, s.error, sh.id AS shot_id, d.id AS device_id, d.name AS device_name,
               o.id AS op_id, o.fn, o.plate, o.ssw_user, o.branch, o.started_at, o.ended_at, o.end_reason
        FROM ops_scans s JOIN devices d ON d.id = s.device_id LEFT JOIN ops_operations o ON o.id = s.operation_id
        LEFT JOIN ops_scan_shots sh ON sh.device_id = s.device_id AND sh.scan_id = s.scan_id
        WHERE s.tenant_id = $3 AND (s.code = $1 OR s.code LIKE $2
-         OR ($4::text IS NOT NULL AND s.kind = 'erro' AND upper(replace(s.error, '-', '')) LIKE $4))
+         OR ($4::text IS NOT NULL AND s.kind = 'erro' AND regexp_replace(upper(s.error), '[^A-Z0-9]', '', 'g') ~ $4))
        ORDER BY (s.code = $1) DESC, s.at DESC LIMIT 100`,
       [code, prefix, tenantOf(req), ctrc],
     );
@@ -90,6 +95,11 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     type: z.string().trim().min(1).max(160).optional(),
     user: z.string().trim().max(80).optional(),
     device: z.uuid().optional(),
+    // busca por parte do usuário do SSW e do nome do coletor ("user" e "device" continuam exatos, para os links)
+    who: z.string().trim().max(80).optional(),
+    dev: z.string().trim().max(60).optional(),
+    // gravidades (1 a 4), uma ou várias separadas por vírgula
+    sev: z.string().regex(/^[1-4](,[1-4]){0,3}$/).optional(),
     plate: z.string().trim().max(20).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -109,15 +119,20 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       args.push(v);
       where.push(sql.replaceAll("?", `$${args.length}`));
     };
+    const like = (v: string) => "%" + v.toUpperCase().replace(/[\\%_]/g, (c) => "\\" + c) + "%";
     if (f.user) add("o.ssw_user = ?", f.user);
     if (f.device) add("s.device_id = ?", f.device);
+    if (f.who) add("upper(COALESCE(o.ssw_user, '')) LIKE ?", like(f.who));
+    if (f.dev) add("upper(d.name) LIKE ?", like(f.dev));
     if (f.plate) add("(upper(o.plate) LIKE ? OR upper(COALESCE(o.real_plate, '')) LIKE ?)", "%" + f.plate.toUpperCase().replace(/[\\%_]/g, (c) => "\\" + c) + "%");
     if (f.from) add(`s.at >= (?::date::timestamp AT TIME ZONE '${TZ}')`, f.from);
     else if (!f.to) where.push("s.at >= now() - interval '7 days'");
     if (f.to) add(`s.at < ((?::date + 1)::timestamp AT TIME ZONE '${TZ}')`, f.to);
+    // o resumo por tipo ignora o tipo e a gravidade escolhidos (mostra todos, com o escolhido marcado)
     const base = [...where];
     const baseArgs = [...args];
     if (f.type) add("s.error_key = ?", f.type);
+    if (f.sev) where.push(`${severitySql("s.error_key")} IN (${[...new Set(f.sev.split(","))].map(Number).join(",")})`);
     if (f.before) {
       const [ms, id] = f.before.split("_");
       args.push(new Date(Number(ms)), id);
@@ -129,7 +144,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     const pageArgs = [...args, size + 1, page ? (page - 1) * size : 0];
     const [list, summary, users, devices, count] = await Promise.all([
       db.query(
-        `SELECT s.id, s.at, s.code, s.error, s.error_key, s.read_qty, sh.id AS shot_id, d.id AS device_id, d.name AS device_name,
+        `SELECT s.id, s.at, s.code, s.error, s.error_key, s.read_qty, s.confirmed_at, s.confirmed_by, sh.id AS shot_id, d.id AS device_id, d.name AS device_name,
                 o.id AS op_id, o.fn, o.plate, o.real_plate, o.ssw_user, o.branch
          ${FROM} LEFT JOIN ops_scan_shots sh ON sh.device_id = s.device_id AND sh.scan_id = s.scan_id WHERE ${where.join(" AND ")} ORDER BY s.at DESC, s.id DESC
          LIMIT $${pageArgs.length - 1} OFFSET $${pageArgs.length}`,
@@ -156,8 +171,11 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
         code: x.code,
         message: x.error,
         type: x.error_key,
+        severity: severityOf(x.error_key),
         // captura da tela com o alerta (erros graves, app 0.5.6+)
         shotId: x.shot_id ?? null,
+        // "Confirmar leitura" no alerta (app 0.5.12+)
+        confirmed: x.confirmed_at ? { at: x.confirmed_at, by: x.confirmed_by ?? null } : null,
         readQty: x.read_qty === null ? null : Number(x.read_qty),
         device: { id: x.device_id, name: x.device_name },
         operation: x.op_id
@@ -168,7 +186,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       total: count.rows[0].n,
       page,
       size,
-      types: summary.rows.map((t) => ({ type: t.key, message: t.sample, count: t.n, lastAt: t.last_at })),
+      types: summary.rows.map((t) => ({ type: t.key, message: t.sample, severity: severityOf(t.key), count: t.n, lastAt: t.last_at })),
       users: users.rows.map((u) => u.u),
       devices: devices.rows,
     };
@@ -263,11 +281,24 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
    * Filtros: placa (começo ou parte, sem diferenciar maiúsculas), usuário do SSW, função, situação e período (dias,
    * no fuso da operação, TIME_ZONE).
    */
+  /** bipagens e códigos no detalhe da carga: a carga toda para a linha do tempo e o histórico (mesma fonte) */
+  const DETAIL_LIMIT = 6000;
   const OpsListQuery = z.object({
     plate: z.string().trim().max(20).optional(),
     user: z.string().trim().max(80).optional(),
     fn: z.string().trim().max(30).optional(),
-    status: z.enum(["open", "concluded", "interrupted", "left", "replaced", "signal_lost"]).optional(),
+    // uma situação ou várias separadas por vírgula; "complete" = concluída com tudo bipado, "divergent" = concluída
+    // faltando volumes, "stopped" = encerrada sem concluir (interrompida, saiu, trocou de placa ou perdeu o sinal)
+    status: z
+      .string()
+      .regex(/^(open|concluded|complete|divergent|stopped|interrupted|left|replaced|signal_lost)(,(open|concluded|complete|divergent|stopped|interrupted|left|replaced|signal_lost))*$/)
+      .max(120)
+      .optional(),
+    // busca por parte do usuário do SSW (o "user" continua exato, para os links de outras telas)
+    who: z.string().trim().max(80).optional(),
+    branch: z.string().trim().max(80).optional(),
+    // busca por parte do nome do coletor
+    device: z.string().trim().max(60).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     before: z.string().regex(/^\d{13}_[0-9a-f-]{36}$/).optional(),
@@ -290,8 +321,24 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     }
     if (f.user) add("o.ssw_user = ?", f.user);
     if (f.fn) add("o.fn = ?", f.fn);
-    if (f.status === "open") where.push("o.ended_at IS NULL");
-    else if (f.status) add("o.end_reason = ?", f.status);
+    const like = (v: string) => "%" + v.toUpperCase().replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    if (f.status) {
+      const STATUS_SQL: Record<string, string> = {
+        open: "o.ended_at IS NULL",
+        concluded: "o.end_reason = 'concluded'",
+        complete: "(o.end_reason = 'concluded' AND o.read_qty >= o.total_qty)",
+        divergent: "(o.end_reason = 'concluded' AND o.read_qty < o.total_qty)",
+        stopped: "(o.ended_at IS NOT NULL AND o.end_reason <> 'concluded')",
+        interrupted: "o.end_reason = 'interrupted'",
+        left: "o.end_reason = 'left'",
+        replaced: "o.end_reason = 'replaced'",
+        signal_lost: "o.end_reason = 'signal_lost'",
+      };
+      where.push("(" + [...new Set(f.status.split(","))].map((v) => STATUS_SQL[v]).join(" OR ") + ")");
+    }
+    if (f.who) add("upper(COALESCE(o.ssw_user, '')) LIKE ?", like(f.who));
+    if (f.branch) add("o.branch = ?", f.branch);
+    if (f.device) add("upper(d.name) LIKE ?", like(f.device));
     if (f.errors === "with") where.push("o.scan_errors > 0");
     else if (f.errors === "without") where.push("o.scan_errors = 0");
     // dia local: a data vira timestamp sem fuso e só então é lida no fuso da operação (date AT TIME ZONE
@@ -321,6 +368,12 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
         [tenantOf(req)],
       )
     ).rows.map((x) => x.u);
+    const branches = (
+      await db.query<{ b: string }>(
+        "SELECT DISTINCT branch AS b FROM ops_operations WHERE tenant_id = $1 AND branch IS NOT NULL AND started_at > now() - interval '180 days' ORDER BY 1 LIMIT 200",
+        [tenantOf(req)],
+      )
+    ).rows.map((x) => x.b);
     return {
       operations: rows.map((o) => ({
         id: o.id,
@@ -347,6 +400,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       })),
       next: r.rows.length > 50 && last ? `${new Date(last.started_at).getTime()}_${last.id}` : null,
       users,
+      branches,
       functions: Object.entries(FN_LABEL).map(([value, label]) => ({ value, label })),
     };
   });
@@ -453,7 +507,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       ? (
           await db.query(
             `SELECT s.at, s.code, s.kind, s.read_qty, s.error, sh.id AS shot_id FROM ops_scans s LEFT JOIN ops_scan_shots sh ON sh.device_id = s.device_id AND sh.scan_id = s.scan_id
-             WHERE s.operation_id = $1 ORDER BY s.at DESC, s.id DESC LIMIT 1000`,
+             WHERE s.operation_id = $1 ORDER BY s.at DESC, s.id DESC LIMIT ${DETAIL_LIMIT}`,
             [op.id],
           )
         ).rows.map((r) => ({ at: r.at, code: r.code, kind: r.kind, error: r.error, shotId: r.shot_id ?? null, readQty: r.read_qty === null ? null : Number(r.read_qty) }))
@@ -523,7 +577,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
             ...opMetrics(op),
           }
         : null,
-      scans: scans.reverse().slice(0, 300),
+      scans: scans.reverse().slice(0, DETAIL_LIMIT),
       codes,
       today,
       functionTimeTodaySec,

@@ -1,8 +1,8 @@
 {
   "notes": [
-    "Dados móveis: o painel mostra a geração (2G a 5G), a força do sinal e a operadora do celular.",
-    "Inclui as correções da 0.5.9: contato com a tela apagada nos celulares sem kiosk e fim do aviso repetido de localização."
+    "Celulares: histórico de rotas. No expediente definido no painel, o app grava por onde o celular passou (um ponto a cada 15 s em movimento) e manda ao painel; fora do expediente, só a última posição, como antes.",
+    "Painel: número do chip, operadora e consumo de dados (dados móveis e Wi-Fi, por dia e por app)."
   ],
   "reversible": true,
-  "reversibleNote": "Nada salvo no aparelho muda de formato. Voltar à versão anterior exige uma build nova com número maior (o Android não instala versão mais velha por cima)."
+  "reversibleNote": "Nada salvo no aparelho muda de formato; a fila de pontos da rota fica num arquivo novo que a versão anterior ignora. Voltar exige uma build nova com número maior (o Android não instala versão mais velha por cima)."
 }

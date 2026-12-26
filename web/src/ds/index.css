@@ -1,0 +1,10 @@
+/*
+  Sentinel MDM: entrada do design system. Carregada pelo layout raiz.
+  A primeira linha fixa a ordem das camadas: ds-base fica abaixo de tudo, inclusive do CSS antigo
+  (theme, base, components, utilities), que só as telas ainda não migradas carregam.
+*/
+@layer ds-base, theme, base, components, utilities;
+
+@import "./tokens.css";
+@import "./foundation.css";
+@import "./base.css";

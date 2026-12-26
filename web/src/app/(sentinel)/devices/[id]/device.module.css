@@ -1,0 +1,863 @@
+/*
+  Ficha do aparelho (Proto-Dispositivo). Desktop e tablet: quadro com o mapa de fundo; cabeçalho e painel flutuam
+  por cima (12 px de margem). Celular: mapa de 240 px no topo e a folha (cabeçalho, abas, conteúdo) por cima dele.
+  Os elementos antigos do painel ainda carregam CSS global em elementos (button, h1, dl...): aqui tudo zera o que usa.
+*/
+
+.page {
+  position: relative;
+  flex: none;
+  height: calc(100dvh - 24px);
+  min-height: 560px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+
+/* ---------------------------------------------------------------- mapa */
+
+.mapSlot {
+  position: absolute;
+  inset: 0;
+}
+.map {
+  position: absolute;
+  inset: 0;
+}
+.mapCanvas {
+  width: 100%;
+  height: 100%;
+}
+.mapBack {
+  display: none;
+}
+
+.noMap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 140px 384px 0 0;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.pin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--text) 0 4px,
+    var(--surface) 4.5px 7.5px,
+    var(--text) 8px
+  );
+  box-shadow: 0 0 0 3px var(--primary);
+}
+
+.mapTip :global(.maplibregl-popup-content) {
+  padding: 4px 8px;
+  border-radius: var(--radius-4);
+  background: var(--text);
+  color: var(--surface);
+  font: 500 12px/16px var(--family-sans);
+  box-shadow: none;
+}
+.mapTip :global(.maplibregl-popup-tip) {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- camada por cima do mapa */
+
+.overlay {
+  position: absolute;
+  inset: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.head {
+  flex: none;
+  pointer-events: auto;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+}
+
+.headTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.headBack {
+  flex: none;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  margin: 0;
+  font: 700 22px/24px var(--family-sans);
+  color: var(--text);
+  min-width: 0;
+}
+.nameBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.namePen {
+  flex: none;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--duration-hover) var(--ease);
+}
+.nameBtn:hover .namePen,
+.nameBtn:focus-visible .namePen {
+  opacity: 1;
+}
+@media (hover: none) {
+  .namePen {
+    opacity: 1;
+  }
+}
+.nameEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(320px, 60vw);
+}
+.nameHint {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.titleSub {
+  font: 400 12px/16px var(--family-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.headBadge {
+  flex: none;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 0 auto;
+  flex: none;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: var(--border-hairline) solid var(--border);
+}
+.stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.stat dt {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.stat dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text);
+  white-space: nowrap;
+}
+.kiosk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.tabs {
+  border-top: var(--border-hairline) solid var(--border);
+  border-bottom: 0;
+}
+
+.panelRow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.panel {
+  width: 358px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-8);
+  overflow: hidden;
+}
+.tabPanel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* a rolagem fica no ScrollFade (sem barra, com fade e indicador nas bordas) */
+.tabContent {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* o Radix deixa as abas inativas no HTML com hidden: o display acima não pode vencer */
+.tabPanel[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- conteúdo das abas */
+
+.section,
+.trips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.sectionTitle {
+  margin: 0;
+  font: 600 11px/16px var(--family-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.hint {
+  margin: 0;
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.warnNote {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-6);
+  background: var(--warning-soft);
+  color: var(--text);
+  font: 400 13px/18px var(--family-sans);
+}
+.muted {
+  color: var(--text-muted);
+}
+.mono {
+  font-family: var(--family-mono);
+  font-size: 13px;
+}
+.link {
+  color: var(--primary-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.linkBtn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 13px/18px var(--family-sans);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.linkBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.inlineValue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.editBtn {
+  margin: -6px -6px -6px -4px;
+}
+.inlineBtn {
+  margin: -6px -8px -6px 0;
+}
+.stackEnd {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.subValue {
+  font: 400 12px/16px var(--family-mono);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.confirmWho {
+  margin: 0;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+
+.general {
+  display: flex;
+  flex-direction: column;
+}
+.generalFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: var(--border-hairline) solid var(--border);
+}
+.dangerLink {
+  margin-left: auto;
+  color: var(--danger-ink);
+}
+
+.json {
+  margin: 0;
+  padding: 12px;
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: var(--radius-6);
+  background: var(--surface-sunken);
+  font: 400 12px/18px var(--family-mono);
+  color: var(--text);
+  white-space: pre;
+}
+
+/* configuração associada */
+.cfgStatus {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 4px;
+  font: 500 13px/18px var(--family-sans);
+}
+.cfgStatus svg {
+  flex: none;
+  margin-top: 1px;
+}
+.tone-success {
+  color: var(--success-ink);
+}
+.tone-warning {
+  color: var(--warning-ink);
+}
+.tone-danger {
+  color: var(--danger-ink);
+}
+.tone-muted {
+  color: var(--text-muted);
+}
+.cfgActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+.cfgForm {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.cfgStep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cfgStepTitle {
+  margin: 0;
+  font: 600 16px/24px var(--family-sans);
+  color: var(--text);
+}
+
+/* comandos */
+.cmdGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.span2 {
+  grid-column: 1 / -1;
+}
+.cmdNote {
+  margin: 6px 0 0;
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.footerStart {
+  margin-right: auto;
+}
+.shotFrame {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  border-radius: var(--radius-6);
+  background: var(--surface-sunken);
+}
+.shot {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  height: auto;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-4);
+}
+
+/* apps */
+.appsTools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.appList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.appRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 8px 8px 10px;
+  border-radius: var(--radius-6);
+  background: var(--surface-sunken);
+}
+.appTile {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  color: var(--primary-ink);
+}
+.appText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.appName {
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.appVersion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px/16px var(--family-mono);
+  color: var(--text-muted);
+}
+.appTag {
+  padding: 0 6px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  font: 500 11px/16px var(--family-sans);
+}
+
+/* trajetos */
+.tripList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trip {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-6);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-hover) var(--ease),
+    border-color var(--duration-hover) var(--ease);
+}
+.trip:hover {
+  background: var(--hover);
+}
+.trip[aria-pressed="true"] {
+  background: var(--primary-soft);
+  border-color: var(--primary-ink);
+  box-shadow: inset 0 0 0 1px var(--primary-ink);
+}
+.tripTitle {
+  font: 600 14px/20px var(--family-sans);
+}
+.tripMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.tripMeta svg {
+  margin-right: -6px;
+}
+.tripSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scheduleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: var(--border-hairline) solid var(--border);
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text);
+}
+.scheduleForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.scheduleHours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- larguras menores */
+
+/* sem espaço para os rótulos das leituras: fica só o ícone e o número (o rótulo continua para leitor de tela) */
+@media (max-width: 1279.98px) {
+  .stat dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1024px) {
+  .statSeen {
+    display: none;
+  }
+  .panel {
+    width: 320px;
+  }
+  .noMap {
+    padding-right: 344px;
+  }
+}
+
+/* celular: mapa no topo e a folha por cima */
+@media (max-width: 767.98px) {
+  .page {
+    height: auto;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+  .mapSlot {
+    position: relative;
+    inset: auto;
+    height: 240px;
+    flex: none;
+  }
+  .mapBack {
+    display: inline-flex;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+  }
+  .noMap {
+    display: none;
+  }
+  .overlay {
+    position: static;
+    inset: auto;
+    display: block;
+    pointer-events: auto;
+  }
+  .page[data-map="on"] .head {
+    margin-top: -16px;
+  }
+  .page[data-map="on"] .headBack {
+    display: none;
+  }
+  .head {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    border-bottom: var(--border-hairline) solid var(--border);
+    border-radius: var(--radius-8) var(--radius-8) 0 0;
+  }
+  .page[data-map="on"] .head::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: var(--radius-pill);
+    background: var(--border-control);
+  }
+  .headTop {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    padding: 20px 16px 8px;
+  }
+  .titleBlock {
+    flex: 1;
+  }
+  .name {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .stats {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    gap: 16px;
+  }
+  .stat {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .tabs {
+    border-top: 0;
+    padding: 0 4px;
+  }
+  .panelRow {
+    display: block;
+  }
+  .panel {
+    width: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .tabScroll {
+    overflow: visible;
+  }
+  .tabContent {
+    padding: 16px 16px 24px;
+  }
+}
+
+/* créditos do mapa nas cores do tema (o CSS do maplibre usa dois nomes de classe: aqui vão três) */
+.map .mapCanvas :global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.map .mapCanvas :global(.maplibregl-ctrl.maplibregl-ctrl-attrib a) {
+  color: var(--text-muted);
+}
+:global([data-theme="dark"])
+  .map
+  .mapCanvas
+  :global(.maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
+}
+@media (max-width: 767.98px) {
+  /* a folha sobe 16 px sobre o mapa: os créditos ficam acima dela */
+  .map .mapCanvas :global(.maplibregl-ctrl-bottom-left) {
+    bottom: 16px;
+  }
+}
+.pilot {
+  padding-top: 14px;
+  border-top: var(--border-hairline) solid var(--border);
+}
+.usageRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cfgActions > * {
+  flex: 1;
+}
+/* Reaplicar, no fim do painel de configuração */
+.reapply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 24px;
+}
+.reapplyNote {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-6);
+  background: var(--info-soft);
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text);
+}
+.reapplyNote svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--info-ink);
+}
+.reapplyNote strong {
+  font-weight: 600;
+}
+.identityHint {
+  margin: 0;
+  padding: 12px 0 4px;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.drawerTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.diffDot {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--warning-ink);
+  cursor: help;
+  transition: background-color var(--duration-hover) var(--ease);
+}
+.diffDot:hover {
+  background: var(--warning-soft);
+}
+.lineGroup {
+  display: flex;
+  flex-direction: column;
+}
+.lineTitle {
+  margin: 0;
+  padding-top: 16px;
+  font: 600 12px/16px var(--family-sans);
+  letter-spacing: 0.48px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+/* Rede móvel com dois chips: título com os chips e as linhas que entram de novo a cada troca */
+.netTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.simDots {
+  display: inline-flex;
+  gap: 4px;
+}
+.simDot {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 11px/18px var(--family-sans);
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-hover) var(--ease),
+    color var(--duration-hover) var(--ease),
+    border-color var(--duration-hover) var(--ease);
+}
+.simDot:hover {
+  color: var(--text);
+  border-color: var(--border-control);
+}
+.simDot[aria-pressed="true"] {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary-ink);
+}
+/* "mais detalhes" discreto ao lado do valor */
+.detailIcon {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: -2px -4px -2px 0;
+  color: var(--text-muted);
+}

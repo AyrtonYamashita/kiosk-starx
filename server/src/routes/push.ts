@@ -70,7 +70,7 @@ export async function pushRoutes(app: FastifyInstance, opts: { db: Db; push: Pus
   app.post("/v1/admin/push/test", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
     if (!push.enabled) return reply.code(503).send({ error: "push_disabled", message: "Notificações não configuradas no servidor." });
     const r = await push.toAdmin(req.admin!.id, {
-      title: "Starx Kiosk",
+      title: "Sentinel MDM",
       body: "Notificações ligadas neste aparelho.",
       url: "/operations",
       tag: "teste",

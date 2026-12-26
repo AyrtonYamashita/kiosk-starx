@@ -1,6 +1,6 @@
 # LIA — Gestão de aparelhos, segurança do painel, auditoria, logs e backups (A006–A009)
 
-> **Modelo para o cliente** (controlador). O fornecedor do StarX Kiosk é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
+> **Modelo para o cliente** (controlador). O fornecedor do Sentinel MDM é operador; este documento é preenchido e validado pelo cliente. Escrito a partir do uso real em 2026-11-22.
 
 ## Identificação
 - **Atividades**: A006 MDM · A007 Autenticação do painel · A008 Auditoria administrativa · A009 Logs e backups

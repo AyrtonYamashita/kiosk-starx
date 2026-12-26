@@ -1,0 +1,459 @@
+/* Caixa, radio, chave, segmentado e slider (DS-Controles: transições; DS-Botoes-campos: estados) */
+.choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text);
+  cursor: pointer;
+}
+@media (max-width: 1024px) {
+  .choice {
+    min-height: 44px;
+  }
+}
+.choice:has(input:disabled) {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.native {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 44px;
+  height: 32px;
+  margin: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  cursor: inherit;
+}
+.hint {
+  display: block;
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.box,
+.dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-control-width) solid var(--border-control);
+  background: var(--surface-raised);
+  transition:
+    background-color var(--duration-checkbox) var(--ease),
+    border-color var(--duration-checkbox) var(--ease),
+    transform var(--duration-checkbox) var(--ease);
+}
+.box {
+  border-radius: var(--radius-4);
+  color: var(--oncy);
+}
+.dot {
+  border-radius: 11px;
+}
+.box path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset var(--duration-checkbox) var(--ease) 30ms;
+}
+.dash {
+  width: 10px;
+  height: 2.5px;
+  border-radius: 1px;
+  background: var(--oncy);
+  display: none;
+}
+.dot i {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--primary);
+  transform: scale(0);
+  transition: transform var(--duration-checkbox) var(--ease);
+}
+
+.native:checked + .box,
+.native:indeterminate + .box {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.native:checked + .box path {
+  stroke-dashoffset: 0;
+}
+.native:indeterminate + .box svg {
+  display: none;
+}
+.native:indeterminate + .box .dash {
+  display: block;
+}
+.choice:hover .native:not(:checked):not(:indeterminate):not(:disabled) + .box {
+  border-color: var(--text-muted);
+  background: var(--hover);
+}
+.choice:hover .native:is(:checked, :indeterminate):not(:disabled) + .box {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.choice:active .native:not(:disabled) + .box,
+.choice:active .native:not(:disabled) + .dot {
+  transform: scale(0.92);
+}
+.choice:active .native:checked:not(:disabled) + .box {
+  background: var(--primary-active);
+  border-color: var(--primary-active);
+}
+.native:focus-visible + .box,
+.native:focus-visible + .dot,
+.native:focus-visible + .track {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.native:disabled + .box {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+  color: var(--text-disabled);
+}
+.native:disabled:is(:checked, :indeterminate) + .box .dash {
+  background: var(--text-disabled);
+}
+.native[aria-invalid="true"] + .box {
+  border: var(--border-strong) solid var(--danger);
+}
+
+.native:checked + .dot {
+  border-color: var(--primary);
+  border-width: 2px;
+}
+.native:checked + .dot i {
+  transform: scale(1);
+}
+.choice:hover .native:not(:checked):not(:disabled) + .dot {
+  border-color: var(--text-muted);
+  background: var(--hover);
+}
+.choice:hover .native:checked:not(:disabled) + .dot {
+  border-color: var(--primary-hover);
+}
+.native:disabled + .dot {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+}
+.native:disabled:checked + .dot i {
+  background: var(--text-disabled);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.groupRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.legend {
+  font: var(--type-label);
+  color: var(--text);
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+/* chave */
+.track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-8);
+  background: var(--surface-sunken);
+  border: var(--border-control-width) solid var(--border-control);
+  transition:
+    background-color var(--duration-toggle) var(--ease),
+    border-color var(--duration-toggle) var(--ease);
+}
+.track i {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 5px;
+  background: var(--border-control);
+  transition:
+    left var(--duration-toggle) var(--ease),
+    width var(--duration-toggle) var(--ease),
+    height var(--duration-toggle) var(--ease),
+    margin-top var(--duration-toggle) var(--ease),
+    background-color var(--duration-toggle) var(--ease);
+}
+.native:checked + .track {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.native:checked + .track i {
+  left: 20px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--oncy);
+}
+.choice:hover .native:checked:not(:disabled) + .track {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.choice:hover .native:not(:checked):not(:disabled) + .track {
+  border-color: var(--text-muted);
+}
+.native:disabled + .track {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+}
+.native:disabled + .track i {
+  background: var(--text-disabled);
+}
+.switchEnd {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+}
+.switchEnd .native {
+  left: auto;
+  right: 0;
+}
+
+/* segmentado */
+.seg {
+  --n: 2;
+  --i: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  height: 44px;
+  padding: 4px;
+  border: var(--border-control-width) solid var(--border-control);
+  border-radius: var(--radius-8);
+  background: var(--surface-raised);
+  margin: 0;
+  min-width: 0;
+}
+.segSm {
+  height: 36px;
+}
+.thumb {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: var(--radius-4);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-ink);
+  transform: translateX(calc(var(--i) * 100%));
+  /* só o segmentado usa ease-in-out (pedido do design); o resto segue var(--ease) */
+  transition: transform var(--duration-toggle) ease-in-out;
+}
+.segOption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-4);
+  font: var(--type-ui);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-toggle) var(--ease),
+    background-color var(--duration-hover) var(--ease);
+}
+.segOption input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.segOption:has(input:checked) {
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+.segOption:hover:not(:has(input:checked)):not(:has(input:disabled)) {
+  background: var(--hover);
+  color: var(--text);
+}
+.seg:not([data-pointer]):has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.segDisabled {
+  border-color: var(--border);
+  background: var(--surface-sunken);
+}
+.segDisabled .segOption,
+.segDisabled .segOption:has(input:checked) {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.segDisabled .thumb {
+  background: var(--border);
+  box-shadow: none;
+}
+
+/* slider */
+.sliderField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.sliderLabel {
+  font: var(--type-label);
+  color: var(--text);
+}
+.sliderValue {
+  font: 400 12px/16px var(--family-mono);
+  color: var(--text-muted);
+}
+.sliderScale {
+  display: flex;
+  justify-content: space-between;
+  font: 400 11px/14px var(--family-mono);
+  color: var(--text-muted);
+}
+.slider {
+  position: relative;
+  width: 100%;
+  height: 28px;
+}
+.range {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.range:focus-visible {
+  outline: 0;
+}
+.range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-2);
+  border: var(--border-hairline) solid var(--border-control);
+  background: linear-gradient(
+    to right,
+    var(--primary) 0 var(--p),
+    var(--surface-sunken) var(--p) 100%
+  );
+}
+.range::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-2);
+  border: var(--border-hairline) solid var(--border-control);
+  background: var(--surface-sunken);
+}
+.range::-moz-range-progress {
+  height: 6px;
+  border-radius: 2px 0 0 2px;
+  background: var(--primary);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: var(--radius-6);
+  background: var(--primary);
+  border: var(--border-control-width) solid var(--text);
+  transition:
+    box-shadow var(--duration-hover) var(--ease),
+    transform var(--duration-hover) var(--ease),
+    background-color var(--duration-hover) var(--ease);
+}
+.range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-6);
+  background: var(--primary);
+  border: var(--border-control-width) solid var(--text);
+}
+.slider:hover .range:not(:disabled)::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--focus-ring) 20%, transparent);
+  background: var(--primary-hover);
+}
+.range:not(:disabled):active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--focus-ring) 20%, transparent);
+  transform: scale(1.08);
+  background: var(--primary-active);
+}
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--focus-ring);
+}
+.range:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--focus-ring);
+}
+.range:disabled {
+  cursor: not-allowed;
+}
+.range:disabled::-webkit-slider-runnable-track {
+  border-color: var(--border);
+  background: linear-gradient(
+    to right,
+    var(--text-disabled) 0 var(--p),
+    var(--surface-sunken) var(--p) 100%
+  );
+}
+.range:disabled::-webkit-slider-thumb {
+  background: var(--surface-sunken);
+  border-color: var(--text-disabled);
+}
+.bubble {
+  position: absolute;
+  bottom: 30px;
+  left: calc(11px + (100% - 22px) * var(--r));
+  transform: translate(-50%, 4px);
+  padding: 2px 8px;
+  border-radius: var(--radius-4);
+  background: var(--text);
+  color: var(--bg);
+  font: 600 12px/16px var(--family-sans);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-hover) var(--ease),
+    transform var(--duration-hover) var(--ease);
+}
+.slider:is(:hover, :focus-within, :active) .bubble {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

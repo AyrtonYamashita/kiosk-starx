@@ -1,0 +1,388 @@
+/* Detalhe da carga (Proto-Detalhe): cabeçalho, cards de indicadores e tempos, linha do tempo (LoadTimeline) e histórico. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 24px 12px;
+  min-width: 0;
+}
+
+/* cabeçalho: voltar, placa + situação, função e unidade; à direita "Acompanhar ao vivo" */
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.back {
+  flex: none;
+  margin-top: 2px;
+}
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.title {
+  margin: 0;
+  font: 700 28px/36px var(--family-sans);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.sub {
+  margin: 2px 0 0;
+  font: 400 14px/20px var(--family-sans);
+  color: var(--text-muted);
+}
+.follow {
+  flex: none;
+}
+.tabs {
+  display: none;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.card {
+  margin: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cardTitle {
+  margin: 0 0 12px;
+  font: 600 16px/22px var(--family-sans);
+  color: var(--text);
+}
+
+/* colaborador, coletor, início e cargas de hoje */
+.info {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.info dt,
+.tiles dt {
+  font: 500 12px/16px var(--family-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.info dd {
+  margin: 4px 0 0;
+  font: 600 16px/22px var(--family-sans);
+  color: var(--text);
+}
+.note,
+.tiles small {
+  display: block;
+  margin-top: 4px;
+  font: 400 12px/16px var(--family-sans);
+  color: var(--text-muted);
+}
+.device {
+  font: 500 14px/20px var(--family-mono);
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* indicadores e tempos: colunas separadas por um traço */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+}
+.tiles > div {
+  padding: 0 16px;
+  border-left: var(--border-hairline) solid var(--border);
+  min-width: 0;
+}
+.tiles > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.tiles dd {
+  margin: 6px 0 0;
+  font: 600 26px/32px var(--family-sans);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.warn {
+  color: var(--warning-ink) !important;
+}
+.bad {
+  color: var(--danger-ink) !important;
+}
+.progress {
+  display: block;
+  height: 4px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+/* histórico */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.histHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.histTitle {
+  margin: 0;
+  font: 600 18px/26px var(--family-sans);
+  color: var(--text);
+}
+.histNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+}
+.warnIcon {
+  color: var(--warning-ink);
+}
+.histFrame {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  background: var(--surface);
+}
+.colTime {
+  width: 112px;
+}
+.colCode {
+  width: 200px;
+}
+.colResult {
+  width: 104px;
+  text-align: center;
+}
+.colPos {
+  width: 168px;
+  white-space: nowrap;
+}
+.colGap {
+  width: 120px;
+}
+.ok {
+  color: var(--success-ink);
+}
+.bad {
+  color: var(--danger-ink);
+}
+.warn {
+  color: var(--warning-ink);
+}
+.errText {
+  color: var(--danger-ink);
+  font-weight: 500;
+}
+.longGap {
+  color: var(--warning-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.longGap svg {
+  vertical-align: -3px;
+}
+.muted {
+  color: var(--text-muted);
+}
+.code {
+  color: inherit;
+  text-decoration: none;
+}
+.code:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shot {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--primary-ink);
+}
+.histList {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.histList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: var(--border-hairline) solid var(--border);
+}
+.histMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font: 500 14px/20px var(--family-sans);
+  color: var(--text);
+}
+.histMeta {
+  font: 400 12px/16px var(--family-mono);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.histGap {
+  flex: none;
+  font: 400 13px/18px var(--family-sans);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* tablet: indicadores em 3 colunas, cabeçalho do colaborador em 2 */
+@media (max-width: 1100px) {
+  .info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiles dd {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .tiles > div {
+    padding: 0 12px;
+  }
+  .colCode {
+    width: 160px;
+  }
+  .colPos {
+    display: none;
+  }
+}
+
+/* celular: abas Resumo e Bipagens, cards pequenos 2 por linha, lista no lugar da tabela */
+@media (max-width: 767px) {
+  .page {
+    padding: 8px 12px 24px;
+    gap: 12px;
+  }
+  .head {
+    align-items: center;
+  }
+  .title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .titleRow {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  .sub {
+    font-size: 13px;
+  }
+  .follow {
+    display: none;
+  }
+  .tabs {
+    display: flex;
+  }
+  .tabs > * {
+    flex: 1;
+  }
+  .section[data-mobile-hidden] {
+    display: none;
+  }
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .info > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .info dt {
+    font: 400 14px/20px var(--family-sans);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .info dd {
+    margin: 0;
+    font: 500 14px/20px var(--family-sans);
+    text-align: right;
+  }
+  .note {
+    display: none;
+  }
+  .metrics {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .cardTitle {
+    margin-bottom: 8px;
+  }
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tiles > div,
+  .tiles > div:first-child {
+    padding: 10px 12px;
+    border: var(--border-hairline) solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .tiles dd {
+    margin-top: 2px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .tiles small {
+    display: inline;
+    margin: 0 0 0 6px;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .hideMobile {
+    display: none;
+  }
+  .progress {
+    display: none;
+  }
+  .histNote {
+    display: none;
+  }
+  .histFrame {
+    display: none;
+  }
+  .histList {
+    display: block;
+  }
+}

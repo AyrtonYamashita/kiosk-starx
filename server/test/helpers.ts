@@ -61,6 +61,7 @@ export async function setupApi(opts: { config?: Partial<Config>; pushSender?: Pu
       authEventDays: 365,
       authUnknownDays: 30,
       adminDisabledDays: 365,
+      routeDays: 30,
     },
     trustProxy: false,
     logLevel: "silent",

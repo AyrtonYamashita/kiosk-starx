@@ -1,4 +1,4 @@
-# Lista de sub-operadores do StarX Kiosk
+# Lista de sub-operadores do Sentinel MDM
 
 Documento para entregar ao cliente (anexo do Acordo de Tratamento de Dados). **Atualizado**: 2026-11-22. Avisar os clientes antes de incluir ou trocar sub-operador (cláusula de sub-operadores do `dpa-cliente.md`).
 

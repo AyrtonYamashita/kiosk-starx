@@ -33,6 +33,16 @@ export function bytes(n: number | null | undefined): string {
   return `${Math.round(n / 1_048_576)} MB`;
 }
 
+/** Consumo de dados: KB abaixo de 1 MB, uma casa abaixo de 10 (ex.: "320 KB", "4,2 MB", "86 MB", "1,3 GB"). */
+export function dataSize(n: number | null | undefined): string {
+  if (n === null || n === undefined) return "—";
+  if (n <= 0) return "0";
+  const fmt = (v: number) => (v < 10 ? v.toFixed(1).replace(".", ",").replace(/,0$/, "") : String(Math.round(v)));
+  if (n < 1_048_576) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  if (n < 1_073_741_824) return `${fmt(n / 1_048_576)} MB`;
+  return `${fmt(n / 1_073_741_824)} GB`;
+}
+
 export function uptime(ms: number | null | undefined): string {
   if (!ms) return "—";
   const min = Math.floor(ms / 60_000);

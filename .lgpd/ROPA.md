@@ -1,4 +1,4 @@
-# Registro de Operações de Tratamento (ROPA — Art. 37 LGPD) — fornecedor do StarX Kiosk
+# Registro de Operações de Tratamento (ROPA — Art. 37 LGPD) — fornecedor do Sentinel MDM
 
 **Agente de Tratamento**: `PENDENTE (razão social do MEI)` | **CNPJ**: `PENDENTE` | **Enquadramento**: ATPP (MEI, Res. CD/ANPD nº 2/2022), **com ressalva de alto risco** nas operações como operador (ver `encarregado.md`)
 **Canal de privacidade / Encarregado**: `PENDENTE` (canal obrigatório; ver `encarregado.md`)
@@ -29,7 +29,7 @@
 
 ## II. Operações como Operador (em nome de cada cliente)
 
-### O001 — Serviço StarX Kiosk (gestão de coletores e acompanhamento da operação)
+### O001 — Serviço Sentinel MDM (gestão de coletores e acompanhamento da operação)
 
 | Campo | Descrição |
 |---|---|

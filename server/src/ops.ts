@@ -90,6 +90,8 @@ export const OpsEvent = z.discriminatedUnion("type", [
     fn: Fn.nullable().optional(),
     plate: Str(20).nullable().optional(),
   }),
+  // alerta de erro grave confirmado no coletor ("Confirmar leitura", app 0.5.12+): grava no próprio erro
+  z.object({ ...Base, type: z.literal("scan_ack"), scanId: Str(40).min(1), user: Str(64).nullable().optional() }),
   // tela do SSW que o leitor não entendeu (bipagem sem função/placa/total, ou tela desconhecida): só a estrutura
   z.object({
     ...Base,
@@ -311,6 +313,14 @@ async function applyEvent(c: Client, notes: OpsNotes, deviceId: string, st: Stat
     }
     case "diag":
       return st.operation_id;
+    case "scan_ack": {
+      // a primeira confirmação vale (a mesma bipagem não volta a abrir o alerta)
+      await c.query(
+        "UPDATE ops_scans SET confirmed_at = $3, confirmed_by = $4 WHERE device_id = $1 AND scan_id = $2 AND confirmed_at IS NULL",
+        [deviceId, e.scanId, ts(e.at), e.user ?? st.ssw_user],
+      );
+      return st.operation_id;
+    }
     case "heartbeat": {
       st.screen = e.screen;
       if (e.user !== undefined) st.ssw_user = e.user;

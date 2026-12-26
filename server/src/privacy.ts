@@ -35,7 +35,7 @@ const DESCRIPTION = {
   ],
   origem: "Leitura da tela do sistema SSW no coletor de dados (o leitor não lê a senha nem clica ou digita no SSW)",
   destinatarios:
-    "A empresa empregadora (controladora) e seus usuários autorizados do painel; o fornecedor do StarX Kiosk (operador) e os sub-operadores dele: hospedagem do servidor, Vercel, Cloudflare e Resend",
+    "A empresa empregadora (controladora) e seus usuários autorizados do painel; o fornecedor do Sentinel MDM (operador) e os sub-operadores dele: hospedagem do servidor, Vercel, Cloudflare e Resend",
   prazos: {
     eventos_detalhados: "90 dias",
     bipagens: "365 dias",

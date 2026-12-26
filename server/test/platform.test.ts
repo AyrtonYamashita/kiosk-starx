@@ -169,3 +169,16 @@ describe("auditoria da plataforma paginada", () => {
     expect([...ids1, ...p2.events.map((e: { id: number }) => e.id)]).toEqual(all.events.slice(0, ids1.length + p2.events.length).map((e: { id: number }) => e.id));
   });
 });
+
+describe("auditoria da plataforma por categoria", () => {
+  it("?cat=tenants traz só ações sobre empresas e ?cat=access o resto, com os totais somando o geral", async () => {
+    const all = (await t.api("GET", "/v1/platform/events?size=500", undefined, plat)).json;
+    const ten = (await t.api("GET", "/v1/platform/events?size=500&cat=tenants", undefined, plat)).json;
+    const acc = (await t.api("GET", "/v1/platform/events?size=500&cat=access", undefined, plat)).json;
+    expect(ten.events.length).toBeGreaterThan(0);
+    expect(acc.events.length).toBeGreaterThan(0);
+    for (const e of ten.events) expect(e.event.startsWith("tenant_")).toBe(true);
+    for (const e of acc.events) expect(e.event.startsWith("tenant_")).toBe(false);
+    expect(ten.total + acc.total).toBe(all.total);
+  });
+});

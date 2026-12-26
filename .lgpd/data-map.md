@@ -1,10 +1,10 @@
-# Mapa de Dados Pessoais — StarX Kiosk
+# Mapa de Dados Pessoais — Sentinel MDM
 
 **Versão**: v1 | **Status**: Preliminar com bases propostas (L3) — pendente validação jurídica | **Data**: 2026-11-22
 **Responsável técnico / Encarregado**: Encarregado pendente (L4)
 **Fonte**: `.lgpd/discovery.md` (código) + contagens agregadas de produção em 2026-11-22 (sem dados pessoais): 15 coletores, 11 usuários do SSW distintos, 68 cargas desde 18/11/2026, 4.440 bipagens, 1 usuário do painel, 14 coletores com localização.
 
-**Papéis**: cada **cliente** do StarX Kiosk (empresa que usa os coletores) é o **controlador** destas atividades; o **fornecedor** (MEI que vende a assinatura) é o **operador** (Art. 39). Este mapa descreve o serviço prestado; ver `ROPA.md` §II.
+**Papéis**: cada **cliente** do Sentinel MDM (empresa que usa os coletores) é o **controlador** destas atividades; o **fornecedor** (MEI que vende a assinatura) é o **operador** (Art. 39). Este mapa descreve o serviço prestado; ver `ROPA.md` §II.
 
 ## 1. Atividades de tratamento
 
@@ -153,6 +153,22 @@
 | Retenção | backups 14 dias (mesmo servidor, sem criptografia); logs **sem limite** (gap) |
 | Alto risco? | Não isoladamente; risco de segurança se a VPS for comprometida |
 
+### A010 — Histórico de rotas dos celulares
+
+| Campo | Valor |
+|---|---|
+| Slug | `a010-rotas-celulares` |
+| Finalidade | Conferir por onde o celular da empresa passou no expediente (visitas, entregas, deslocamentos) |
+| Base legal | Art. 7º, IX condicionada à minimização e à transparência — **proposta, a validar com o encarregado** (LIA a escrever, partindo da de localização dos coletores) |
+| Titulares | colaboradores que portam o celular da empresa |
+| Dados comuns | latitude, longitude, precisão, velocidade e horário de cada ponto |
+| Dados sensíveis | Não (mas revela rotina e deslocamento: alto risco) |
+| Origem | observado: GPS/rede, um ponto a cada 15 s ou 25 m em movimento e a cada 5 min parado, **só no expediente** definido no painel (padrão seg a sáb, 06h–22h, no fuso da operação), só em celulares e só com a localização ligada no perfil (`RouteRecorder.kt`); o servidor descarta pontos fora do expediente (`server/src/routeHistory.ts`) |
+| Sistemas | `device_route_points`; fila `route.jsonl` no aparelho até o envio; mapa do painel (aba Rota) |
+| Terceiros e papel | os mesmos de A004 (OpenFreeMap recebe a região dos tiles) |
+| Retenção | 30 dias (`ROUTE_RETENTION_DAYS`); some com a remoção do aparelho |
+| Alto risco? | **Sim**: monitoramento sistemático de empregado; incluir no RIPD. Pendências: aviso ao colaborador (termo de uso do celular), não gravar fora do expediente (implementado), acesso só de administradores ao expediente |
+
 ### Nota — Encerramento por inatividade no coletor
 Lógica só local (timer no app). Não guarda nem envia dado novo. Não é atividade de tratamento autônoma.
 
@@ -167,12 +183,14 @@ Lógica só local (timer no app). Não guarda nem envia dado novo. Não é ativi
 | tiles OpenFreeMap | requisição a terceiro | desenhar o mapa | terceiro independente | Sim para o mapa | N/A (sem cookie; revela região + IP) |
 | Analytics / pixels / replay / APM | — | **nenhum encontrado** | — | — | — |
 
-**App Android**: sem SDKs de terceiros de analytics ou anúncios; sem GAID/IDFA. Armazenamento local: fila de eventos do SSW em disco (`OpsQueue`), token do aparelho, configuração.
+**App Android**: sem SDKs de terceiros de analytics ou anúncios; sem GAID/IDFA. Armazenamento local: fila de eventos do SSW em disco (`OpsQueue`), fila de pontos da rota (`route.jsonl`, celulares), token do aparelho, configuração.
+
+**Painel (navegador)**: `starx:card:*` no localStorage guarda só se cada card da página do aparelho está aberto ou recolhido.
 
 ## 3. Triagem de alto risco
 
 - **Regime**: controlador padrão. O teste da Res. 2/2022, Art. 4º serve como parâmetro objetivo de risco, não como dispensa.
-- **A001 + A002 + A003 + A004 + A005 (monitoramento de colaboradores)**:
+- **A001 + A002 + A003 + A004 + A005 + A010 (monitoramento de colaboradores)**:
   - **Critério geral, impacto significativo em direitos**: **provável sim**. É monitoramento contínuo e individualizado no trabalho (produtividade, localização, capturas de tela), com potencial de uso em avaliação e disciplina.
   - **Critério geral, larga escala**: **não** pelo volume atual (11 titulares, 15 aparelhos). Reavaliar se o uso crescer (multiempresa).
   - **Critério específico, decisão unicamente automatizada / definição de perfis**: há **definição de perfil de desempenho** (ritmo, tempo na função). Não há decisão automatizada. Enquadramento **a confirmar** no RIPD.
