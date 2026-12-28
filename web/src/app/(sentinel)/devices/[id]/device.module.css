@@ -861,3 +861,51 @@
   margin: -2px -4px -2px 0;
   color: var(--text-muted);
 }
+
+/* IMEIs alternando (CycleText): o que sai sobe, o próximo entra por baixo, na mesma célula da grade */
+.cycle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cycleBox {
+  display: inline-grid;
+  overflow: hidden;
+}
+.cycleItem {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.cycleIn {
+  animation: cycleIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.cycleOut {
+  animation: cycleOut 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.cycleCount {
+  font: 500 11px/16px var(--family-sans);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes cycleIn {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+    filter: blur(2px);
+  }
+}
+@keyframes cycleOut {
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+    filter: blur(2px);
+  }
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

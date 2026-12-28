@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
-  Button, Checkbox, ChoiceGroup, Chip, Chips, DatePicker, EmptyState, Field, Icon, PageHeader, Pagination, RowLink,
+  Button, Checkbox, ChoiceGroup, Chip, Chips, DatePicker, EmptyState, Field, Icon, PageHeader, Pagination,
   SearchInput, Select, SeverityBars, Table, Td, Th, Tr,
 } from "@/ds";
 import type { OpsScanErrors } from "@/lib/api";
@@ -17,7 +17,6 @@ import s from "./errors.module.css";
 
 type Sev = 1 | 2 | 3 | 4;
 type ErrorRow = OpsScanErrors["errors"][number];
-type TypeRow = OpsScanErrors["types"][number];
 
 const LEVELS: Sev[] = [1, 2, 3, 4];
 const SEV_LABEL: Record<Sev, string> = { 1: "Baixa", 2: "Média", 3: "Alta", 4: "Crítica" };
@@ -57,7 +56,7 @@ const PERIOD_TEXT: Record<Exclude<Period, "custom">, string> = { today: "hoje", 
 
 /** filtros que contam no botão (o período padrão de 7 dias não conta) */
 const countFilters = (f: ErrorsFilters, now: number) =>
-  (periodOf(f, now) === "7" ? 0 : 1) + sevList(f.sev).length + (["type", "who", "dev", "plate", "user", "device"] as const).filter((k) => f[k]).length;
+  (periodOf(f, now) === "7" ? 0 : 1) + sevList(f.sev).length + (["type", "who", "dev", "plate", "user", "device", "lidos"] as const).filter((k) => f[k]).length;
 
 const hrefOf = (f: ErrorsFilters, page = 1) => {
   const q = new URLSearchParams();
@@ -99,6 +98,8 @@ export function ErrorsView({ data, filters, page, serverTime }: { data: OpsScanE
   if (filters.device) applied.push({ key: "device", label: `Coletor ${deviceName(filters.device)}`, next: without(filters, ["device"]) });
   if (filters.dev) applied.push({ key: "dev", label: `Coletor “${filters.dev.toUpperCase()}”`, next: without(filters, ["dev"]) });
   if (filters.plate) applied.push({ key: "plate", label: `Placa ${filters.plate.toUpperCase()}`, next: without(filters, ["plate"]) });
+  if (filters.lidos) applied.push({ key: "lidos", label: "Com volumes já lidos", next: without(filters, ["lidos"]) });
+  const hiddenRead = data.hiddenRead ?? 0;
   const nActive = countFilters(filters, now);
 
   // ao vivo: um coletor registrou erro novo e a tela mostra hoje, na primeira página -> recarrega os dados
@@ -180,37 +181,6 @@ export function ErrorsView({ data, filters, page, serverTime }: { data: OpsScanE
         })}
       </Chips>
 
-      {data.types.length > 0 && (
-        <section className={s.types} aria-labelledby="erros-tipos">
-          <div className={s.sectionHead}>
-            <h2 id="erros-tipos" className={s.h2}>
-              Erros por tipo
-            </h2>
-            <p className={s.sectionSub}>Clique num tipo para filtrar o histórico</p>
-          </div>
-          <Table caption="Erros por tipo, do mais frequente para o menos" frameClassName={s.frame} className={s.typesTable}>
-            <thead>
-              <tr>
-                <Th>Mensagem original do SSW</Th>
-                <Th className={s.colSev}>Gravidade</Th>
-                <Th num className={s.colCount}>
-                  Ocorrências
-                </Th>
-                <Th className={s.colShare}>Sobre o total</Th>
-                <Th num className={s.colLast}>
-                  Última
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.types.map((t) => (
-                <TypeLine key={t.type ?? "?"} t={t} total={typesTotal} active={!!t.type && filters.type === t.type} href={hrefOf({ ...filters, type: filters.type === t.type ? undefined : (t.type ?? undefined) })} when={when} />
-              ))}
-            </tbody>
-          </Table>
-        </section>
-      )}
-
       {applied.length > 0 && (
         <Chips className={s.applied} aria-label="Filtros aplicados">
           {applied.map((a) => (
@@ -231,6 +201,14 @@ export function ErrorsView({ data, filters, page, serverTime }: { data: OpsScanE
           </h2>
           <p className={s.sectionSub}>
             {filtered ? `${fmtN(total)} de ${fmtN(typesTotal)} com esses filtros` : `${fmtN(total)} ${total === 1 ? "ocorrência" : "ocorrências"}`}, mais recentes primeiro
+            {hiddenRead > 0 && (
+              <>
+                {" · "}
+                <Link href={hrefOf({ ...filters, lidos: "1" })} prefetch={false} scroll={false} className={s.showRead}>
+                  mostrar {fmtN(hiddenRead)} de {hiddenRead === 1 ? "volume já lido" : "volumes já lidos"}
+                </Link>
+              </>
+            )}
           </p>
         </div>
 
@@ -311,6 +289,14 @@ export function ErrorsView({ data, filters, page, serverTime }: { data: OpsScanE
 
             <p className={s.mobileCount}>
               {fmtN(total)} de {fmtN(typesTotal)} {typesTotal === 1 ? "erro" : "erros"} {periodText}
+              {hiddenRead > 0 && (
+                <>
+                  {" · "}
+                  <Link href={hrefOf({ ...filters, lidos: "1" })} prefetch={false} scroll={false} className={s.showRead}>
+                    mostrar {fmtN(hiddenRead)} já {hiddenRead === 1 ? "lido" : "lidos"}
+                  </Link>
+                </>
+              )}
             </p>
             <ol className={s.cards} aria-label="Erros de bipagem, mais recentes primeiro" aria-busy={pending || undefined}>
               {data.errors.map((e, i) => (
@@ -371,35 +357,6 @@ export function ErrorsView({ data, filters, page, serverTime }: { data: OpsScanE
         }}
       />
     </div>
-  );
-}
-
-function TypeLine({ t, total, active, href, when }: { t: TypeRow; total: number; active: boolean; href: string; when: (iso: string) => string }) {
-  const share = total ? (t.count / total) * 100 : 0;
-  const pct = share > 0 && share < 1 ? "<1%" : `${Math.round(share)}%`;
-  return (
-    <Tr interactive selected={active}>
-      <Td>
-        <RowLink href={href} prefetch={false} scroll={false} aria-current={active ? "true" : undefined} aria-label={`${t.message ?? "sem mensagem"}: ${fmtN(t.count)} ${t.count === 1 ? "ocorrência" : "ocorrências"}. ${active ? "Tirar o filtro" : "Filtrar o histórico"}`}>
-          <span className={s.typeMsg}>{t.message ?? "sem mensagem"}</span>
-        </RowLink>
-      </Td>
-      <Td>
-        <SeverityBars level={t.severity} />
-      </Td>
-      <Td num>{fmtN(t.count)}</Td>
-      <Td className={s.colShare}>
-        <span className={s.share}>
-          <span className={s.shareTrack} aria-hidden>
-            <span className={`${s.shareFill} ${s[`sev${t.severity}`]}`} style={{ width: `${Math.max(share, 0.5)}%` }} />
-          </span>
-          <span className={s.sharePct}>{pct}</span>
-        </span>
-      </Td>
-      <Td num className={`${s.colLast} ${s.nowrap}`}>
-        {t.lastAt ? when(t.lastAt) : "—"}
-      </Td>
-    </Tr>
   );
 }
 
@@ -487,6 +444,9 @@ function FiltersPanel({
             }
           />
         ))}
+      </ChoiceGroup>
+      <ChoiceGroup legend="Volumes já lidos">
+        <Checkbox checked={!!f.lidos} onChange={() => set("lidos", f.lidos ? "" : "1")} label="Mostrar volumes já lidos" hint="Repetições de leitura (volume ou CTRC já lido), de gravidade baixa: por padrão ficam de fora." />
       </ChoiceGroup>
       <Field label="Colaborador">
         <SearchInput value={f.who ?? ""} onChange={(e) => set("who", e.target.value)} placeholder="Nome do colaborador" maxLength={80} />

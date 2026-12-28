@@ -61,59 +61,18 @@
   white-space: nowrap;
 }
 
-/* erros por tipo */
-.typeMsg {
-  font-weight: 500;
-  color: var(--text);
-}
 .colSev {
   width: 104px;
 }
-.colCount {
-  width: 120px;
+.showRead {
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.colShare {
-  width: 30%;
-  min-width: 200px;
-}
-.colLast {
-  width: 112px;
-}
-.share {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.shareTrack {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
-  overflow: hidden;
-}
-.shareFill {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-.sev1 {
-  background: var(--success);
-}
-.sev2 {
-  background: var(--warning);
-}
-.sev3 {
-  background: var(--severity-3);
-}
-.sev4 {
-  background: var(--danger);
-}
-.sharePct {
-  width: 40px;
-  text-align: right;
-  font: 400 13px/18px var(--family-sans);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+.showRead:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-2, 2px);
 }
 
 .applied {
@@ -290,13 +249,9 @@
 
 /* tablet: só o essencial */
 @media (max-width: 1100px) {
-  .colLast,
   .colUser,
   .colDevice {
     display: none;
-  }
-  .colShare {
-    min-width: 140px;
   }
 }
 
@@ -319,7 +274,6 @@
   .quick > * {
     flex: none;
   }
-  .types,
   .history .sectionHead,
   .frame {
     display: none;

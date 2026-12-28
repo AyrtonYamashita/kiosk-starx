@@ -631,6 +631,8 @@ export interface OpsScanErrors {
   next: string | null;
   /** total de erros com os filtros (para "página X de Y") */
   total: number;
+  /** repetições de leitura deixadas de fora (com hideRead=1); null quando vieram junto */
+  hiddenRead?: number | null;
   page: number | null;
   size: number;
   /** tipos de erro no período (com os outros filtros), do mais frequente para o menos */

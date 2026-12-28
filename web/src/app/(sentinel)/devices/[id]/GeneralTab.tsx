@@ -9,6 +9,7 @@ import type {
   Sim,
 } from "@/lib/api";
 import { ago, dateTime } from "@/lib/format";
+import { CycleText } from "./CycleText";
 import { DeviceConfig } from "./DeviceConfig";
 import { DeleteDevice } from "./DeviceForms";
 import { MobileNetwork } from "./MobileNetwork";
@@ -97,7 +98,7 @@ export function GeneralTab({
 
       <DetailSection title="Detalhes técnicos">
         <DetailRow label="IMEI" mono>
-          {(hw.imeis ?? []).join(", ") || "—"}
+          <CycleText items={hw.imeis ?? []} />
         </DetailRow>
         <DetailRow label="MAC Wi-Fi" mono>
           {net.wifiMac ?? "—"}

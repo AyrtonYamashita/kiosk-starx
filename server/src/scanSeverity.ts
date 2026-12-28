@@ -43,3 +43,12 @@ export function severitySql(col: string): string {
   const q = (s: string) => "'" + s.replaceAll("'", "''") + "'";
   return `(CASE ${SEVERITY_RULES.map(([p, n]) => `WHEN ${col} LIKE ${q(p)} THEN ${n}`).join(" ")} ELSE ${DEFAULT_SEVERITY} END)`;
 }
+
+/**
+ * Repetições de leitura (o volume ou o CTRC já tinha sido lido): o erro mais comum e de gravidade baixa. A tela
+ * Erros de bipagem as esconde, a não ser que o filtro peça (`hideRead` na API).
+ */
+export const READ_AGAIN_PATTERNS = ["volume ja lido%", "volume ja bipado%", "ctrc % ja foi lido%"];
+export function readAgainSql(col: string): string {
+  return "(" + READ_AGAIN_PATTERNS.map((p) => `COALESCE(${col}, '') LIKE '${p}'`).join(" OR ") + ")";
+}
