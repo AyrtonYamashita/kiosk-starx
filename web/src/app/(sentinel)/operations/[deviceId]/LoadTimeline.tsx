@@ -7,23 +7,44 @@ import { fmtSpan, PAUSE_MS, timelineTitle, type Timeline } from "./timeline-mode
 import s from "./timeline.module.css";
 
 const MIN = 60_000;
-/** níveis de zoom: a roda (ou + e −) anda um nível por vez, no ponto do cursor */
-const LEVELS = [1, 2, 4, 8, 16, 32, 64];
+/** zoom máximo: janela de uns 6 min. Níveis em potências de 2 até lá (quanto maior a carga, mais níveis) */
+const MAX_WINDOW_MS = 6 * MIN;
+function levelsFor(span: number): number[] {
+  const max = Math.min(1024, 2 ** Math.max(0, Math.ceil(Math.log2(span / MAX_WINDOW_MS))));
+  const out = [1];
+  while (out[out.length - 1] < max) out.push(out[out.length - 1] * 2);
+  return out;
+}
 /**
- * Granularidade por zoom: até 2× cada barra agrupa 2 min de bipagens; 4× e 8×, 30 s; de 16× em diante, cada traço é
- * uma bipagem (com dica). Onde não há barra nem traço, não houve bipagem.
+ * Granularidade pela janela visível: de 2 h para cima cada barra agrupa 2 min de bipagens; de 30 min a 2 h, 30 s;
+ * abaixo disso cada traço é uma bipagem (com dica), desde que a janela tenha até uns 300 eventos (senão continua em
+ * barras de 30 s). Numa carga de 6 h isso dá 2 min em 1× e 2×, 30 s em 4× e 8× e traços de 16× em diante.
  */
-const bucketMs = (z: number) => (z <= 2 ? 2 * MIN : z <= 8 ? 30_000 : 0);
-/** largura dos traços (px) a partir de 16×: correta e erro (o erro é mais grosso: o estado não depende só da cor) */
-const OK_W: Record<number, number> = { 16: 2, 32: 3, 64: 4 };
-const ERR_W: Record<number, number> = { 16: 4, 32: 5, 64: 6 };
-/** erros mais perto que isso (px) viram um traço só com o selo da contagem; separam-se ao aproximar */
-const ERR_MERGE_PX = 20;
+const MAX_TICKS = 300;
+/** em tela estreita a barra não fica mais fina que isso (px): a faixa sobe para 5, 10, 15 ou 30 min */
+const MIN_BAR_PX = 3;
+const GRAINS = [30_000, 2 * MIN, 5 * MIN, 10 * MIN, 15 * MIN, 30 * MIN];
+function bucketFor(view: number, eventsInView: number, width: number): number {
+  const base = view >= 120 * MIN ? 2 * MIN : view >= 30 * MIN || eventsInView > MAX_TICKS ? 30_000 : 0;
+  if (!base || !width) return base;
+  return GRAINS.find((g) => g >= base && (g / view) * width >= MIN_BAR_PX) ?? GRAINS[GRAINS.length - 1];
+}
+/** largura dos traços (px) no modo traço: correta e erro (o erro é mais grosso: o estado não depende só da cor) */
+const okW = (view: number) => (view <= 7 * MIN ? 4 : view <= 14 * MIN ? 3 : 2);
+/**
+ * Erros mais perto que isso viram um traço só com o selo da contagem e se separam ao aproximar. Fração da janela por
+ * nível: numa carga de 6 h, 8 min em 1×, 3,5 min em 2×, 1,6 min em 4× e 0,7 min em 8×; de 16× em diante não agrupa
+ * (só quando um erro cobriria o outro na tela).
+ */
+const ERR_MERGE_FRACTION = [8 / 370, 3.5 / 185, 1.6 / 92.5, 0.7 / 46.25];
+const ERR_MERGE_MIN_PX = 20;
 /** pausas a partir disso mostram a duração em qualquer zoom; as menores, de 2× em diante */
 const BIG_PAUSE_MS = 8 * MIN;
 /** rótulo do eixo: o menor passo que deixa ~64 px entre rótulos */
-const AXIS_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 240];
-const LABEL_GAP_PX = 64;
+const AXIS_STEPS_MIN = [1, 2, 5, 10, 30, 60, 120, 240];
+/** rótulos do eixo: o menor passo com até 12 rótulos na janela e pelo menos 48 px entre eles (60, 30, 10, 5, 2, 1 min) */
+const AXIS_MAX_LABELS = 12;
+const LABEL_GAP_PX = 48;
 /** a roda precisa somar isso (px de rolagem) para trocar de nível; trackpads mandam passos pequenos */
 const WHEEL_STEP = 80;
 
@@ -39,9 +60,9 @@ type View = { li: number; c: number };
 type Bucket = { from: number; ok: number; err: number };
 
 /** janela sempre dentro do eixo */
-function clampTo(li: number, c: number, d0: number, d1: number): View {
-  const l = Math.min(LEVELS.length - 1, Math.max(0, li));
-  const half = (d1 - d0) / LEVELS[l] / 2;
+function clampTo(levels: number[], li: number, c: number, d0: number, d1: number): View {
+  const l = Math.min(levels.length - 1, Math.max(0, li));
+  const half = (d1 - d0) / levels[l] / 2;
   return { li: l, c: Math.min(d1 - half, Math.max(d0 + half, c)) };
 }
 
@@ -66,8 +87,9 @@ function bucketize(t: Timeline, ms: number): Bucket[] {
  * e a linha "agora". Ctrl + roda (ou pinça) = zoom no cursor; arrastar ou rolar na horizontal = mover;
  * teclado: + − 0 e setas.
  */
-export function LoadTimeline({ t }: { t: Timeline }) {
+export function LoadTimeline({ t, user }: { t: Timeline; user?: string | null }) {
   const span = t.d1 - t.d0;
+  const LEVELS = useMemo(() => levelsFor(span), [span]);
   const [vw, setVw] = useState<View>({ li: 0, c: t.d0 + span / 2 });
   const [drag, setDrag] = useState<{ x: number; c: number } | null>(null);
   const [tip, setTip] = useState<Tip>(null);
@@ -114,7 +136,7 @@ export function LoadTimeline({ t }: { t: Timeline }) {
       let next: View;
       if (Math.abs(dx) > Math.abs(dy)) {
         if (v.li === 0) return;
-        next = clampTo(v.li, v.c + (dx / r.width) * view, t.d0, t.d1);
+        next = clampTo(LEVELS, v.li, v.c + (dx / r.width) * view, t.d0, t.d1);
       } else {
         const dir = dy < 0 ? 1 : -1;
         if ((dir > 0 && v.li === LEVELS.length - 1) || (dir < 0 && v.li === 0)) {
@@ -129,7 +151,7 @@ export function LoadTimeline({ t }: { t: Timeline }) {
         const w0 = Math.min(t.d1 - view, Math.max(t.d0, v.c - view / 2));
         const anchor = w0 + f * view;
         const nv = (t.d1 - t.d0) / LEVELS[v.li + dir];
-        next = clampTo(v.li + dir, anchor - f * nv + nv / 2, t.d0, t.d1);
+        next = clampTo(LEVELS, v.li + dir, anchor - f * nv + nv / 2, t.d0, t.d1);
       }
       e.preventDefault();
       vwRef.current = next;
@@ -142,9 +164,9 @@ export function LoadTimeline({ t }: { t: Timeline }) {
       el.removeEventListener("wheel", onWheel);
       clearTimeout(nudgeTimer);
     };
-  }, [t.d0, t.d1]);
+  }, [t.d0, t.d1, LEVELS]);
 
-  const z = LEVELS[vw.li];
+  const z = LEVELS[Math.min(vw.li, LEVELS.length - 1)];
   const view = span / z;
   const w0 = Math.min(t.d1 - view, Math.max(t.d0, vw.c - view / 2));
   const w1 = w0 + view;
@@ -152,9 +174,17 @@ export function LoadTimeline({ t }: { t: Timeline }) {
   const px = (at: number) => ((at - w0) / view) * w;
   const inView = (a: number, b = a) => b >= w0 && a <= w1;
   const zoomed = vw.li > 0;
-  const bMs = bucketMs(z);
+  const eventsInView = useMemo(() => {
+    let n = 0;
+    for (const c of t.correct) if (c.at >= w0 && c.at <= w1) n++;
+    for (const e of t.errors) if (e.at >= w0 && e.at <= w1) n++;
+    return n;
+  }, [t, w0, w1]);
+  const bMs = bucketFor(view, eventsInView, w);
   const buckets = useMemo(() => bucketize(t, bMs), [t, bMs]);
-  const set = (li: number, c: number) => setVw(clampTo(li, c, t.d0, t.d1));
+  // altura das barras proporcional à contagem (a maior faixa da carga nesse tamanho = altura toda)
+  const peak = useMemo(() => buckets.reduce((m, b) => Math.max(m, b.ok), 0), [buckets]);
+  const set = (li: number, c: number) => setVw(clampTo(LEVELS, li, c, t.d0, t.d1));
 
   // arrastar com zoom: move a janela; para nas pontas
   const down = (e: RPointerEvent<HTMLDivElement>) => {
@@ -204,6 +234,8 @@ export function LoadTimeline({ t }: { t: Timeline }) {
     else if ((k === "ArrowLeft" || k === "ArrowRight") && zoomed) set(vw.li, w0 + view / 2 + (k === "ArrowLeft" ? -1 : 1) * view * 0.2);
     else return;
     e.preventDefault();
+    // a tecla veio de um erro ou pausa focado, que pode sumir com o zoom: o foco volta para a linha do tempo
+    if (e.target !== e.currentTarget) e.currentTarget.focus();
   };
   const showTip = (v: Tip) => !drag && setTip(v);
 
@@ -213,7 +245,14 @@ export function LoadTimeline({ t }: { t: Timeline }) {
     const bw = (bMs / view) * 100;
     marks = buckets
       .filter((b) => inView(b.from, b.from + bMs))
-      .map((b) => <span key={b.from} className={s.bar} data-on={hover === b.from || undefined} style={{ left: `${x(b.from)}%`, width: `${bw}%` }} />);
+      .map((b) => (
+        <span
+          key={b.from}
+          className={s.bar}
+          data-on={hover === b.from || undefined}
+          style={{ left: `${x(b.from)}%`, width: `${bw}%`, height: `${Math.max(10, (b.ok / (peak || 1)) * 100)}%` }}
+        />
+      ));
   } else {
     marks = t.correct
       .filter((c) => inView(c.at))
@@ -221,27 +260,28 @@ export function LoadTimeline({ t }: { t: Timeline }) {
         <span
           key={`o${i}`}
           className={s.ok}
-          style={{ left: `${x(c.at)}%`, width: OK_W[z] }}
+          style={{ left: `${x(c.at)}%`, width: okW(view) }}
           onPointerEnter={() => showTip({ x: x(c.at), lines: ["Bipagem correta", hms(c.at)] })}
           onPointerLeave={() => setTip(null)}
         />
       ));
   }
 
-  // erros: sempre traços; os que ficam juntos demais na tela viram um traço só com a contagem
+  // erros: sempre traços; os que ficam juntos demais viram um traço só com a contagem
+  const errW = okW(view) + 2;
+  // até 8×: o limite de tempo do nível, e nunca menos que ERR_MERGE_MIN_PX na tela (em tela estreita os selos não se atropelam)
+  const mergeMs = vw.li < ERR_MERGE_FRACTION.length ? Math.max(ERR_MERGE_FRACTION[vw.li] * view, w ? (ERR_MERGE_MIN_PX / w) * view : 0) : 0;
   const errGroups: { at: number; from: number; to: number; n: number; message: string | null }[] = [];
   for (const e of t.errors) {
     if (!inView(e.at)) continue;
     const g = errGroups[errGroups.length - 1];
-    if (g && w && px(e.at) - px(g.to) < ERR_MERGE_PX) {
+    if (g && (e.at - g.to < mergeMs || (w > 0 && px(e.at) - px(g.to) < errW))) {
       g.to = e.at;
       g.n += 1;
       g.at = (g.from + g.to) / 2;
     } else errGroups.push({ at: e.at, from: e.at, to: e.at, n: 1, message: e.message });
   }
-  const errW = ERR_W[z] ?? 3;
-
-  const step = (AXIS_STEPS_MIN.find((m) => (w ? ((m * MIN) / view) * w >= LABEL_GAP_PX : view / (m * MIN) <= 12)) ?? 480) * MIN;
+  const step = (AXIS_STEPS_MIN.find((m) => view / (m * MIN) < AXIS_MAX_LABELS && (!w || ((m * MIN) / view) * w >= LABEL_GAP_PX)) ?? 480) * MIN;
   const ticks: number[] = [];
   for (let at = Math.ceil(w0 / step) * step; at <= w1; at += step) ticks.push(at);
   const rate = t.okCount + t.errCount > 0 ? (t.okCount / (t.okCount + t.errCount)) * 100 : null;
@@ -253,20 +293,33 @@ export function LoadTimeline({ t }: { t: Timeline }) {
   if (w) {
     const taken: [number, number][] = errGroups.filter((g) => g.n > 1).map((g) => [px(g.at) - 12, px(g.at) + 12]);
     // centrado na pausa; se bater num selo ou noutro rótulo, desliza para o lado, sem deixar de tocar a pausa
-    const place = (from: number, to: number, width: number) => {
+    // slack: quanto o rótulo pode passar da borda do trecho (a faixa dos erros aceita um rótulo ao lado)
+    const place = (from: number, to: number, width: number, slack = 0) => {
       const a0 = px(Math.max(from, w0));
       const a1 = px(Math.min(to, w1));
       const c = (a0 + a1) / 2;
       const free = (l: number) => !taken.some(([p, q]) => l < q + 6 && l + width > p - 6);
       const tries = [c - width / 2, ...taken.flatMap(([p, q]) => [q + 6, p - 6 - width])]
         .map((l) => Math.max(0, Math.min(w - width, l)))
-        .filter((l) => l < a1 && l + width > a0)
+        .filter((l) => l < a1 + slack && l + width > a0 - slack)
         .sort((p, q) => Math.abs(p + width / 2 - c) - Math.abs(q + width / 2 - c));
       const l = tries.find(free);
       if (l === undefined) return null;
       taken.push([l, l + width]);
       return l;
     };
+    // trecho com mais erros: a faixa tracejada leva o texto (curto em 1×)
+    const worst = t.worst;
+    if (worst && inView(worst.from, worst.to)) {
+      // sem espaço para a forma longa, tenta a curta
+      const texts = [zoomed && user ? `${user} registrou ${errs(worst.count)}` : null, errs(worst.count)].filter((v): v is string => !!v);
+      for (const text of texts) {
+        const l = place(worst.from, worst.to, 12 + text.length * 6.6, 48);
+        if (l === null) continue;
+        labels.push({ key: "worst", left: l, node: <span className={s.worstLabel}>{text}</span> });
+        break;
+      }
+    }
     [...t.pauses]
       .filter((p) => inView(p.from, p.to) && (zoomed || p.to - p.from >= BIG_PAUSE_MS))
       .sort((p, q) => q.to - q.from - (p.to - p.from))
@@ -387,6 +440,13 @@ export function LoadTimeline({ t }: { t: Timeline }) {
                     />
                   );
                 })}
+              {t.worst && inView(t.worst.from, t.worst.to) && (
+                <span
+                  className={s.worst}
+                  style={{ left: `${x(t.worst.from)}%`, width: `${((t.worst.to - t.worst.from) / view) * 100}%` }}
+                  aria-hidden="true"
+                />
+              )}
               {marks}
               {errGroups.map((g) => {
                 const v: Tip =

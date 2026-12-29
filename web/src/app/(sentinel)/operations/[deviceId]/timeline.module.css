@@ -12,11 +12,14 @@
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 24px;
+  gap: 12px 24px;
 }
+/* em tela estreita os indicadores descem para baixo do título (o título não fica espremido) */
 .headText {
+  flex: 1 1 280px;
   min-width: 0;
 }
 .title {
@@ -272,11 +275,12 @@
   background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--warning) 55%, transparent) 0 2px, transparent 2px 4px);
 }
 
-/* barras: bipagens agrupadas por faixa de tempo (altura toda da faixa, um respiro de 1 px entre elas) */
+/* barras: bipagens agrupadas por faixa de tempo, da base para cima com altura proporcional à contagem (um respiro de
+   1 px entre elas) */
 .bar {
   position: absolute;
-  top: 0;
   bottom: 0;
+  border-radius: 2px 2px 0 0;
   z-index: 1;
   background: var(--success);
   box-shadow: inset -1px 0 0 var(--surface);
@@ -347,4 +351,21 @@
   font: 600 13px/18px var(--family-sans);
   color: var(--text);
   pointer-events: none;
+}
+
+/* trecho com mais erros: faixa tracejada atrás das marcas, com o texto acima da linha do tempo */
+.worst {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  z-index: 0;
+  border: 1.5px dashed var(--danger);
+  border-radius: var(--radius-4);
+  background: color-mix(in oklab, var(--danger) 6%, transparent);
+  pointer-events: none;
+}
+.worstLabel {
+  font: 600 12px/16px var(--family-sans);
+  color: var(--danger-ink);
+  white-space: nowrap;
 }

@@ -147,7 +147,7 @@ export function LoadDetail({ d, pinned }: { d: OpsDetail; pinned: boolean }) {
       </div>
 
       <div className={s.section} data-mobile-hidden={tab !== "bipagens" || undefined}>
-        {tl && <LoadTimeline t={tl} />}
+        {tl && <LoadTimeline t={tl} user={user} />}
         <History d={d} op={op} />
       </div>
     </div>
