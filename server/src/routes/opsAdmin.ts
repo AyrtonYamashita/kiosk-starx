@@ -8,7 +8,7 @@ import { OPS_READER_ON_SQL } from "../ops.js";
 import { audit } from "../auth.js";
 import type { Waker } from "../wake.js";
 import { requireModule, tenantOf } from "../tenant.js";
-import { severityOf, severitySql } from "../scanSeverity.js";
+import { readAgainSql, severityOf, severitySql } from "../scanSeverity.js";
 import { buildReport, DEFAULT_SHIFTS, REPORT_DAYS, type Shift } from "../opsReports.js";
 
 const ReportQuery = z.object({
@@ -107,6 +107,9 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     // paginação por número de página (o painel); `before` continua para quem já usa o cursor
     page: z.coerce.number().int().min(1).max(100_000).optional(),
     size: z.coerce.number().int().min(10).max(100).optional(),
+    // "1" = sem as repetições de leitura (volume já lido ou já bipado), na lista, no total e no resumo; o que ficou
+    // de fora vem contado em hiddenRead. Sem ele, tudo (como antes).
+    hideRead: z.literal("1").optional(),
   });
   app.get("/v1/admin/ops/scan-errors", async (req, reply) => {
     const q = ErrorsQuery.safeParse(req.query);
@@ -128,6 +131,9 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     if (f.from) add(`s.at >= (?::date::timestamp AT TIME ZONE '${TZ}')`, f.from);
     else if (!f.to) where.push("s.at >= now() - interval '7 days'");
     if (f.to) add(`s.at < ((?::date + 1)::timestamp AT TIME ZONE '${TZ}')`, f.to);
+    // repetições escondidas: conta quantas são (com os mesmos filtros de período, colaborador, coletor e placa)
+    const readAgain = f.hideRead ? { where: [...where, readAgainSql("s.error_key")], args: [...args] } : null;
+    if (f.hideRead) where.push("NOT " + readAgainSql("s.error_key"));
     // o resumo por tipo ignora o tipo e a gravidade escolhidos (mostra todos, com o escolhido marcado)
     const base = [...where];
     const baseArgs = [...args];
@@ -142,7 +148,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
     const size = f.size ?? 100;
     const page = f.before ? null : (f.page ?? 1);
     const pageArgs = [...args, size + 1, page ? (page - 1) * size : 0];
-    const [list, summary, users, devices, count] = await Promise.all([
+    const [list, summary, users, devices, count, hidden] = await Promise.all([
       db.query(
         `SELECT s.id, s.at, s.code, s.error, s.error_key, s.read_qty, s.confirmed_at, s.confirmed_by, sh.id AS shot_id, d.id AS device_id, d.name AS device_name,
                 o.id AS op_id, o.fn, o.plate, o.real_plate, o.ssw_user, o.branch
@@ -162,6 +168,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       db.query<{ id: string; name: string }>("SELECT id, name FROM devices WHERE tenant_id = $1 AND kind = 'collector' ORDER BY name LIMIT 500", [tenantId]),
       // total com os filtros (sem o cursor): para "página X de Y"
       db.query<{ n: number }>(`SELECT count(*)::int AS n ${FROM} WHERE ${where.filter((w) => !w.startsWith("(s.at, s.id) <")).join(" AND ")}`, f.before ? args.slice(0, -2) : args),
+      readAgain ? db.query<{ n: number }>(`SELECT count(*)::int AS n ${FROM} WHERE ${readAgain.where.join(" AND ")}`, readAgain.args) : null,
     ]);
     const rows = list.rows.slice(0, size);
     const last = rows[rows.length - 1];
@@ -184,6 +191,7 @@ export async function opsAdminRoutes(app: FastifyInstance, opts: { db: Db; confi
       })),
       next: list.rows.length > size && last ? `${new Date(last.at).getTime()}_${last.id}` : null,
       total: count.rows[0].n,
+      hiddenRead: hidden ? hidden.rows[0].n : null,
       page,
       size,
       types: summary.rows.map((t) => ({ type: t.key, message: t.sample, severity: severityOf(t.key), count: t.n, lastAt: t.last_at })),

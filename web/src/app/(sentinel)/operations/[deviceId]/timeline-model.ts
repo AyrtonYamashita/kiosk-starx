@@ -2,8 +2,8 @@ import type { OpsDetail } from "@/lib/api";
 import { fmtTime } from "@/lib/opsFormat";
 
 /**
- * Pausa = intervalo sem bipar (nem correta nem erro) a partir deste tamanho. 3 min é a suposição do design
- * (ritmo-referencias): falta confirmar o valor real com a operação. Mude só aqui.
+ * Pausa = intervalo sem bipar (nem correta nem erro) a partir deste tamanho: 3 min, confirmado em 28/12/2026. A regra
+ * é só do painel (a API não calcula pausas e não encerra a carga por inatividade). Mude só aqui.
  */
 export const PAUSE_MS = 3 * 60_000;
 

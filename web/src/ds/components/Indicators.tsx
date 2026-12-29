@@ -74,7 +74,7 @@ export function StatusIndicator({
 
 const SEVERITY = ["", "Baixa", "Média", "Alta", "Crítica"];
 
-/** Gravidade em 4 barras (a quantidade é a pista, não só a cor). */
+/** Gravidade em 4 barras (a quantidade é a pista, não só a cor). Sem um nível válido (API antiga), barras apagadas. */
 export function SeverityBars({
   level,
   label,
@@ -87,8 +87,8 @@ export function SeverityBars({
   return (
     <span
       role="img"
-      aria-label={label ?? `Gravidade ${SEVERITY[level].toLowerCase()}`}
-      className={clsx(s.bars, s[`lvl${level}`], className)}
+      aria-label={label ?? (SEVERITY[level] ? `Gravidade ${SEVERITY[level].toLowerCase()}` : "Gravidade não informada")}
+      className={clsx(s.bars, SEVERITY[level] && s[`lvl${level}`], className)}
     >
       <span />
       <span />

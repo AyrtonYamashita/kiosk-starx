@@ -339,6 +339,14 @@ describe("carga de manifesto, diagnóstico da tela e leitor entregue pela API (0
     expect((await errs("who=zzz")).errors).toHaveLength(0);
     expect((await errs("dev=" + encodeURIComponent(devName.slice(1, 4).toLowerCase()))).errors).toHaveLength(3);
     expect((await errs("dev=%25nao-existe")).errors).toHaveLength(0);
+    // sem as repetições de leitura (tela Erros de bipagem): fora da lista, do total e do resumo, contadas à parte
+    const hide = await errs("hideRead=1");
+    expect(hide.errors.map((e: { code: string }) => e.code)).toEqual(["99999999999"]);
+    expect(hide).toMatchObject({ total: 1, hiddenRead: 2 });
+    expect(hide.types).toHaveLength(1);
+    expect(all.hiddenRead).toBeNull();
+    expect((await errs("hideRead=1&sev=1")).errors).toHaveLength(0);
+    expect((await t.api("GET", "/v1/admin/ops/scan-errors?hideRead=sim")).status).toBe(400);
 
     // tipo desconhecido e mensagem longa demais continuam recusados
     expect((await send([{ id: id(), at: at(7), type: "progress", ...base, read: tot(0), extra: sc("1", "xpto", "d") }])).status).toBe(400);
