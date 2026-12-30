@@ -40,6 +40,8 @@ class DeviceInfo(private val context: Context) {
         put("uptimeMs", SystemClock.elapsedRealtime())
         // última posição conhecida (null se desligado no perfil ou ainda sem posição)
         put("location", LocationTracker.snapshot() ?: JSONObject.NULL)
+        // chave da localização do Android (desligada: a posição acima é a última de antes)
+        put("locationOn", com.pstarx.kiosk.admin.DeviceOwner.isLocationOn(context))
         // chips (operadora e número) e consumo de dados móveis/Wi-Fi
         put("telephony", safe("telephony") { JSONObject().put("sims", Telephony.sims(context)) } ?: JSONObject.NULL)
         put("usage", safe("usage") { DataUsage.snapshot(context) } ?: JSONObject.NULL)

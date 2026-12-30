@@ -65,6 +65,8 @@ export function DeviceView({
   const k = d.config?.kiosk;
   const loc = (d.info?.location ?? null) as Loc | null;
   const locEnabled = d.config?.security?.reportLocation !== false;
+  // a chave do Android (app 0.5.13+): desligada, a posição é a última de antes
+  const locOff = locEnabled && d.info?.locationOn === false;
   const hasMap = locEnabled && !!loc && typeof loc.lat === "number";
   // a aba Apps só existe com o kiosk em app único ou grade de apps
   const appsMode = !!(k?.enabled && (k.mode === "app" || k.mode === "apps"));
@@ -147,6 +149,11 @@ export function DeviceView({
               ) : (
                 <Badge tone="neutral" icon="ponto">
                   Offline
+                </Badge>
+              )}
+              {locOff && (
+                <Badge tone="warning" icon="localizacao">
+                  Localização desligada
                 </Badge>
               )}
             </span>
@@ -253,6 +260,7 @@ export function DeviceView({
                   deviceId={d.id}
                   location={loc}
                   enabled={locEnabled}
+                  deviceOff={locOff}
                   routes={phone && hasMap}
                   trip={trip}
                   onTrip={setTrip}

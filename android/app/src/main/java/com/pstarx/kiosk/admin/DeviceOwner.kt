@@ -31,24 +31,36 @@ object DeviceOwner {
      */
     fun ensureLocationEnabled(context: Context) {
         if (!isDeviceOwner(context)) return
-        if (context.getSystemService(android.location.LocationManager::class.java).isLocationEnabled) return
+        if (isLocationOn(context)) return
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 dpm(context).setLocationEnabled(AdminReceiver.component(context), true)
             } else {
-                // Android 10: setLocationEnabled não existe; LOCATION_MODE é permitido ao Device Owner
-                @Suppress("DEPRECATION")
-                dpm(context).setSecureSetting(
-                    AdminReceiver.component(context),
-                    android.provider.Settings.Secure.LOCATION_MODE,
-                    android.provider.Settings.Secure.LOCATION_MODE_HIGH_ACCURACY.toString(),
-                )
+                // Android 9/10: setLocationEnabled não existe; LOCATION_MODE é permitido ao Device Owner. A trava da
+                // chave (DISALLOW_CONFIG_LOCATION) pode barrar a mudança: sai por um instante e volta.
+                val admin = AdminReceiver.component(context)
+                val locked = dpm(context).getUserRestrictions(admin).getBoolean(android.os.UserManager.DISALLOW_CONFIG_LOCATION)
+                if (locked) dpm(context).clearUserRestriction(admin, android.os.UserManager.DISALLOW_CONFIG_LOCATION)
+                try {
+                    @Suppress("DEPRECATION")
+                    dpm(context).setSecureSetting(
+                        admin,
+                        android.provider.Settings.Secure.LOCATION_MODE,
+                        android.provider.Settings.Secure.LOCATION_MODE_HIGH_ACCURACY.toString(),
+                    )
+                } finally {
+                    if (locked) dpm(context).addUserRestriction(admin, android.os.UserManager.DISALLOW_CONFIG_LOCATION)
+                }
             }
             Log.i(TAG, "Localização ligada (nome da rede Wi-Fi)")
         } catch (e: Exception) {
             Log.w(TAG, "Não foi possível ligar a localização: ${e.message}")
         }
     }
+
+    /** Localização do Android ligada (a chave da barra de atalhos)? */
+    fun isLocationOn(context: Context): Boolean =
+        runCatching { context.getSystemService(android.location.LocationManager::class.java).isLocationEnabled }.getOrDefault(true)
 
     fun grantSelfPermissions(context: Context) {
         if (!isDeviceOwner(context)) return

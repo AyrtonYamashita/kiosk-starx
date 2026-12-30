@@ -299,6 +299,9 @@ class KioskController private constructor(context: Context) {
             UserManager.DISALLOW_SAFE_BOOT to { it.blockSafeBoot },
             UserManager.DISALLOW_USB_FILE_TRANSFER to { it.blockUsbFileTransfer },
             UserManager.DISALLOW_DEBUGGING_FEATURES to { it.blockDebugging },
+            // localização enviada ao painel: quem usa o aparelho não desliga pela barra de atalhos nem pelas
+            // configurações (o app liga antes, em DeviceOwner.ensureLocationEnabled)
+            UserManager.DISALLOW_CONFIG_LOCATION to { it.reportLocation },
         )
 
         @Volatile private var instance: KioskController? = null

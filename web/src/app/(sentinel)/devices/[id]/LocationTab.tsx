@@ -46,9 +46,11 @@ export type Loc = {
 function NowView({
   location,
   enabled,
+  deviceOff,
 }: {
   location: Loc | null;
   enabled: boolean;
+  deviceOff: boolean;
 }) {
   if (!enabled)
     return (
@@ -57,7 +59,26 @@ function NowView({
         Enviar a localização ao painel).
       </EmptyState>
     );
-  if (!location || typeof location.lat !== "number")
+  const hasPos = !!location && typeof location.lat === "number";
+  if (deviceOff)
+    return (
+      <EmptyState icon="localizacao" title="Localização desligada no aparelho">
+        A chave de localização do Android está desligada e o app não conseguiu
+        religar.{" "}
+        {hasPos ? (
+          <>
+            A última posição é de{" "}
+            <span title={dateTime(location!.at)} suppressHydrationWarning>
+              {ago(location!.at)}
+            </span>
+            .
+          </>
+        ) : (
+          "Ainda não há posição deste aparelho."
+        )}
+      </EmptyState>
+    );
+  if (!hasPos || !location)
     return (
       <EmptyState icon="localizacao" title="Ainda sem posição">
         O aparelho precisa do app 0.4.4 ou mais novo e da localização ligada.
@@ -360,6 +381,7 @@ export function LocationTab({
   deviceId,
   location,
   enabled,
+  deviceOff = false,
   routes,
   trip,
   onTrip,
@@ -367,6 +389,7 @@ export function LocationTab({
   deviceId: string;
   location: Loc | null;
   enabled: boolean;
+  deviceOff?: boolean;
   routes: boolean;
   trip: Trip | null;
   onTrip: (t: Trip | null) => void;
@@ -378,7 +401,7 @@ export function LocationTab({
         <h2 id="loc-title" className={s.sectionTitle}>
           Posição atual
         </h2>
-        <NowView location={location} enabled={enabled} />
+        <NowView location={location} enabled={enabled} deviceOff={deviceOff} />
       </section>
     </>
   );
