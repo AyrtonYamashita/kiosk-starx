@@ -50,5 +50,7 @@ class KioskApp : Application() {
         com.pstarx.kiosk.panel.PanelPush.start(this)
         // aviso de bateria fraca (o processo vive enquanto o kiosk for o launcher)
         com.pstarx.kiosk.kiosk.BatteryWatch.start(this)
+        // localização desligada no aparelho: religa na hora e avisa o painel
+        com.pstarx.kiosk.device.LocationWatch.start(this)
     }
 }
